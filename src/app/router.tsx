@@ -23,6 +23,7 @@ import { LoginPage } from "@/app/LoginPage";
 import { NotFoundPage } from "@/app/NotFoundPage";
 import { RouteErrorPage } from "@/app/RouteErrorPage";
 import { SessionGate } from "@/app/SessionGate";
+import { AccountManagementPage } from "@/features/account-management/Page";
 import { DirectoryPage } from "@/features/directory/Page";
 import { InspectionsPage } from "@/features/inspections/Page";
 import { InspectionTemplatesPage } from "@/features/inspections/TemplatesPage";
@@ -75,6 +76,7 @@ export const routes: RouteObject[] = [
         path: "admin/:orgId/workflows/:enterpriseKey",
         element: <WorkflowsPage />,
       },
+      { path: "admin/:orgId/accounts", element: <AccountManagementPage /> },
       { path: "inspections", element: <InspectionsPage /> },
       { path: "inspections/templates", element: <InspectionTemplatesPage /> },
       { path: "ledger", element: <LedgerPage /> },

@@ -6,6 +6,7 @@ export const appPaths = {
   ledger: "/ledger",
   inspections: "/inspections",
   inspectionTemplates: "/inspections/templates",
+  accounts: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/accounts`,
   directory: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/directory`,
   permissions: (orgId: string) =>
     `/admin/${encodeURIComponent(orgId)}/permissions`,
@@ -22,6 +23,7 @@ const knownPathPatterns: readonly RegExp[] = [
   /^\/inspections$/,
   /^\/inspections\/templates$/,
   /^\/admin\/[^/]+\/permissions$/,
+  /^\/admin\/[^/]+\/accounts$/,
   /^\/admin\/[^/]+\/directory$/,
   /^\/admin\/[^/]+\/workflows$/,
   /^\/admin\/[^/]+\/workflows\/[^/]+$/,

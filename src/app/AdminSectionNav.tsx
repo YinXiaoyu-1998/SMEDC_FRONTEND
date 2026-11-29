@@ -27,6 +27,10 @@ export function AdminSectionNav({ orgId }: { readonly orgId: string }) {
         <AdminIcon name="tasks" />
         {t("nav.workflows")}
       </NavLink>
+      <NavLink to={appPaths.accounts(orgId)} className={linkClassName}>
+        <AdminIcon name="person" />
+        {t("nav.accounts")}
+      </NavLink>
     </nav>
   );
 }

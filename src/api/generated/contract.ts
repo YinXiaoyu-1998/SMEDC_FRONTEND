@@ -5770,6 +5770,124 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema33Schema = z.enum([
   "dianping",
 ]);
 
+export const accountManagementCreateBodySchema = z.strictObject({
+  expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  email: z
+    .string()
+    .max(254)
+    .regex(
+      new RegExp(
+        "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      ),
+    ),
+  role: z.enum(["employee", "admin"]),
+  clearance: z.number().int().min(0).max(3),
+});
+
+export type AccountManagementCreateBody = z.infer<
+  typeof accountManagementCreateBodySchema
+>;
+
+export const accountManagementCreateParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type AccountManagementCreateParams = z.infer<
+  typeof accountManagementCreateParamsSchema
+>;
+
+export const accountManagementCreateQuerySchema = z.strictObject({});
+
+export type AccountManagementCreateQuery = z.infer<
+  typeof accountManagementCreateQuerySchema
+>;
+
+export const accountManagementCreateResponseSchema = z.strictObject({
+  userAccountId: z.string(),
+  deliveryStatus: z.enum(["submitted", "failed", "unknown"]),
+});
+
+export type AccountManagementCreateResponse = z.infer<
+  typeof accountManagementCreateResponseSchema
+>;
+
+export const accountManagementListBodySchema = z.strictObject({});
+
+export type AccountManagementListBody = z.infer<
+  typeof accountManagementListBodySchema
+>;
+
+export const accountManagementListParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type AccountManagementListParams = z.infer<
+  typeof accountManagementListParamsSchema
+>;
+
+export const accountManagementListQuerySchema = z.strictObject({});
+
+export type AccountManagementListQuery = z.infer<
+  typeof accountManagementListQuerySchema
+>;
+
+export const accountManagementListResponseSchema = z.strictObject({
+  authorizationVersion: z.string(),
+  invitationsEnabled: z.boolean(),
+  accounts: z.array(
+    z.strictObject({
+      userAccountId: z.string(),
+      displayName: z.string(),
+      email: z.string(),
+      role: z.enum(["employee", "admin"]),
+      clearance: z.number().int().min(0).max(3),
+      disabled: z.boolean(),
+      setupStatus: z.enum(["missing", "pending", "set", "disabled"]),
+      deliveryStatus: z.union([
+        z.enum(["submitted", "failed", "unknown"]),
+        z.null(),
+      ]),
+      canResend: z.boolean(),
+    }),
+  ),
+});
+
+export type AccountManagementListResponse = z.infer<
+  typeof accountManagementListResponseSchema
+>;
+
+export const accountManagementResendBodySchema = z.strictObject({
+  expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+});
+
+export type AccountManagementResendBody = z.infer<
+  typeof accountManagementResendBodySchema
+>;
+
+export const accountManagementResendParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+  userAccountId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type AccountManagementResendParams = z.infer<
+  typeof accountManagementResendParamsSchema
+>;
+
+export const accountManagementResendQuerySchema = z.strictObject({});
+
+export type AccountManagementResendQuery = z.infer<
+  typeof accountManagementResendQuerySchema
+>;
+
+export const accountManagementResendResponseSchema = z.strictObject({
+  userAccountId: z.string(),
+  deliveryStatus: z.enum(["submitted", "failed", "unknown"]),
+});
+
+export type AccountManagementResendResponse = z.infer<
+  typeof accountManagementResendResponseSchema
+>;
+
 export const deviceVerificationReadBodySchema = z.strictObject({});
 
 export type DeviceVerificationReadBody = z.infer<
@@ -10296,6 +10414,52 @@ export type WorkflowsSaveEnterpriseWorkflowResponse = z.infer<
 // route id → 调用方需要的静态元数据；运行时校验以各自的 zod schema 为准
 
 export const webApiRoutes = {
+  "accountManagement.create": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/accounts",
+    auth: "session-write",
+    errors: [
+      "ACCOUNT_EMAIL_ALREADY_EXISTS",
+      "ACCOUNT_EMAIL_UNAVAILABLE",
+      "ACCOUNT_INVITATIONS_DISABLED",
+      "AUTHORIZATION_VERSION_CONFLICT",
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "为本组织创建账号并发送首次设密邮件",
+  },
+  "accountManagement.list": {
+    method: "GET",
+    path: "/api/web/v1/orgs/:orgId/accounts",
+    auth: "session",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "查看本组织的账号及首次设密和发信状态",
+  },
+  "accountManagement.resend": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/accounts/:userAccountId/resend",
+    auth: "session-write",
+    errors: [
+      "ACCOUNT_INVITATIONS_DISABLED",
+      "ACCOUNT_INVITATION_NOT_ELIGIBLE",
+      "ACCOUNT_INVITATION_RATE_LIMITED",
+      "AUTHORIZATION_VERSION_CONFLICT",
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "向尚未设置密码的受邀账号重新发送首次设密邮件",
+  },
   "deviceVerification.read": {
     method: "GET",
     path: "/api/web/v1/device-verification/session",
