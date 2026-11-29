@@ -191,7 +191,7 @@ function evidenceConfirmation(
 export function CategoriesSection({ active }: { readonly active: boolean }) {
   const { t } = useText();
   const scope = usePermissionsScope();
-  const [segment, setSegment] = useState<Segment>("document");
+  const [segment, setSegment] = useState<Segment>("fixed");
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -276,6 +276,20 @@ export function CategoriesSection({ active }: { readonly active: boolean }) {
               aria-label={t("permissions.tabs.categories")}
             >
               <button
+                type="button"
+                className={
+                  segment === "fixed"
+                    ? `${styles.segmentedOption} ${styles.segmentedOptionActive}`
+                    : styles.segmentedOption
+                }
+                aria-pressed={segment === "fixed"}
+                onClick={() => {
+                  chooseSegment("fixed");
+                }}
+              >
+                {t("permissions.segmented.fixed")}
+              </button>
+              <button
                 ref={documentSegment}
                 type="button"
                 className={
@@ -289,20 +303,6 @@ export function CategoriesSection({ active }: { readonly active: boolean }) {
                 }}
               >
                 {t("permissions.segmented.document")}
-              </button>
-              <button
-                type="button"
-                className={
-                  segment === "fixed"
-                    ? `${styles.segmentedOption} ${styles.segmentedOptionActive}`
-                    : styles.segmentedOption
-                }
-                aria-pressed={segment === "fixed"}
-                onClick={() => {
-                  chooseSegment("fixed");
-                }}
-              >
-                {t("permissions.segmented.fixed")}
               </button>
             </div>
           }
