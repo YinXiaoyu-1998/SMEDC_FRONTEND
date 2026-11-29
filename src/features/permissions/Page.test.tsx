@@ -832,11 +832,17 @@ async function openTab(name: string) {
 }
 
 describe("权限设置页", () => {
-  it("加载时读取同一版本的全部分区，默认打开文档类别", async () => {
+  it("加载时读取同一版本的全部分区，固定类别排在首位并默认选中", async () => {
     const { fetchMock } = renderPermissions();
 
-    await screen.findByRole("heading", { name: "文档类别" });
-    await screen.findByText("运营制度");
+    await screen.findByRole("heading", { name: "固定类别" });
+    const switcher = screen.getByRole("group", { name: "类别与密级" });
+    const fixed = within(switcher).getByRole("button", { name: "固定类别" });
+    const document = within(switcher).getByRole("button", { name: "文档类别" });
+    expect(within(switcher).getAllByRole("button")).toEqual([fixed, document]);
+    expect(fixed).toHaveAttribute("aria-pressed", "true");
+    expect(document).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("门店巡检问卷")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "权限设置" }),
     ).toBeInTheDocument();
@@ -858,13 +864,16 @@ describe("权限设置页", () => {
     ]) {
       expect(paths.some((path) => path.endsWith(suffix))).toBe(true);
     }
+
+    fireEvent.click(document);
+    expect(document).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("运营制度")).toBeInTheDocument();
   });
 
   it("重新打开权限页仍显示已登记且密级未配置的门店巡检问卷", async () => {
     const state = createState();
     const first = renderPermissions({ state });
-    await screen.findByRole("heading", { name: "文档类别" });
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
 
     const firstRow = (await screen.findByText("门店巡检问卷")).closest("tr");
     if (firstRow === null) throw new Error("找不到门店巡检问卷行");
@@ -879,8 +888,7 @@ describe("权限设置页", () => {
     first.unmount();
 
     const second = renderPermissions({ state });
-    await screen.findByRole("heading", { name: "文档类别" });
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
     const secondRow = (await screen.findByText("门店巡检问卷")).closest("tr");
     if (secondRow === null) throw new Error("重新打开后找不到门店巡检问卷行");
     expect(within(secondRow).getByText("未配置")).toBeInTheDocument();
@@ -895,8 +903,7 @@ describe("权限设置页", () => {
 
   it("未配置密级的巡检类别仍可打开并保存密级", async () => {
     const { fetchMock } = renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
 
     const row = (await screen.findByText("门店巡检问卷")).closest("tr");
     if (row === null) throw new Error("找不到门店巡检问卷行");
@@ -928,8 +935,7 @@ describe("权限设置页", () => {
 
   it("移除补齐固定类别、查看启用状态和检查与启用入口", async () => {
     const { fetchMock } = renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
 
     expect(screen.queryByRole("button", { name: "补齐固定类别" })).toBeNull();
     expect(screen.queryByRole("button", { name: "查看启用状态" })).toBeNull();
@@ -953,7 +959,7 @@ describe("权限设置页", () => {
       const state = createState();
       state.mode = mode;
       renderPermissions({ state });
-      await screen.findByRole("heading", { name: "文档类别" });
+      await screen.findByRole("heading", { name: "固定类别" });
 
       expect(await screen.findByText(label)).toBeInTheDocument();
       expect(
@@ -968,7 +974,7 @@ describe("权限设置页", () => {
     const state = createState();
     state.mode = "enabled";
     renderPermissions({ state });
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
 
     expect(screen.queryByRole("region", { name: "业务权限状态" })).toBeNull();
     expect(screen.queryByText("如需恢复读取，请联系运维。")).toBeNull();
@@ -976,9 +982,7 @@ describe("权限设置页", () => {
 
   it("编辑固定类别密级时确认摘要只有密级一项，并按冻结版本提交", async () => {
     const { fetchMock } = renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
-
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
     const row = (await screen.findByText("营业数据")).closest("tr");
     if (row === null) throw new Error("找不到固定类别行");
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1035,7 +1039,7 @@ describe("权限设置页", () => {
       grants: [{ ...grant, categoryIds: [...grant.categoryIds, history.id] }],
     };
     const { fetchMock } = renderPermissions({ state });
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
     const row = await screen.findByRole("row", { name: /张三/ });
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1083,7 +1087,7 @@ describe("权限设置页", () => {
 
   it("账号逐条新增与删除授权只在最后提交一次完整载荷", async () => {
     const { fetchMock } = renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
 
     const row = await screen.findByRole("row", { name: /张三/ });
@@ -1211,7 +1215,7 @@ describe("权限设置页", () => {
       },
     });
 
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
     const row = await screen.findByRole("row", { name: /张三/ });
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1291,7 +1295,7 @@ describe("权限设置页", () => {
             : handleRequest(current, request, "categories.list"),
       },
     });
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
     const row = await screen.findByRole("row", { name: /张三/ });
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1332,7 +1336,7 @@ describe("权限设置页", () => {
         },
       },
     });
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
     const row = await screen.findByRole("row", { name: /张三/ });
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1362,8 +1366,7 @@ describe("权限设置页", () => {
 
   it("有草稿时切换分区要求先确认放弃", async () => {
     renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
-    fireEvent.click(await screen.findByRole("button", { name: "固定类别" }));
+    await screen.findByRole("heading", { name: "固定类别" });
     const row = (await screen.findByText("营业数据")).closest("tr");
     if (row === null) throw new Error("找不到固定类别行");
     fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1396,7 +1399,7 @@ describe("权限设置页", () => {
 
   it("文档：搜索、打开配置并保存文件密级", async () => {
     const { fetchMock } = renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("普通文档");
 
     await screen.findByText("门店巡检制度");
@@ -1473,7 +1476,7 @@ describe("权限设置页", () => {
 
   it("关闭面板后焦点回到打开它的按钮", async () => {
     renderPermissions();
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     await openTab("账号授权");
     const row = await screen.findByRole("row", { name: /张三/ });
     const edit = within(row).getByRole("button", { name: "编辑" });
@@ -1494,7 +1497,7 @@ describe("权限设置页", () => {
     const state = createState();
     state.mode = "suspended";
     renderPermissions({ state });
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     fireEvent.click(screen.getByRole("button", { name: "English" }));
 
     expect(
@@ -1552,14 +1555,14 @@ describe("权限设置页", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "重新读取配置" }),
     );
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
     expect(attempts).toBeGreaterThanOrEqual(2);
   });
 
   it("深链使用 URL 中的企业标识读取配置", async () => {
     const { fetchMock, router } = renderPermissions({ orgId: "org-9" });
 
-    await screen.findByRole("heading", { name: "文档类别" });
+    await screen.findByRole("heading", { name: "固定类别" });
 
     expect(router.state.location.pathname).toBe("/admin/org-9/permissions");
     expect(screen.getByRole("link", { name: "权限设置" })).toHaveAttribute(
@@ -1578,7 +1581,7 @@ it("guides inspection setup to an actual business enterprise instead of a fixed-
   state.enterprises = [];
   state.stores = [];
   renderPermissions({ state });
-  await screen.findByRole("heading", { name: "文档类别" });
+  await screen.findByRole("heading", { name: "固定类别" });
   await openTab("账号授权");
   const row = await screen.findByRole("row", { name: /张三/ });
   fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1650,7 +1653,7 @@ it("reopens inspection permissions with the saved template and store access", as
     },
   });
 
-  await screen.findByRole("heading", { name: "文档类别" });
+  await screen.findByRole("heading", { name: "固定类别" });
   await openTab("账号授权");
   async function openInspectionPermissions() {
     const row = await screen.findByRole("row", { name: /张三/ });
@@ -1781,7 +1784,7 @@ it("confirms the remaining stores before replacing all-store access and sends on
       },
     },
   });
-  await screen.findByRole("heading", { name: "文档类别" });
+  await screen.findByRole("heading", { name: "固定类别" });
   await openTab("账号授权");
   const row = await screen.findByRole("row", { name: /张三/ });
   fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
@@ -1872,7 +1875,7 @@ it("keeps inspection-only and shared inspection grants out of the general editor
   };
 
   const { fetchMock } = renderPermissions({ state });
-  await screen.findByRole("heading", { name: "文档类别" });
+  await screen.findByRole("heading", { name: "固定类别" });
   await openTab("账号授权");
   const row = await screen.findByRole("row", { name: /张三/ });
   fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
