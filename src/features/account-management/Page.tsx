@@ -10,6 +10,7 @@ import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { errorKeyFor } from "@/ui/errors";
 import { AccountList } from "./AccountList";
+import { AccountConflictReview } from "./AccountConflictReview";
 import {
   createOrganizationAccount,
   listOrganizationAccounts,
@@ -46,6 +47,27 @@ type AccountWrite =
       readonly account: Omit<CreateAccount, "expectedVersion">;
     }
   | { readonly kind: "resend"; readonly account: Account };
+
+interface WriteConflict {
+  readonly operation: AccountWrite;
+  readonly previousVersion: string;
+  readonly previousAccount: Account | undefined;
+}
+
+function matchingAccount(
+  accounts: readonly Account[],
+  operation: AccountWrite,
+) {
+  if (operation.kind === "resend") {
+    return accounts.find(
+      (account) => account.userAccountId === operation.account.userAccountId,
+    );
+  }
+  const email = operation.account.email.trim().normalize("NFC").toLowerCase();
+  return accounts.find(
+    (account) => account.email.trim().normalize("NFC").toLowerCase() === email,
+  );
+}
 
 const writeErrorMessages: Readonly<Record<string, AccountMessage>> = {
   ACCOUNT_EMAIL_ALREADY_EXISTS: "sameOrgDuplicate",
@@ -92,12 +114,16 @@ function OrganizationAccounts({
   const [write, setWrite] = useState<AccountWrite>();
   const busy = write !== undefined;
   const writing = useRef(false);
-  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [conflict, setConflict] = useState<WriteConflict>();
   const [feedback, setFeedback] = useState<AccountMessage>();
   const [error, setError] = useState<unknown>();
   const data = query.isError ? undefined : query.data;
   const allowWrite =
     data?.invitationsEnabled === true && !query.isFetching && csrfToken !== "";
+  const latestConflictAccount =
+    conflict && data
+      ? matchingAccount(data.accounts, conflict.operation)
+      : undefined;
 
   async function runWrite(operation: AccountWrite) {
     if (!allowWrite || !data || writing.current) return;
@@ -121,26 +147,25 @@ function OrganizationAccounts({
             );
       await query.refetch();
       setFeedback(deliveryFeedback[operation.kind][result.deliveryStatus]);
-      if (operation.kind === "create") {
-        setDraft(emptyDraft);
-        setNeedsConfirmation(false);
-      }
+      if (operation.kind === "create") setDraft(emptyDraft);
+      setConflict(undefined);
     } catch (failure) {
       await query.refetch();
       setError(failure);
       if (
-        operation.kind === "create" &&
         failure instanceof WebApiError &&
         failure.code === "AUTHORIZATION_VERSION_CONFLICT"
       ) {
-        setNeedsConfirmation(true);
-      }
-    } finally {
-      if (operation.kind === "create") {
-        void queryClient.invalidateQueries({
-          queryKey: permissionsQueryKey(orgId),
+        setConflict({
+          operation,
+          previousVersion: expectedVersion,
+          previousAccount: matchingAccount(data.accounts, operation),
         });
       }
+    } finally {
+      void queryClient.invalidateQueries({
+        queryKey: permissionsQueryKey(orgId),
+      });
       writing.current = false;
       setWrite(undefined);
     }
@@ -174,15 +199,13 @@ function OrganizationAccounts({
       }
     >
       <div className={styles.content}>
-        {data?.invitationsEnabled ? (
+        {data?.invitationsEnabled || conflict?.operation.kind === "create" ? (
           <InviteForm
             draft={draft}
             setDraft={setDraft}
             disabled={!allowWrite || busy}
-            busy={write?.kind === "create"}
-            confirmationVersion={
-              needsConfirmation ? data.authorizationVersion : undefined
-            }
+            busy={write?.kind === "create" && !conflict}
+            locked={conflict !== undefined}
             onSubmit={(details) => {
               void runWrite({ kind: "create", account: details });
             }}
@@ -201,6 +224,27 @@ function OrganizationAccounts({
             {errorText(error)}
           </p>
         )}
+        {conflict ? (
+          <AccountConflictReview
+            key={`${conflict.operation.kind}:${conflict.previousVersion}`}
+            kind={conflict.operation.kind}
+            targetEmail={conflict.operation.account.email}
+            previousVersion={conflict.previousVersion}
+            previousAccount={conflict.previousAccount}
+            latestVersion={data?.authorizationVersion}
+            latestAccount={latestConflictAccount}
+            disabled={!allowWrite || busy}
+            busy={busy}
+            onContinue={() => {
+              void runWrite(conflict.operation);
+            }}
+            onCancel={() => {
+              setConflict(undefined);
+              setError(undefined);
+            }}
+            text={text}
+          />
+        ) : null}
         {query.isError ? (
           <p className={styles.error} role="alert">
             {text("listFailed")}
@@ -212,9 +256,9 @@ function OrganizationAccounts({
               accounts={data?.accounts ?? []}
               loading={query.isPending}
               resendEnabled={data?.invitationsEnabled === true}
-              resendDisabled={!allowWrite || busy}
+              resendDisabled={!allowWrite || busy || conflict !== undefined}
               resendingId={
-                write?.kind === "resend"
+                write?.kind === "resend" && !conflict
                   ? write.account.userAccountId
                   : undefined
               }

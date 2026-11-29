@@ -39,6 +39,8 @@
 .formActions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .confirmation {
@@ -64,8 +66,39 @@
   color: var(--color-danger);
 }
 
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.snapshot {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.snapshot dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.snapshot dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.snapshot dt {
+  color: var(--color-text-muted);
+}
+
 @media (max-width: 48rem) {
-  .fields {
+  .fields,
+  .comparison {
     grid-template-columns: minmax(0, 1fr);
   }
 }

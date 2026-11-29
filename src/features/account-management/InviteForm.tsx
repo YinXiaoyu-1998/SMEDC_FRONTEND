@@ -3,7 +3,11 @@ import { useState } from "react";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
-import { accountEmailSchema, type CreateAccount } from "./api";
+import {
+  accountEmailSchema,
+  accountRoleSchema,
+  type CreateAccount,
+} from "./api";
 import type { AccountText } from "./messages";
 import styles from "./Page.module.css";
 
@@ -20,7 +24,7 @@ export function InviteForm({
   setDraft,
   disabled,
   busy,
-  confirmationVersion,
+  locked,
   onSubmit,
   text,
 }: {
@@ -28,13 +32,11 @@ export function InviteForm({
   readonly setDraft: (next: AccountDraft) => void;
   readonly disabled: boolean;
   readonly busy: boolean;
-  readonly confirmationVersion: string | undefined;
+  readonly locked: boolean;
   readonly onSubmit: (data: Omit<CreateAccount, "expectedVersion">) => void;
   readonly text: AccountText;
 }) {
   const [touchedEmail, setTouchedEmail] = useState(false);
-  const [confirmedVersion, setConfirmedVersion] = useState<string>();
-  const confirmed = confirmedVersion === confirmationVersion;
   const email = draft.email.trim();
   const emailValid = accountEmailSchema.safeParse(email).success;
   const role = draft.role;
@@ -44,10 +46,10 @@ export function InviteForm({
   const canSubmit =
     !disabled &&
     !busy &&
+    !locked &&
     emailValid &&
     role !== "" &&
-    clearance !== undefined &&
-    (confirmationVersion === undefined || confirmed);
+    clearance !== undefined;
   const emailError =
     touchedEmail && email !== "" && !emailValid
       ? { error: text("emailInvalid") }
@@ -59,7 +61,6 @@ export function InviteForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit) return;
-        setConfirmedVersion(undefined);
         onSubmit({ email, role, clearance });
       }}
     >
@@ -75,7 +76,7 @@ export function InviteForm({
             autoCapitalize="none"
             spellCheck={false}
             value={draft.email}
-            disabled={busy}
+            disabled={busy || locked}
             onBlur={() => setTouchedEmail(true)}
             onChange={(event) =>
               setDraft({ ...draft, email: event.currentTarget.value })
@@ -85,23 +86,26 @@ export function InviteForm({
         <Field label={text("role")} required>
           <select
             value={role}
-            disabled={busy}
-            onChange={({ currentTarget: { value } }) =>
-              setDraft({
-                ...draft,
-                role: value === "admin" || value === "employee" ? value : "",
-              })
-            }
+            disabled={busy || locked}
+            onChange={(event) => {
+              const parsed = accountRoleSchema.safeParse(
+                event.currentTarget.value,
+              );
+              setDraft({ ...draft, role: parsed.success ? parsed.data : "" });
+            }}
           >
             <option value="">{text("selectRole")}</option>
-            <option value="employee">{text("employee")}</option>
-            <option value="admin">{text("admin")}</option>
+            {accountRoleSchema.options.map((option) => (
+              <option key={option} value={option}>
+                {text(option)}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label={text("clearance")} required>
           <select
             value={draft.clearance}
-            disabled={busy}
+            disabled={busy || locked}
             onChange={(event) =>
               setDraft({ ...draft, clearance: event.currentTarget.value })
             }
@@ -118,21 +122,6 @@ export function InviteForm({
       </div>
       {role === "admin" ? (
         <p className={styles.supporting}>{text("adminHint")}</p>
-      ) : null}
-      {confirmationVersion !== undefined ? (
-        <label className={styles.confirmation}>
-          <input
-            type="checkbox"
-            checked={confirmed}
-            onChange={(event) =>
-              setConfirmedVersion(
-                event.currentTarget.checked ? confirmationVersion : undefined,
-              )
-            }
-            disabled={busy}
-          />
-          {text("confirmVersion")}
-        </label>
       ) : null}
       <div className={styles.formActions}>
         <Button type="submit" busy={busy} disabled={!canSubmit}>

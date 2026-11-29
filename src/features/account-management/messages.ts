@@ -43,10 +43,25 @@ export const accountMessages = {
   resend: ["重发邮件", "Resend email"],
   list: ["组织账号", "Organization accounts"],
   refresh: ["刷新名单", "Refresh accounts"],
-  confirmVersion: [
-    "名单已更新。我已核对账号和授权信息，确认继续开户。",
-    "I reviewed the updated accounts and access details and want to continue opening this account.",
+  conflictReview: ["核对账号变更", "Review account changes"],
+  previousSnapshot: ["提交时", "When submitted"],
+  latestSnapshot: ["最新名单", "Latest account list"],
+  authorizationVersion: ["组织权限版本", "Organization permission version"],
+  accountNotListed: [
+    "此邮箱在名单中没有账号",
+    "No account in the list for this email",
   ],
+  latestUnavailable: [
+    "暂时无法读取最新名单。",
+    "The latest account list is unavailable.",
+  ],
+  confirmVersion: [
+    "我已核对账号信息。",
+    "I have reviewed the account details.",
+  ],
+  confirmCreate: ["确认开通账号", "Confirm account creation"],
+  confirmResend: ["确认重发邮件", "Confirm resending email"],
+  cancelReview: ["取消本次操作", "Cancel this action"],
   createSubmitted: [
     "账号已创建，邮件已提交发送。",
     "The account was created and the email was submitted for delivery.",

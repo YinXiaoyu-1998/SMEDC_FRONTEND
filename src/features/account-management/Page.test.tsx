@@ -189,6 +189,7 @@ it("重发等待设密的账号邮件后刷新状态，历史账号仍没有重�
 
 it("权限版本冲突后保留开户草稿并要求确认最新名单", async () => {
   let authorizationVersion = "1";
+  const writeAttempts: string[] = [];
   const email = "review+account@example.com";
   vi.stubGlobal(
     "fetch",
@@ -196,6 +197,7 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
       if (String(input) !== endpoint) return jsonResponse({}, 404);
       if (init?.method === "POST") {
         const body = JSON.parse(String(init.body));
+        writeAttempts.push(body.expectedVersion);
         if (body.expectedVersion === "1") {
           authorizationVersion = "2";
           return jsonResponse(
@@ -236,13 +238,104 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
   });
   fireEvent.click(submit);
 
-  const confirm = await screen.findByRole("checkbox", { name: /我已核对账号/ });
+  const review = await screen.findByRole("region", { name: "核对账号变更" });
+  const before = within(review).getByRole("group", { name: "提交时" });
+  const after = within(review).getByRole("group", { name: "最新名单" });
+  expect(before).toHaveTextContent(/组织权限版本1/);
+  expect(after).toHaveTextContent(/组织权限版本2/);
+  expect(after).toHaveTextContent("此邮箱在名单中没有账号");
+  const confirm = within(review).getByRole("checkbox", {
+    name: /我已核对账号/,
+  });
+  const proceed = within(review).getByRole("button", { name: "确认开通账号" });
   expect(emailField).toHaveValue(email);
   expect(submit).toBeDisabled();
+  expect(proceed).toBeDisabled();
+  expect(writeAttempts).toEqual(["1"]);
   fireEvent.click(confirm);
-  fireEvent.click(submit);
+  fireEvent.click(proceed);
 
   expect(
     await screen.findByText("账号已创建，邮件已提交发送。"),
   ).toBeInTheDocument();
+  expect(writeAttempts).toEqual(["1", "2"]);
+});
+
+it("重发冲突后对比同一账号的新旧状态并使用当前版本重新确认", async () => {
+  const invited = {
+    userAccountId: "invited",
+    displayName: "受邀同事",
+    email: "invited@example.com",
+    role: "employee",
+    clearance: 1,
+    disabled: false,
+    setupStatus: "pending",
+    canResend: true,
+  };
+  const writeAttempts: string[] = [];
+  let authorizationVersion = "1";
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (
+        String(input) === `${endpoint}/invited/resend` &&
+        init?.method === "POST"
+      ) {
+        const body = JSON.parse(String(init.body));
+        writeAttempts.push(body.expectedVersion);
+        if (body.expectedVersion === "1") {
+          authorizationVersion = "2";
+          return jsonResponse(
+            {
+              error: {
+                code: "AUTHORIZATION_VERSION_CONFLICT",
+                message: "Conflict",
+              },
+            },
+            409,
+          );
+        }
+        return jsonResponse({
+          userAccountId: "invited",
+          deliveryStatus: "submitted",
+        });
+      }
+      if (String(input) !== endpoint) return jsonResponse({}, 404);
+      return jsonResponse({
+        authorizationVersion,
+        invitationsEnabled: true,
+        accounts: [
+          {
+            ...invited,
+            deliveryStatus: authorizationVersion === "1" ? "failed" : "unknown",
+          },
+        ],
+      });
+    },
+  );
+  renderApp({
+    session: adminSession,
+    initialEntries: ["/admin/org-1/accounts"],
+  });
+
+  const row = await screen.findByRole("row", { name: /受邀同事/ });
+  const resend = within(row).getByRole("button", { name: "重发邮件" });
+  fireEvent.click(resend);
+  const review = await screen.findByRole("region", { name: "核对账号变更" });
+  const before = within(review).getByRole("group", { name: "提交时" });
+  const after = within(review).getByRole("group", { name: "最新名单" });
+  expect(before).toHaveTextContent("invited@example.com");
+  expect(before).toHaveTextContent("发送失败");
+  expect(after).toHaveTextContent("发送结果待确认");
+  expect(resend).toBeDisabled();
+  expect(writeAttempts).toEqual(["1"]);
+  const proceed = within(review).getByRole("button", { name: "确认重发邮件" });
+  expect(proceed).toBeDisabled();
+  fireEvent.click(
+    within(review).getByRole("checkbox", { name: /我已核对账号/ }),
+  );
+  fireEvent.click(proceed);
+
+  expect(await screen.findByText("邮件已提交发送。")).toBeInTheDocument();
+  expect(writeAttempts).toEqual(["1", "2"]);
 });

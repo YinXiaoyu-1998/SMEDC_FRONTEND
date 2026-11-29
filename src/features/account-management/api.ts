@@ -13,6 +13,7 @@ import {
 export type Account = AccountManagementListResponse["accounts"][number];
 export type CreateAccount = AccountManagementCreateBody;
 export const accountEmailSchema = accountManagementCreateBodySchema.shape.email;
+export const accountRoleSchema = accountManagementCreateBodySchema.shape.role;
 
 export function listOrganizationAccounts(orgId: string, signal: AbortSignal) {
   return requestWebApi(
