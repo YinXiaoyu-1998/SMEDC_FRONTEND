@@ -3,6 +3,249 @@
   "prefix": "/api/web/v1",
   "routes": [
     {
+      "id": "accountManagement.create",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/accounts",
+      "auth": "session-write",
+      "summary": "为本组织创建账号并发送首次设密邮件",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "expectedVersion": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$",
+              "description": "客户端读到的 authorizationVersion；过期写入整笔回滚。"
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 254,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            },
+            "role": {
+              "type": "string",
+              "enum": ["employee", "admin"]
+            },
+            "clearance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "required": ["expectedVersion", "email", "role", "clearance"],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "userAccountId": {
+            "type": "string"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "enum": ["submitted", "failed", "unknown"]
+          }
+        },
+        "required": ["userAccountId", "deliveryStatus"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "ACCOUNT_EMAIL_ALREADY_EXISTS",
+        "ACCOUNT_EMAIL_UNAVAILABLE",
+        "ACCOUNT_INVITATIONS_DISABLED",
+        "AUTHORIZATION_VERSION_CONFLICT",
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 4096
+        }
+      }
+    },
+    {
+      "id": "accountManagement.list",
+      "method": "GET",
+      "path": "/api/web/v1/orgs/:orgId/accounts",
+      "auth": "session",
+      "summary": "查看本组织的账号及首次设密和发信状态",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "authorizationVersion": {
+            "type": "string"
+          },
+          "invitationsEnabled": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userAccountId": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["employee", "admin"]
+                },
+                "clearance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "disabled": {
+                  "type": "boolean"
+                },
+                "setupStatus": {
+                  "type": "string",
+                  "enum": ["missing", "pending", "set", "disabled"]
+                },
+                "deliveryStatus": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": ["submitted", "failed", "unknown"]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canResend": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userAccountId",
+                "displayName",
+                "email",
+                "role",
+                "clearance",
+                "disabled",
+                "setupStatus",
+                "deliveryStatus",
+                "canResend"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["authorizationVersion", "invitationsEnabled", "accounts"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "WEB_API_INVALID_REQUEST"
+      ]
+    },
+    {
+      "id": "accountManagement.resend",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/accounts/:userAccountId/resend",
+      "auth": "session-write",
+      "summary": "向尚未设置密码的受邀账号重新发送首次设密邮件",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "userAccountId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId", "userAccountId"],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "expectedVersion": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$",
+              "description": "客户端读到的 authorizationVersion；过期写入整笔回滚。"
+            }
+          },
+          "required": ["expectedVersion"],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "userAccountId": {
+            "type": "string"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "enum": ["submitted", "failed", "unknown"]
+          }
+        },
+        "required": ["userAccountId", "deliveryStatus"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "ACCOUNT_INVITATIONS_DISABLED",
+        "ACCOUNT_INVITATION_NOT_ELIGIBLE",
+        "ACCOUNT_INVITATION_RATE_LIMITED",
+        "AUTHORIZATION_VERSION_CONFLICT",
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 4096
+        }
+      }
+    },
+    {
       "id": "deviceVerification.read",
       "method": "GET",
       "path": "/api/web/v1/device-verification/session",

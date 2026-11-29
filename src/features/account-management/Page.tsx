@@ -1,0 +1,276 @@
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useParams } from "react-router";
+
+import { WebApiError } from "@/api/client";
+import { permissionsQueryKey } from "@/api/permissions";
+import { useSession } from "@/api/session";
+import { PageFrame } from "@/app/PageFrame";
+import { useText } from "@/i18n/useText";
+import { ActionButton } from "@/ui/ActionButton";
+import { errorKeyFor } from "@/ui/errors";
+import { AccountList } from "./AccountList";
+import { AccountConflictReview } from "./AccountConflictReview";
+import {
+  createOrganizationAccount,
+  listOrganizationAccounts,
+  resendOrganizationInvitation,
+  type Account,
+  type CreateAccount,
+} from "./api";
+import { type AccountDraft, InviteForm } from "./InviteForm";
+import {
+  accountMessages,
+  type AccountMessage,
+  type AccountText,
+} from "./messages";
+import styles from "./Page.module.css";
+
+const emptyDraft: AccountDraft = { email: "", role: "", clearance: "" };
+
+const deliveryFeedback = {
+  create: {
+    submitted: "createSubmitted",
+    failed: "createFailed",
+    unknown: "createUnknown",
+  },
+  resend: {
+    submitted: "resendSubmitted",
+    failed: "resendFailed",
+    unknown: "resendUnknown",
+  },
+} as const;
+
+type AccountWrite =
+  | {
+      readonly kind: "create";
+      readonly account: Omit<CreateAccount, "expectedVersion">;
+    }
+  | { readonly kind: "resend"; readonly account: Account };
+
+interface WriteConflict {
+  readonly operation: AccountWrite;
+  readonly previousVersion: string;
+  readonly previousAccount: Account | undefined;
+}
+
+function matchingAccount(
+  accounts: readonly Account[],
+  operation: AccountWrite,
+) {
+  if (operation.kind === "resend") {
+    return accounts.find(
+      (account) => account.userAccountId === operation.account.userAccountId,
+    );
+  }
+  const email = operation.account.email.trim().normalize("NFC").toLowerCase();
+  return accounts.find(
+    (account) => account.email.trim().normalize("NFC").toLowerCase() === email,
+  );
+}
+
+const writeErrorMessages: Readonly<Record<string, AccountMessage>> = {
+  ACCOUNT_EMAIL_ALREADY_EXISTS: "sameOrgDuplicate",
+  ACCOUNT_EMAIL_UNAVAILABLE: "emailUnavailable",
+  ACCOUNT_INVITATIONS_DISABLED: "formUnavailable",
+  ACCOUNT_INVITATION_NOT_ELIGIBLE: "notEligible",
+  ACCOUNT_INVITATION_RATE_LIMITED: "resendRate",
+  AUTHORIZATION_VERSION_CONFLICT: "versionConflict",
+};
+
+export function AccountManagementPage() {
+  const { orgId = "" } = useParams<"orgId">();
+  const session = useSession().data;
+
+  return (
+    <OrganizationAccounts
+      key={JSON.stringify([orgId, session?.identity.userAccountId])}
+      orgId={orgId}
+      actorId={session?.identity.userAccountId}
+      csrfToken={session?.csrfToken ?? ""}
+    />
+  );
+}
+
+function OrganizationAccounts({
+  orgId,
+  actorId,
+  csrfToken,
+}: {
+  readonly orgId: string;
+  readonly actorId: string | undefined;
+  readonly csrfToken: string;
+}) {
+  const { locale, t } = useText();
+  const text: AccountText = (key) =>
+    accountMessages[key][locale === "zh" ? 0 : 1];
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["organization-accounts", orgId, actorId],
+    queryFn: ({ signal }) => listOrganizationAccounts(orgId, signal),
+    retry: false,
+  });
+  const [draft, setDraft] = useState(emptyDraft);
+  const [write, setWrite] = useState<AccountWrite>();
+  const busy = write !== undefined;
+  const writing = useRef(false);
+  const [conflict, setConflict] = useState<WriteConflict>();
+  const [feedback, setFeedback] = useState<AccountMessage>();
+  const [error, setError] = useState<unknown>();
+  const data = query.isError ? undefined : query.data;
+  const allowWrite =
+    data?.invitationsEnabled === true && !query.isFetching && csrfToken !== "";
+  const latestConflictAccount =
+    conflict && data
+      ? matchingAccount(data.accounts, conflict.operation)
+      : undefined;
+
+  async function runWrite(operation: AccountWrite) {
+    if (!allowWrite || !data || writing.current) return;
+    writing.current = true;
+    setWrite(operation);
+    setFeedback(undefined);
+    setError(undefined);
+    const expectedVersion = data.authorizationVersion;
+    try {
+      const result =
+        operation.kind === "create"
+          ? await createOrganizationAccount(orgId, csrfToken, {
+              ...operation.account,
+              expectedVersion,
+            })
+          : await resendOrganizationInvitation(
+              orgId,
+              csrfToken,
+              operation.account.userAccountId,
+              { expectedVersion },
+            );
+      await query.refetch();
+      setFeedback(deliveryFeedback[operation.kind][result.deliveryStatus]);
+      if (operation.kind === "create") setDraft(emptyDraft);
+      setConflict(undefined);
+    } catch (failure) {
+      await query.refetch();
+      setError(failure);
+      if (
+        failure instanceof WebApiError &&
+        failure.code === "AUTHORIZATION_VERSION_CONFLICT"
+      ) {
+        setConflict({
+          operation,
+          previousVersion: expectedVersion,
+          previousAccount: matchingAccount(data.accounts, operation),
+        });
+      }
+    } finally {
+      void queryClient.invalidateQueries({
+        queryKey: permissionsQueryKey(orgId),
+      });
+      writing.current = false;
+      setWrite(undefined);
+    }
+  }
+
+  function errorText(failure: unknown) {
+    if (!(failure instanceof WebApiError)) return text("uncertain");
+    const message = writeErrorMessages[failure.code];
+    if (message) return text(message);
+    if (failure.status === 0 || failure.status >= 500 || failure.status < 400) {
+      return text("uncertain");
+    }
+    return t(errorKeyFor(failure));
+  }
+
+  return (
+    <PageFrame
+      title={t("nav.accounts")}
+      subtitle={text("subtitle")}
+      icon="person"
+      actions={
+        <ActionButton
+          label={text("refresh")}
+          variant="secondary"
+          busy={query.isFetching && !busy}
+          disabled={busy}
+          onRun={() => {
+            void query.refetch();
+          }}
+        />
+      }
+    >
+      <div className={styles.content}>
+        {data?.invitationsEnabled || conflict?.operation.kind === "create" ? (
+          <InviteForm
+            draft={draft}
+            setDraft={setDraft}
+            disabled={!allowWrite || busy}
+            busy={write?.kind === "create" && !conflict}
+            locked={conflict !== undefined}
+            onSubmit={(details) => {
+              void runWrite({ kind: "create", account: details });
+            }}
+            text={text}
+          />
+        ) : data ? (
+          <p className={styles.notice}>{text("formUnavailable")}</p>
+        ) : null}
+        {feedback ? (
+          <p className={styles.notice} role="status">
+            {text(feedback)}
+          </p>
+        ) : null}
+        {error === undefined ? null : (
+          <p className={styles.error} role="alert">
+            {errorText(error)}
+          </p>
+        )}
+        {conflict ? (
+          <AccountConflictReview
+            key={`${conflict.operation.kind}:${conflict.previousVersion}`}
+            kind={conflict.operation.kind}
+            targetEmail={conflict.operation.account.email}
+            previousVersion={conflict.previousVersion}
+            previousAccount={conflict.previousAccount}
+            latestVersion={data?.authorizationVersion}
+            latestAccount={latestConflictAccount}
+            disabled={!allowWrite || busy}
+            busy={busy}
+            onContinue={() => {
+              void runWrite(conflict.operation);
+            }}
+            onCancel={() => {
+              setConflict(undefined);
+              setError(undefined);
+            }}
+            text={text}
+          />
+        ) : null}
+        {query.isError ? (
+          <p className={styles.error} role="alert">
+            {text("listFailed")}
+          </p>
+        ) : (
+          <section className={styles.list}>
+            <h2 className={styles.sectionTitle}>{text("list")}</h2>
+            <AccountList
+              accounts={data?.accounts ?? []}
+              loading={query.isPending}
+              resendEnabled={data?.invitationsEnabled === true}
+              resendDisabled={!allowWrite || busy || conflict !== undefined}
+              resendingId={
+                write?.kind === "resend" && !conflict
+                  ? write.account.userAccountId
+                  : undefined
+              }
+              onResend={(account) => {
+                void runWrite({ kind: "resend", account });
+              }}
+              label={text("list")}
+              text={text}
+            />
+          </section>
+        )}
+      </div>
+    </PageFrame>
+  );
+}
