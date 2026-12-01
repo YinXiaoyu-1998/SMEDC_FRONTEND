@@ -870,6 +870,59 @@ describe("权限设置页", () => {
     expect(screen.getByText("运营制度")).toBeInTheDocument();
   });
 
+  it("只在文档类别列表内显示新增按钮并打开新增对话框", async () => {
+    renderPermissions();
+    await screen.findByRole("heading", { name: "固定类别" });
+    const name = "新增文档类别";
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "文档类别" }));
+    const panel = screen.getByRole("tabpanel", { name: "类别与密级" });
+    const create = within(panel).getByRole("button", { name });
+    expect(screen.getAllByRole("button", { name })).toEqual([create]);
+
+    create.focus();
+    fireEvent.click(create);
+    const dialog = await screen.findByRole("dialog", { name });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "关闭编辑面板" }),
+    );
+    await waitFor(() => expect(create).toHaveFocus());
+
+    fireEvent.click(screen.getByRole("button", { name: "固定类别" }));
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { tab: "业务条件", name: "新增业务条件" },
+    {
+      tab: "门店与业务企业",
+      name: "新增业务企业",
+      region: "已登记的业务企业",
+    },
+  ])("在 $tab 子页内打开$name对话框", async ({ tab, name, region }) => {
+    renderPermissions();
+    await screen.findByRole("heading", { name: "固定类别" });
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+
+    await openTab(tab);
+    const panel = screen.getByRole("tabpanel", { name: tab });
+    const list =
+      region === undefined
+        ? panel
+        : within(panel).getByRole("region", { name: region });
+    const create = within(list).getByRole("button", { name });
+    expect(screen.getAllByRole("button", { name })).toEqual([create]);
+
+    create.focus();
+    fireEvent.click(create);
+    const dialog = await screen.findByRole("dialog", { name });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "关闭编辑面板" }),
+    );
+    await waitFor(() => expect(create).toHaveFocus());
+  });
+
   it("重新打开权限页仍显示已登记且密级未配置的门店巡检问卷", async () => {
     const state = createState();
     const first = renderPermissions({ state });

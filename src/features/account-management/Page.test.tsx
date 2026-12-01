@@ -68,6 +68,12 @@ it("从管理导航查看组织账号，包括缺少登录身份及停用的历�
   expect(screen.getByRole("row", { name: /已离职同事/ })).toHaveTextContent(
     "已停用",
   );
+  expect(
+    screen.queryByRole("button", { name: "刷新名单" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "重试加载" }),
+  ).not.toBeInTheDocument();
 });
 
 it("明确选择角色与密级后开通账号，并在邮件发送失败时仍显示新账号", async () => {
@@ -189,6 +195,7 @@ it("重发等待设密的账号邮件后刷新状态，历史账号仍没有重�
 
 it("权限版本冲突后保留开户草稿并要求确认最新名单", async () => {
   let authorizationVersion = "1";
+  let failNextList = false;
   const writeAttempts: string[] = [];
   const email = "review+account@example.com";
   vi.stubGlobal(
@@ -200,6 +207,7 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
         writeAttempts.push(body.expectedVersion);
         if (body.expectedVersion === "1") {
           authorizationVersion = "2";
+          failNextList = true;
           return jsonResponse(
             {
               error: {
@@ -214,6 +222,10 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
           userAccountId: "invited",
           deliveryStatus: "submitted",
         });
+      }
+      if (failNextList) {
+        failNextList = false;
+        return jsonResponse({}, 503);
       }
       return jsonResponse({
         authorizationVersion,
@@ -242,8 +254,11 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
   const before = within(review).getByRole("group", { name: "提交时" });
   const after = within(review).getByRole("group", { name: "最新名单" });
   expect(before).toHaveTextContent(/组织权限版本1/);
+  expect(after).toHaveTextContent("暂时无法读取最新名单。");
+  expect(emailField).toHaveValue(email);
+  fireEvent.click(screen.getByRole("button", { name: "重试加载" }));
+  await within(after).findByText("此邮箱在名单中没有账号");
   expect(after).toHaveTextContent(/组织权限版本2/);
-  expect(after).toHaveTextContent("此邮箱在名单中没有账号");
   const confirm = within(review).getByRole("checkbox", {
     name: /我已核对账号/,
   });

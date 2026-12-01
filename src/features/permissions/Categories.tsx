@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import type {
@@ -188,7 +188,7 @@ function evidenceConfirmation(
   };
 }
 
-export function CategoriesSection({ active }: { readonly active: boolean }) {
+export function CategoriesSection() {
   const { t } = useText();
   const scope = usePermissionsScope();
   const [segment, setSegment] = useState<Segment>("fixed");
@@ -197,7 +197,6 @@ export function CategoriesSection({ active }: { readonly active: boolean }) {
   const opener = useRef<HTMLElement | null>(null);
   const documentSegment = useRef<HTMLButtonElement | null>(null);
   const archiveDisclosure = useRef<HTMLButtonElement | null>(null);
-  const lastCreateSignal = useRef(scope.createSignal);
 
   const fixed = scope.bundle.categories.filter(
     (category) =>
@@ -209,23 +208,11 @@ export function CategoriesSection({ active }: { readonly active: boolean }) {
   const retired = evidence.filter((category) => category.retired);
   const archive = useRetiredDisclosure(retired.length, archiveDisclosure);
 
-  const openEditor = useCallback((next: Editor) => {
+  const openEditor = (next: Editor) => {
     const activeElement = document.activeElement;
     if (activeElement instanceof HTMLElement) opener.current = activeElement;
     setEditor(next);
-  }, []);
-
-  useEffect(() => {
-    if (!active || editor !== null) {
-      lastCreateSignal.current = scope.createSignal;
-      return;
-    }
-    if (scope.createSignal === lastCreateSignal.current) return;
-    lastCreateSignal.current = scope.createSignal;
-    setSegment("document");
-    setSearch("");
-    openEditor({ kind: "evidence", category: null });
-  }, [active, editor, openEditor, scope.createSignal]);
+  };
 
   const chooseSegment = (next: Segment) => {
     if (next === segment) return;
@@ -314,6 +301,17 @@ export function CategoriesSection({ active }: { readonly active: boolean }) {
             value={search}
             onChange={setSearch}
           />
+          {segment === "document" ? (
+            <ActionButton
+              label={t("permissions.addDocumentCategory")}
+              icon={<AdminIcon name="plus" />}
+              className={styles.primaryAction}
+              onRun={() => {
+                setSearch("");
+                openEditor({ kind: "evidence", category: null });
+              }}
+            />
+          ) : null}
         </div>
 
         {segment === "fixed" ? (

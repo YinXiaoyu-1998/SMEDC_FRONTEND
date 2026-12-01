@@ -115,7 +115,6 @@ export const permissionsMessages = {
     "Retire this item (preserve historical references)",
   ],
   "permissions.active": ["可用", "Available"],
-  "permissions.addCategory": ["新增文档类别", "Add document category"],
   "permissions.categoryName": ["文档类别名称", "Document category name"],
   "permissions.categoryNameHelp": [
     "例如：运营制度、培训资料",
@@ -133,7 +132,6 @@ export const permissionsMessages = {
     "Group materials need a separate grant; all stores does not include group materials.",
   ],
   "permissions.requiredConditions": ["必需业务条件", "Required conditions"],
-  "permissions.addDimension": ["新增业务条件", "Add condition"],
   "permissions.addValue": ["新增取值", "Add value"],
   "permissions.values": ["可选取值", "Available values"],
   "permissions.dimensionHelp": [

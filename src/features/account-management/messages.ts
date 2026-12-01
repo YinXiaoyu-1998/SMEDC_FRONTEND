@@ -42,7 +42,6 @@ export const accountMessages = {
   create: ["开通账号", "Open account"],
   resend: ["重发邮件", "Resend email"],
   list: ["组织账号", "Organization accounts"],
-  refresh: ["刷新名单", "Refresh accounts"],
   conflictReview: ["核对账号变更", "Review account changes"],
   previousSnapshot: ["提交时", "When submitted"],
   latestSnapshot: ["最新名单", "Latest account list"],
@@ -80,10 +79,8 @@ export const accountMessages = {
   ],
   resendFailed: ["邮件发送失败。", "Email delivery failed."],
   resendUnknown: ["发送结果待确认。", "The email delivery outcome is unknown."],
-  listFailed: [
-    "无法刷新账号名单，请重试。",
-    "Could not refresh the account list. Try again.",
-  ],
+  listFailed: ["无法加载账号名单。", "Could not load the account list."],
+  retryList: ["重试加载", "Try loading again"],
   versionConflict: [
     "组织权限版本已变化。请查看最新账号名单并核对待提交的信息。",
     "Organization permissions changed. Review the latest account list and check the details before submitting.",
@@ -105,8 +102,8 @@ export const accountMessages = {
     "Too many resend attempts. Try again later.",
   ],
   uncertain: [
-    "无法确认这次操作的结果。请在重新提交前刷新名单，查看账号和邮件状态。",
-    "The result could not be confirmed. Refresh the list and check the account and email status before submitting again.",
+    "无法确认这次操作的结果。请在重新提交前核对名单中的账号和邮件状态。",
+    "The result could not be confirmed. Check the account and email status in the list before submitting again.",
   ],
 } satisfies Record<string, readonly [string, string]>;
 

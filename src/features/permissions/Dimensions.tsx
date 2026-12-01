@@ -33,23 +33,17 @@ import { ValueEditor } from "./ValueEditor";
 
 const NEW_DIMENSION = "\u0000new";
 
-export function DimensionsSection({ active }: { readonly active: boolean }) {
+export function DimensionsSection() {
   const { t } = useText();
   const scope = usePermissionsScope();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
-  const [lastCreateSignal, setLastCreateSignal] = useState(scope.createSignal);
 
   const dimensions = scope.bundle.dimensions;
   const editingDimension =
     editing === null || editing === NEW_DIMENSION
       ? null
       : (dimensions.find((item) => item.id === editing) ?? null);
-
-  if (lastCreateSignal !== scope.createSignal) {
-    setLastCreateSignal(scope.createSignal);
-    if (active) setEditing(NEW_DIMENSION);
-  }
 
   const needle = search.trim().toLowerCase();
   const activeRows = dimensions.filter(
@@ -76,6 +70,14 @@ export function DimensionsSection({ active }: { readonly active: boolean }) {
             label={t("permissions.searchCondition")}
             value={search}
             onChange={setSearch}
+          />
+          <ActionButton
+            label={t("permissions.addCondition")}
+            icon={<AdminIcon name="plus" />}
+            className={styles.primaryAction}
+            onRun={() => {
+              openDimension(NEW_DIMENSION);
+            }}
           />
         </div>
         <DataTable<PermissionDimension>
