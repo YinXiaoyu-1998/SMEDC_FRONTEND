@@ -172,11 +172,8 @@ function OrganizationAccounts({
     writing.current = true;
     setWrite(operation);
     setFeedback(undefined);
-    if (operation.kind === "create") {
-      setCreateError(undefined);
-    } else {
-      setResendError(undefined);
-    }
+    setCreateError(undefined);
+    setResendError(undefined);
     const expectedVersion = data.authorizationVersion;
     try {
       const result =
@@ -261,6 +258,29 @@ function OrganizationAccounts({
     </div>
   );
 
+  const review = conflict && (
+    <AccountConflictReview
+      key={`${conflict.operation.kind}:${conflict.previousVersion}`}
+      kind={conflict.operation.kind}
+      targetEmail={conflict.operation.account.email}
+      previousVersion={conflict.previousVersion}
+      previousAccount={conflict.previousAccount}
+      latestVersion={data?.authorizationVersion}
+      latestAccount={latestConflictAccount}
+      disabled={!allowWrite || busy}
+      busy={busy}
+      onContinue={() => {
+        void runWrite(conflict.operation);
+      }}
+      onCancel={() => {
+        setConflict(undefined);
+        setCreateError(undefined);
+        setResendError(undefined);
+      }}
+      text={text}
+    />
+  );
+
   return (
     <PageFrame
       title={t("nav.accounts")}
@@ -277,27 +297,7 @@ function OrganizationAccounts({
           </p>
         ) : null}
         {errorBlock(resendError)}
-        {resendConflict ? (
-          <AccountConflictReview
-            key={`${resendConflict.operation.kind}:${resendConflict.previousVersion}`}
-            kind={resendConflict.operation.kind}
-            targetEmail={resendConflict.operation.account.email}
-            previousVersion={resendConflict.previousVersion}
-            previousAccount={resendConflict.previousAccount}
-            latestVersion={data?.authorizationVersion}
-            latestAccount={latestConflictAccount}
-            disabled={!allowWrite || busy}
-            busy={busy}
-            onContinue={() => {
-              void runWrite(resendConflict.operation);
-            }}
-            onCancel={() => {
-              setConflict(undefined);
-              setResendError(undefined);
-            }}
-            text={text}
-          />
-        ) : null}
+        {resendConflict && review}
         {!drawerOpen && query.isError ? (
           listError
         ) : (
@@ -362,27 +362,7 @@ function OrganizationAccounts({
             text={text}
           />
           {errorBlock(createError)}
-          {createConflict ? (
-            <AccountConflictReview
-              key={`${createConflict.operation.kind}:${createConflict.previousVersion}`}
-              kind={createConflict.operation.kind}
-              targetEmail={createConflict.operation.account.email}
-              previousVersion={createConflict.previousVersion}
-              previousAccount={createConflict.previousAccount}
-              latestVersion={data?.authorizationVersion}
-              latestAccount={latestConflictAccount}
-              disabled={!allowWrite || busy}
-              busy={busy}
-              onContinue={() => {
-                void runWrite(createConflict.operation);
-              }}
-              onCancel={() => {
-                setConflict(undefined);
-                setCreateError(undefined);
-              }}
-              text={text}
-            />
-          ) : null}
+          {createConflict && review}
         </FormDrawer>
         {exit.confirmation}
       </div>
