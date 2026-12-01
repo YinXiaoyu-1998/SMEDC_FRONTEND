@@ -45,11 +45,7 @@ export function PermissionsPage() {
   );
 }
 
-function PageHeader({
-  action,
-}: {
-  readonly action?: { readonly label: string; readonly run: () => void };
-}) {
+function PageHeader() {
   const { t } = useText();
   return (
     <header className={styles.titlebar}>
@@ -59,14 +55,6 @@ function PageHeader({
         </span>
         <h1 className={styles.pageTitle}>{t("pages.permissions.title")}</h1>
       </div>
-      {action === undefined ? null : (
-        <ActionButton
-          label={action.label}
-          icon={<AdminIcon name="plus" />}
-          className={styles.primaryAction}
-          onRun={action.run}
-        />
-      )}
     </header>
   );
 }
@@ -149,12 +137,6 @@ function PermissionsContent({
   );
 }
 
-const primaryActionKeys: Partial<Record<SectionKey, string>> = {
-  categories: "permissions.addCategory",
-  dimensions: "permissions.addDimension",
-  stores: "permissions.declareEnterprise",
-};
-
 function PermissionsReady({
   bundle,
   writes,
@@ -172,7 +154,6 @@ function PermissionsReady({
   const [active, setActive] = useState<SectionKey>("categories");
   const [notice, setNotice] = useState<string | null>(null);
   const [draftEpoch, setDraftEpoch] = useState(0);
-  const [createSignal, setCreateSignal] = useState(0);
   const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(
     () => new Set<string>(),
   );
@@ -195,10 +176,6 @@ function PermissionsReady({
   const discardDrafts = useCallback(() => {
     setDraftEpoch((epoch) => epoch + 1);
     setDirtyIds(new Set<string>());
-  }, []);
-
-  const requestCreate = useCallback(() => {
-    setCreateSignal((signal) => signal + 1);
   }, []);
 
   const discardFlow = useConfirmFlow<void, void>({
@@ -267,8 +244,6 @@ function PermissionsReady({
       navigate,
       draftEpoch,
       discardDrafts,
-      createSignal,
-      requestCreate,
     }),
     [
       orgId,
@@ -280,26 +255,16 @@ function PermissionsReady({
       navigate,
       draftEpoch,
       discardDrafts,
-      createSignal,
-      requestCreate,
     ],
   );
-
-  const primaryKey = primaryActionKeys[active];
 
   const sections: ReadonlyArray<{
     readonly key: SectionKey;
     readonly node: ReactNode;
   }> = [
-    {
-      key: "categories",
-      node: <CategoriesSection active={active === "categories"} />,
-    },
+    { key: "categories", node: <CategoriesSection /> },
     { key: "stores", node: <StoresSection active={active === "stores"} /> },
-    {
-      key: "dimensions",
-      node: <DimensionsSection active={active === "dimensions"} />,
-    },
+    { key: "dimensions", node: <DimensionsSection /> },
     { key: "accounts", node: <AccountsSection /> },
     {
       key: "documents",
@@ -309,11 +274,7 @@ function PermissionsReady({
 
   return (
     <PermissionsScopeContext.Provider value={scopeValue}>
-      <PageHeader
-        {...(primaryKey === undefined
-          ? {}
-          : { action: { label: t(primaryKey), run: requestCreate } })}
-      />
+      <PageHeader />
       {bundle.me.mode === "enabled" ? null : (
         <section
           className={styles.banner}

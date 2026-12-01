@@ -186,17 +186,6 @@ function OrganizationAccounts({
       title={t("nav.accounts")}
       subtitle={text("subtitle")}
       icon="person"
-      actions={
-        <ActionButton
-          label={text("refresh")}
-          variant="secondary"
-          busy={query.isFetching && !busy}
-          disabled={busy}
-          onRun={() => {
-            void query.refetch();
-          }}
-        />
-      }
     >
       <div className={styles.content}>
         {data?.invitationsEnabled || conflict?.operation.kind === "create" ? (
@@ -246,9 +235,22 @@ function OrganizationAccounts({
           />
         ) : null}
         {query.isError ? (
-          <p className={styles.error} role="alert">
-            {text("listFailed")}
-          </p>
+          <div className={styles.list}>
+            <p className={styles.error} role="alert">
+              {text("listFailed")}
+            </p>
+            <div>
+              <ActionButton
+                label={text("retryList")}
+                variant="secondary"
+                busy={query.isFetching}
+                disabled={busy}
+                onRun={() => {
+                  void query.refetch();
+                }}
+              />
+            </div>
+          </div>
         ) : (
           <section className={styles.list}>
             <h2 className={styles.sectionTitle}>{text("list")}</h2>

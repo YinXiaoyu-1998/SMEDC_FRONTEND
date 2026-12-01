@@ -776,6 +776,10 @@
   flex: 0 1 256px;
 }
 
+.catalogCard .toolbar > .primaryAction {
+  margin-inline-start: auto;
+}
+
 .searchField input {
   width: 100%;
   min-width: 0;

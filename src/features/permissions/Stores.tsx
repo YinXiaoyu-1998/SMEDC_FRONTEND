@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import type {
@@ -7,6 +7,7 @@ import type {
 } from "@/api/permissions";
 import { appPaths } from "@/app/paths";
 import { useText } from "@/i18n/useText";
+import { AdminIcon } from "@/ui/AdminIcon";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { DataTable } from "@/ui/DataTable";
@@ -46,41 +47,18 @@ const EMPTY_ENTERPRISE: EnterpriseDraft = { name: "" };
 const ENTERPRISE_NAME_MAX_LENGTH = 255;
 
 export function StoresSection({ active }: { readonly active: boolean }) {
-  const scope = usePermissionsScope();
   const [panelOpen, setPanelOpen] = useState(false);
-  const lastActive = useRef(active);
-  const lastCreateSignal = useRef(scope.createSignal);
-  const opener = useRef<HTMLElement | null>(null);
 
-  // 页头主操作通过递增 createSignal 请求打开面板；切换分区时关闭。
-  // 用 ref 记录上一次的 active 与信号，避免 effect 在无关渲染时反复触发。
-  useEffect(() => {
-    if (
-      lastActive.current === active &&
-      lastCreateSignal.current === scope.createSignal
-    ) {
-      return;
-    }
-    const signalChanged = lastCreateSignal.current !== scope.createSignal;
-    lastActive.current = active;
-    lastCreateSignal.current = scope.createSignal;
-    // 面板由页头按钮触发，按钮不在本组件内；打开前记录焦点供关闭时恢复。
-    if (active && signalChanged && !panelOpen) {
-      const focused = document.activeElement;
-      if (focused instanceof HTMLElement) opener.current = focused;
-    }
-    setPanelOpen(active && (signalChanged || panelOpen));
-  }, [active, panelOpen, scope.createSignal]);
+  if (!active && panelOpen) setPanelOpen(false);
 
   return (
     <>
       <div className={styles.stack}>
-        <EnterpriseDirectory />
+        <EnterpriseDirectory onCreate={() => setPanelOpen(true)} />
         <StoreDirectory />
       </div>
       {panelOpen ? (
         <EnterprisePanel
-          returnFocusRef={opener}
           onRequestClose={() => {
             setPanelOpen(false);
           }}
@@ -90,7 +68,7 @@ export function StoresSection({ active }: { readonly active: boolean }) {
   );
 }
 
-function EnterpriseDirectory() {
+function EnterpriseDirectory({ onCreate }: { readonly onCreate: () => void }) {
   const { t } = useText();
   const scope = usePermissionsScope();
   const enterprises = scope.bundle.enterprises;
@@ -103,9 +81,17 @@ function EnterpriseDirectory() {
       <ListHeader
         title={t("permissions.enterpriseSection")}
         action={
-          <Link to={appPaths.directory(scope.orgId)}>
-            {t("permissions.goToDirectory")}
-          </Link>
+          <>
+            <ActionButton
+              label={t("permissions.declareEnterprise")}
+              icon={<AdminIcon name="plus" />}
+              className={styles.primaryAction}
+              onRun={onCreate}
+            />
+            <Link to={appPaths.directory(scope.orgId)}>
+              {t("permissions.goToDirectory")}
+            </Link>
+          </>
         }
       />
       <DataTable
@@ -208,10 +194,8 @@ function storeStateLabel(t: Translate, store: PermissionStore): string {
 
 function EnterprisePanel({
   onRequestClose,
-  returnFocusRef,
 }: {
   readonly onRequestClose: () => void;
-  readonly returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useText();
   const scope = usePermissionsScope();
@@ -321,7 +305,6 @@ function EnterprisePanel({
         title={t("permissions.declareEnterprise")}
         subtitle={t("permissions.enterpriseDeclared")}
         onRequestClose={requestClose}
-        returnFocusRef={returnFocusRef}
         footer={
           <>
             <ActionButton
