@@ -13,6 +13,7 @@ import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Field } from "@/ui/Field";
+import { FieldMarker } from "@/ui/FieldMarker";
 import { InlineError } from "@/ui/InlineError";
 import { stableSerialize } from "@/ui/stableSerialize";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
@@ -409,7 +410,7 @@ function EnterprisePolicyEditor({
   const disabled = save.saving || save.conflict || account.disabled;
   return (
     <div className={styles.stack}>
-      <Field label={t("permissions.inspection.coverage")}>
+      <Field label={t("permissions.inspection.coverage")} required>
         <select
           value={save.draft.readStores.kind}
           disabled={disabled}
@@ -448,6 +449,7 @@ function EnterprisePolicyEditor({
           }}
         />{" "}
         {t("permissions.inspection.templates")}
+        <FieldMarker optionalLabel={t("permissions.optional")} />
       </label>
       {stores.length === 0 ? (
         <p>{t("permissions.inspection.noStores")}</p>
@@ -456,6 +458,7 @@ function EnterprisePolicyEditor({
         <Field
           key={store.storeId}
           label={`${store.name} · ${t("permissions.inspection.open")}`}
+          optionalLabel={t("permissions.optional")}
         >
           <select
             value={tierFor(save.draft, store.storeId)}

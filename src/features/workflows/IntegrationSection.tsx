@@ -243,6 +243,7 @@ export function IntegrationSection({
             <TextField
               label={w("sourceGroupName")}
               value={account.sourceGroupName ?? ""}
+              optionalLabel={w("optional")}
               maxLength={255}
               onChange={(sourceGroupName) =>
                 replace(withSourceAccount(account, { sourceGroupName }))
@@ -299,6 +300,7 @@ export function IntegrationSection({
                 original === undefined ? [] : [original.storeName],
               )}
               placeholder={w("choose")}
+              required
               onChange={(storeName) => replace({ ...mapping, storeName })}
             />
           </div>

@@ -460,6 +460,7 @@ function AccountPanel({
         <Field
           label={t("permissions.clearance")}
           hint={t("permissions.levelHelp")}
+          required
         >
           <LevelSelect
             value={save.draft.clearance}

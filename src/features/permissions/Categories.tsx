@@ -19,6 +19,7 @@ import {
   Checklist,
   DraftFeedback,
   LevelSelect,
+  MultiSelect,
   NameField,
   SaveButton,
   SearchInput,
@@ -737,6 +738,7 @@ function FixedCategoryPanel({
           <Field
             label={t("permissions.level")}
             hint={t("permissions.levelHelp")}
+            required
           >
             <LevelSelect
               value={save.draft}
@@ -923,6 +925,7 @@ function EvidenceCategoryPanel({
               { value: "group", label: t("permissions.group") },
             ]}
             selected={save.draft.ownerships}
+            required
             disabled={save.saving}
             onChange={(values) => {
               save.setDraft({
@@ -931,10 +934,11 @@ function EvidenceCategoryPanel({
               });
             }}
           />
-          <Checklist
-            legend={t("permissions.requiredConditions")}
+          <MultiSelect
+            label={t("permissions.businessConditions")}
             options={dimensionOptions}
             selected={save.draft.requiredDimensionIds}
+            optionalLabel={t("permissions.optional")}
             disabled={save.saving}
             onChange={(requiredDimensionIds) => {
               save.setDraft({ ...save.draft, requiredDimensionIds });

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 
 import { Field } from "@/ui/Field";
+import { FieldMarker } from "@/ui/FieldMarker";
 import type {
   MailConfiguration,
   SourceAccount,
@@ -21,11 +22,20 @@ function fieldExtras(props: {
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
   readonly required?: boolean | undefined;
-}): { hint?: string; error?: string; required?: boolean } {
+  readonly optionalLabel?: string | undefined;
+}): {
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  optionalLabel?: string;
+} {
   return {
     ...(props.hint === undefined ? {} : { hint: props.hint }),
     ...(props.error === undefined ? {} : { error: props.error }),
     ...(props.required === true ? { required: true } : {}),
+    ...(props.required === true || props.optionalLabel === undefined
+      ? {}
+      : { optionalLabel: props.optionalLabel }),
   };
 }
 
@@ -36,6 +46,7 @@ export interface TextFieldProps {
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
   readonly required?: boolean | undefined;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly maxLength?: number | undefined;
   readonly multiline?: boolean | undefined;
@@ -51,6 +62,7 @@ export function TextField({
   hint,
   error,
   required,
+  optionalLabel,
   disabled = false,
   maxLength,
   multiline = false,
@@ -78,7 +90,10 @@ export function TextField({
   );
 
   return (
-    <Field label={label} {...fieldExtras({ hint, error, required })}>
+    <Field
+      label={label}
+      {...fieldExtras({ hint, error, required, optionalLabel })}
+    >
       {control}
     </Field>
   );
@@ -97,6 +112,8 @@ export interface SelectFieldProps {
   readonly placeholder?: string | undefined;
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
+  readonly required?: boolean | undefined;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
 }
 
@@ -108,10 +125,15 @@ export function SelectField({
   placeholder,
   hint,
   error,
+  required,
+  optionalLabel,
   disabled = false,
 }: SelectFieldProps) {
   return (
-    <Field label={label} {...fieldExtras({ hint, error })}>
+    <Field
+      label={label}
+      {...fieldExtras({ hint, error, required, optionalLabel })}
+    >
       <select
         value={value}
         disabled={disabled}
@@ -135,6 +157,8 @@ export interface ChecklistProps {
   readonly options: readonly SelectOption[];
   readonly selected: readonly string[];
   readonly onChange: (next: string[]) => void;
+  readonly required?: boolean | undefined;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly error?: string | undefined;
 }
@@ -144,6 +168,8 @@ export function Checklist({
   options,
   selected,
   onChange,
+  required = false,
+  optionalLabel,
   disabled = false,
   error,
 }: ChecklistProps) {
@@ -155,7 +181,10 @@ export function Checklist({
       className={styles.checkboxList}
       {...(error === undefined ? {} : { "aria-describedby": errorId })}
     >
-      <legend>{legend}</legend>
+      <legend>
+        {legend}
+        <FieldMarker required={required} optionalLabel={optionalLabel} />
+      </legend>
       {error === undefined ? null : (
         <p className={styles.fieldError} id={errorId} role="alert">
           {error}
@@ -197,6 +226,8 @@ export interface StoreChecklistProps {
   readonly stores: readonly WorkflowStore[];
   readonly selected: readonly string[];
   readonly onChange: (next: string[]) => void;
+  readonly required?: boolean | undefined;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly error?: string | undefined;
 }
@@ -206,6 +237,8 @@ export function StoreChecklist({
   stores,
   selected,
   onChange,
+  required,
+  optionalLabel,
   disabled,
   error,
 }: StoreChecklistProps) {
@@ -215,8 +248,10 @@ export function StoreChecklist({
       options={storeOptions(stores, selected)}
       selected={selected}
       onChange={onChange}
-      disabled={disabled}
-      error={error}
+      {...(required === undefined ? {} : { required })}
+      {...(optionalLabel === undefined ? {} : { optionalLabel })}
+      {...(disabled === undefined ? {} : { disabled })}
+      {...(error === undefined ? {} : { error })}
     />
   );
 }
@@ -225,11 +260,13 @@ export function CheckboxField({
   label,
   checked,
   onChange,
+  optionalLabel,
   disabled = false,
 }: {
   readonly label: string;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
 }) {
   return (
@@ -241,6 +278,7 @@ export function CheckboxField({
         onChange={(event) => onChange(event.target.checked)}
       />
       <span>{label}</span>
+      <FieldMarker optionalLabel={optionalLabel} />
     </label>
   );
 }
@@ -266,6 +304,8 @@ export interface RecipientsFieldProps {
   readonly value: readonly string[];
   readonly onChange: (next: string[]) => void;
   readonly error?: string | undefined;
+  readonly required?: boolean | undefined;
+  readonly optionalLabel?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly rows?: number | undefined;
 }
@@ -278,6 +318,8 @@ export function RecipientsField({
   value,
   onChange,
   error,
+  required,
+  optionalLabel,
   disabled = false,
   rows = 4,
 }: RecipientsFieldProps) {
@@ -292,7 +334,10 @@ export function RecipientsField({
   }
 
   return (
-    <Field label={w("recipients")} {...fieldExtras({ error })}>
+    <Field
+      label={w("recipients")}
+      {...fieldExtras({ error, required, optionalLabel })}
+    >
       <textarea
         value={text}
         rows={rows}
@@ -332,12 +377,15 @@ export function MailFields({
       <CheckboxField
         label={w("mailEnabled")}
         checked={mail.enabled}
+        optionalLabel={w("optional")}
         disabled={disabled}
         onChange={(enabled) => onChange(withMail(mail, { enabled }))}
       />
       <RecipientsField
         value={mail.recipients}
         error={errors.recipients}
+        required={mail.enabled}
+        optionalLabel={w("optional")}
         disabled={disabled}
         onChange={(recipients) => onChange(withMail(mail, { recipients }))}
       />
@@ -345,6 +393,8 @@ export function MailFields({
         label={w("allowedSender")}
         value={mail.allowedSender ?? ""}
         error={errors.allowedSender}
+        required={mail.enabled}
+        optionalLabel={w("optional")}
         disabled={disabled}
         maxLength={254}
         onChange={(allowedSender) =>
@@ -394,6 +444,7 @@ export function SourceFields({
             { value: "meituan", label: w("meituan") },
             { value: "dianping", label: w("dianping") },
           ]}
+          required
           disabled={disabled}
           onChange={(value) =>
             onChange(
@@ -409,12 +460,14 @@ export function SourceFields({
         value={source.accountRef}
         options={preservedAccount}
         placeholder={w("choose")}
+        required
         disabled={disabled}
         onChange={(accountRef) => onChange(withSource(source, { accountRef }))}
       />
       <TextField
         label={w("sourceStoreName")}
         value={source.sourceStoreName}
+        required
         disabled={disabled}
         maxLength={255}
         onChange={(sourceStoreName) =>
@@ -424,6 +477,7 @@ export function SourceFields({
       <TextField
         label={w("sourceStoreId")}
         value={source.sourceStoreId ?? ""}
+        optionalLabel={w("optional")}
         disabled={disabled}
         maxLength={255}
         onChange={(sourceStoreId) =>

@@ -154,7 +154,7 @@ export function DocumentScopeEditor({
       }
     >
       <div className={styles.fieldPair}>
-        <Field label={t("permissions.scopeEnterprise")}>
+        <Field label={t("permissions.scopeEnterprise")} required>
           <select
             value={draft.enterpriseKey}
             onChange={(event) => {
@@ -174,7 +174,7 @@ export function DocumentScopeEditor({
             ))}
           </select>
         </Field>
-        <Field label={t("permissions.ownership")}>
+        <Field label={t("permissions.ownership")} required>
           <select
             value={draft.ownership}
             onChange={(event) => {
@@ -209,7 +209,7 @@ export function DocumentScopeEditor({
       </div>
 
       {draft.ownership === "store" ? (
-        <Field label={t("permissions.scopeStore")}>
+        <Field label={t("permissions.scopeStore")} required>
           <select
             value={draft.storeName ?? ""}
             onChange={(event) => {
@@ -246,7 +246,8 @@ export function DocumentScopeEditor({
         return (
           <Field
             key={dimensionId}
-            label={`${dimension?.name ?? t("permissions.preserved")}${t("permissions.conditionRequired")}`}
+            label={dimension?.name ?? t("permissions.preserved")}
+            required
           >
             <select
               value={current}

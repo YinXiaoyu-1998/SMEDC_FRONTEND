@@ -298,7 +298,7 @@ export function GrantEditor({
       }
     >
       <div className={styles.fieldPair}>
-        <Field label={t("permissions.enterprise")}>
+        <Field label={t("permissions.enterprise")} required>
           <select
             value={draft.enterpriseKey}
             onChange={(event) => {
@@ -323,7 +323,7 @@ export function GrantEditor({
             ))}
           </select>
         </Field>
-        <Field label={t("permissions.ownership")}>
+        <Field label={t("permissions.ownership")} required>
           <select
             value={draft.ownership}
             onChange={(event) => {
@@ -347,7 +347,7 @@ export function GrantEditor({
 
       {draft.ownership === "store" ? (
         <>
-          <Field label={t("permissions.storeMode")}>
+          <Field label={t("permissions.storeMode")} required>
             <select
               value={storeMode}
               onChange={(event) => {
@@ -396,6 +396,7 @@ export function GrantEditor({
               legend={t("permissions.selectedStores")}
               options={storeOptions}
               selected={draft.stores.values}
+              required
               onChange={(values) => {
                 setDraft({ ...draft, stores: { kind: "fixed", values } });
                 setIssue(null);
@@ -411,6 +412,7 @@ export function GrantEditor({
         legend={t("permissions.categoriesLabel")}
         options={categoryOptions}
         selected={draft.categoryIds}
+        required
         onChange={setCategories}
       />
 
@@ -444,7 +446,8 @@ export function GrantEditor({
             return (
               <div className={styles.subcard} key={dimensionId}>
                 <Field
-                  label={`${dimension?.name ?? t("permissions.preserved")}${t("permissions.conditionRequired")}`}
+                  label={dimension?.name ?? t("permissions.preserved")}
+                  required
                 >
                   <select
                     value={mode}
@@ -464,6 +467,7 @@ export function GrantEditor({
                     legend={t("permissions.selectedValues")}
                     options={valueOptions}
                     selected={selection.values}
+                    required
                     onChange={(values) => {
                       setDraft({
                         ...draft,

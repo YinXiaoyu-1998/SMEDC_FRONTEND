@@ -26,6 +26,7 @@ import {
   documentToDraft,
   documentUpdateBody,
   rebaseDocument,
+  touchesRetiredCatalog,
   validateDocumentDraft,
   type DocumentDraft,
 } from "./document-draft";
@@ -497,6 +498,11 @@ function DocumentPanel({
     editingScope === null || editingScope === NEW_SCOPE
       ? null
       : (save.draft.scopes.find((item) => item.id === editingScope) ?? null);
+  const supplementRequired = touchesRetiredCatalog(
+    save.draft,
+    save.baseline,
+    data,
+  );
   return (
     <>
       <Panel
@@ -528,7 +534,7 @@ function DocumentPanel({
             {t("permissions.attributesNotReady")}
           </p>
         )}
-        <Field label={t("permissions.documentCategory")}>
+        <Field label={t("permissions.documentCategory")} required>
           <select
             value={save.draft.categoryId}
             disabled={save.saving}
@@ -562,7 +568,7 @@ function DocumentPanel({
           </select>
         </Field>
 
-        <Field label={t("permissions.level")}>
+        <Field label={t("permissions.level")} required>
           <select
             value={
               save.draft.fileConfidentialityLevel === null
@@ -589,6 +595,7 @@ function DocumentPanel({
 
         <ObjectListHead
           title={t("permissions.scopes")}
+          required
           action={
             <ActionButton
               label={t("permissions.addDocumentScope")}
@@ -638,6 +645,8 @@ function DocumentPanel({
         <Field
           label={t("permissions.supplementReason")}
           hint={t("permissions.supplementHelp")}
+          required={supplementRequired}
+          optionalLabel={t("permissions.optional")}
         >
           <textarea
             rows={3}

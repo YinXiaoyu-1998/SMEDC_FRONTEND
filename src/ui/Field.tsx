@@ -2,6 +2,7 @@ import { Children, cloneElement, isValidElement, useId } from "react";
 import type { ReactNode } from "react";
 
 import styles from "./Field.module.css";
+import { FieldMarker } from "./FieldMarker";
 
 interface FieldControlProps {
   readonly id?: string;
@@ -15,6 +16,7 @@ export interface FieldProps {
   readonly hint?: string;
   readonly error?: string;
   readonly required?: boolean;
+  readonly optionalLabel?: string;
   readonly id?: string;
   readonly children: ReactNode;
   readonly className?: string;
@@ -29,6 +31,7 @@ export function Field({
   hint,
   error,
   required = false,
+  optionalLabel,
   id,
   children,
   className,
@@ -61,11 +64,7 @@ export function Field({
     <div className={classes}>
       <label className={styles.label} htmlFor={controlId}>
         {label}
-        {required ? (
-          <span className={styles.required} aria-hidden="true">
-            *
-          </span>
-        ) : null}
+        <FieldMarker required={required} optionalLabel={optionalLabel} />
       </label>
       {hint === undefined || hintId === undefined ? null : (
         <p className={styles.hint} id={hintId}>

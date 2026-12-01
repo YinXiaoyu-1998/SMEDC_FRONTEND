@@ -132,6 +132,10 @@ export const permissionsMessages = {
     "Group materials need a separate grant; all stores does not include group materials.",
   ],
   "permissions.requiredConditions": ["必需业务条件", "Required conditions"],
+  "permissions.businessConditions": ["业务条件", "Business conditions"],
+  "permissions.optional": ["（选填）", "(optional)"],
+  "permissions.clearConditions": ["清空业务条件", "Clear business conditions"],
+  "permissions.done": ["完成", "Done"],
   "permissions.addValue": ["新增取值", "Add value"],
   "permissions.values": ["可选取值", "Available values"],
   "permissions.dimensionHelp": [

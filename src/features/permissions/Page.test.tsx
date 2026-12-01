@@ -893,6 +893,81 @@ describe("权限设置页", () => {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
+  it("文档类别业务条件使用可清空、可键盘关闭并保留历史项的多选下拉", async () => {
+    const state = createState();
+    state.dimensions = [
+      ...state.dimensions,
+      {
+        orgId: ORG,
+        id: "dim-legacy",
+        name: "历史渠道",
+        retired: true,
+        values: [],
+      },
+    ];
+    const policy = state.categories.find((item) => item.id === "cat-policy");
+    if (policy === undefined) throw new Error("缺少文档类别测试数据");
+    policy.dimensions = [
+      ...policy.dimensions,
+      { orgId: ORG, categoryId: "cat-policy", dimensionId: "dim-legacy" },
+    ];
+    const { fetchMock } = renderPermissions({ state });
+    await screen.findByRole("heading", { name: "固定类别" });
+    fireEvent.click(screen.getByRole("button", { name: "文档类别" }));
+
+    const row = (await screen.findByText("运营制度")).closest("tr");
+    if (row === null) throw new Error("找不到运营制度行");
+    fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
+    const dialog = await screen.findByRole("dialog", { name: "编辑文档类别" });
+    expect(within(dialog).getByLabelText("文档类别名称")).toBeRequired();
+    const ownership = within(dialog).getByRole("group", { name: "资料归属" });
+    expect(ownership.querySelector('[data-marker="*"]')).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    const trigger = within(dialog).getByRole("button", { name: "业务条件" });
+    expect(trigger.querySelector('[data-marker="（选填）"]')).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    const legacy = within(dialog).getByRole("checkbox", {
+      name: "历史渠道（已停用）",
+    });
+    expect(legacy).toBeChecked();
+    expect(legacy).toBeEnabled();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "清空业务条件" }),
+    );
+    expect(within(trigger).getByText("无")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("checkbox", { name: "团队" }),
+    ).not.toBeChecked();
+    expect(
+      within(dialog).getByRole("checkbox", { name: "历史渠道（已停用）" }),
+    ).not.toBeChecked();
+    fireEvent.click(within(dialog).getByRole("button", { name: "完成" }));
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "保存" }));
+    const confirm = await screen.findByRole("dialog", {
+      name: "确认本次变更",
+    });
+    fireEvent.click(within(confirm).getByRole("button", { name: "确认变更" }));
+    await waitFor(() => {
+      expect(
+        bodyOf(fetchMock, "PATCH", /\/permissions\/categories\/cat-policy$/),
+      ).toEqual([
+        expect.objectContaining({
+          requiredDimensionIds: [],
+        }),
+      ]);
+    });
+  });
+
   it.each([
     { tab: "业务条件", name: "新增业务条件" },
     {

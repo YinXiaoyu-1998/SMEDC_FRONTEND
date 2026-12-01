@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import { useText } from "@/i18n/useText";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { ActionButton } from "@/ui/ActionButton";
 import { Field } from "@/ui/Field";
+import { FieldMarker } from "@/ui/FieldMarker";
 
 import styles from "./Permissions.module.css";
 import { usePermissionsScope } from "./scope";
@@ -58,6 +60,8 @@ interface ChecklistProps {
   readonly options: readonly ChecklistOption[];
   readonly selected: readonly string[];
   readonly onChange: (next: string[]) => void;
+  readonly required?: boolean;
+  readonly optionalLabel?: string;
   readonly disabled?: boolean;
 }
 
@@ -66,6 +70,8 @@ export function Checklist({
   options,
   selected,
   onChange,
+  required = false,
+  optionalLabel,
   disabled = false,
 }: ChecklistProps) {
   const { t } = useText();
@@ -79,7 +85,10 @@ export function Checklist({
 
   return (
     <fieldset className={styles.fieldset} disabled={disabled}>
-      <legend>{legend}</legend>
+      <legend>
+        {legend}
+        <FieldMarker required={required} optionalLabel={optionalLabel} />
+      </legend>
       {options.length === 0 ? (
         <p className={styles.hint}>{t("permissions.empty")}</p>
       ) : (
@@ -99,6 +108,200 @@ export function Checklist({
         ))
       )}
     </fieldset>
+  );
+}
+
+interface MultiSelectProps {
+  readonly label: string;
+  readonly options: readonly ChecklistOption[];
+  readonly selected: readonly string[];
+  readonly onChange: (next: string[]) => void;
+  readonly optionalLabel?: string;
+  readonly disabled?: boolean;
+}
+
+/**
+ * 可清空的多选下拉：按钮负责开合，面板内保持原生复选框语义。
+ * 选中项即使来自已停用目录也会保留并显示；清空会连同历史选项一起移除。
+ */
+export function MultiSelect({
+  label,
+  options,
+  selected,
+  onChange,
+  optionalLabel,
+  disabled = false,
+}: MultiSelectProps) {
+  const { t } = useText();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const optionRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const summaryId = `${baseId}-summary`;
+  const menuId = `${baseId}-menu`;
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutside = (event: MouseEvent) => {
+      if (
+        event.target instanceof Node &&
+        !rootRef.current?.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", closeOnOutside);
+    return () => document.removeEventListener("mousedown", closeOnOutside);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) optionRefs.current[0]?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const toggle = (value: string, checked: boolean) => {
+    onChange(
+      checked
+        ? [...selected, value]
+        : selected.filter((item) => item !== value),
+    );
+  };
+
+  const selectedLabels = options
+    .filter((option) => selected.includes(option.value))
+    .map((option) => option.label);
+  const summary =
+    selectedLabels.length === 0
+      ? t("permissions.none")
+      : selectedLabels.join("、");
+
+  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const inputs = optionRefs.current.filter(
+      (input): input is HTMLInputElement => input !== null,
+    );
+    if (inputs.length === 0) return;
+    const index = inputs.indexOf(event.target);
+    if (index === -1) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowDown") {
+      nextIndex = (index + 1) % inputs.length;
+    } else if (event.key === "ArrowUp") {
+      nextIndex = (index - 1 + inputs.length) % inputs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = inputs.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      inputs[nextIndex]?.focus();
+    }
+  };
+
+  return (
+    <div className={styles.multiSelect} ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.multiSelectTrigger}
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-labelledby={labelId}
+        aria-describedby={summaryId}
+        disabled={disabled}
+        onClick={() => {
+          setOpen((current) => !current);
+        }}
+        onKeyDown={(event) => {
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <span className={styles.multiSelectLabel} id={labelId}>
+          {label}
+          <FieldMarker optionalLabel={optionalLabel} />
+        </span>
+        <span className={styles.multiSelectSummary} id={summaryId}>
+          {summary}
+        </span>
+        <span className={styles.multiSelectChevron} aria-hidden="true">
+          <AdminIcon name="chevron" />
+        </span>
+      </button>
+      {open ? (
+        <div
+          className={styles.multiSelectMenu}
+          id={menuId}
+          role="group"
+          aria-labelledby={labelId}
+          onKeyDownCapture={handleMenuKeyDown}
+        >
+          <div className={styles.multiSelectOptions}>
+            {options.length === 0 ? (
+              <p className={styles.hint}>{t("permissions.empty")}</p>
+            ) : (
+              options.map((option, index) => (
+                <label className={styles.check} key={option.value}>
+                  <input
+                    ref={(input) => {
+                      optionRefs.current[index] = input;
+                    }}
+                    type="checkbox"
+                    value={option.value}
+                    checked={selected.includes(option.value)}
+                    disabled={option.disabled === true}
+                    onChange={(event) => {
+                      toggle(option.value, event.target.checked);
+                    }}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))
+            )}
+          </div>
+          <div className={styles.multiSelectActions}>
+            <button
+              type="button"
+              className={styles.multiSelectAction}
+              disabled={selected.length === 0}
+              onClick={() => {
+                onChange([]);
+              }}
+            >
+              {t("permissions.clearConditions")}
+            </button>
+            <button
+              type="button"
+              className={styles.multiSelectAction}
+              onClick={close}
+            >
+              {t("permissions.done")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

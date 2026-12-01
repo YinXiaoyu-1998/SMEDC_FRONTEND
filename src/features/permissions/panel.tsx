@@ -7,6 +7,7 @@ import { AdminIcon } from "@/ui/AdminIcon";
 import { ActionButton } from "@/ui/ActionButton";
 import type { ButtonVariant } from "@/ui/Button";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import { FieldMarker } from "@/ui/FieldMarker";
 import { InlineError } from "@/ui/InlineError";
 import { useBodyScrollLock } from "@/ui/scrollLock";
 import { useConfirmFlow, type ConfirmFlow } from "@/ui/useConfirmFlow";
@@ -425,13 +426,18 @@ export function ObjectRow({
 export function ObjectListHead({
   title,
   action,
+  required = false,
 }: {
   readonly title: string;
   readonly action?: ReactNode;
+  readonly required?: boolean;
 }) {
   return (
     <div className={styles.objectListHead}>
-      <h3 className={styles.objectListTitle}>{title}</h3>
+      <h3 className={styles.objectListTitle}>
+        {title}
+        <FieldMarker required={required} />
+      </h3>
       {action}
     </div>
   );

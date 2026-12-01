@@ -12,6 +12,21 @@
   color: var(--color-danger);
 }
 
+.required::after {
+  content: attr(data-marker);
+}
+
+.optional {
+  margin-left: 0.25em;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.optional::after {
+  content: attr(data-marker);
+}
+
 .hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
