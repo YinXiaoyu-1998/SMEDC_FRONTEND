@@ -1,4 +1,10 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { adminSession } from "@/test/fixtures";
@@ -121,26 +127,37 @@ it("明确选择角色与密级后开通账号，并在邮件发送失败时仍�
     initialEntries: ["/admin/org-1/accounts"],
   });
 
-  const submit = await screen.findByRole("button", { name: "开通账号" });
-  fireEvent.change(screen.getByRole("textbox", { name: "邮箱" }), {
-    target: { value: email },
-  });
-  expect(submit).toBeDisabled();
-  fireEvent.change(screen.getByRole("combobox", { name: "功能角色" }), {
-    target: { value: "admin" },
-  });
   expect(
-    screen.getByText("管理员也可以为本组织开通账号。"),
+    screen.queryByRole("textbox", { name: "邮箱" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "开通账号" }));
+  const drawer = within(
+    await screen.findByRole("dialog", { name: "开通新账号" }),
+  );
+  const submit = drawer.getByRole("button", { name: "开通账号" });
+  const emailField = drawer.getByRole("textbox", { name: "邮箱" });
+  const roleField = drawer.getByRole("combobox", { name: "功能角色" });
+  const clearanceField = drawer.getByRole("combobox", { name: "账号密级" });
+  expect(emailField).toBeRequired();
+  expect(roleField).toBeRequired();
+  expect(clearanceField).toBeRequired();
+
+  fireEvent.change(emailField, { target: { value: email } });
+  expect(submit).toBeDisabled();
+  fireEvent.change(roleField, { target: { value: "admin" } });
+  expect(
+    drawer.getByText("管理员也可以为本组织开通账号。"),
   ).toBeInTheDocument();
   expect(submit).toBeDisabled();
-  fireEvent.change(screen.getByRole("combobox", { name: "账号密级" }), {
-    target: { value: "0" },
-  });
+  fireEvent.change(clearanceField, { target: { value: "0" } });
   fireEvent.click(submit);
 
   expect(
     await screen.findByText("账号已创建，邮件发送失败。"),
   ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("dialog", { name: "开通新账号" }),
+  ).not.toBeInTheDocument();
   const row = screen.getByRole("row", { name: /new\+manager@example\.com/ });
   expect(row).toHaveTextContent("待设密");
   expect(row).toHaveTextContent("发送失败");
@@ -239,24 +256,28 @@ it("权限版本冲突后保留开户草稿并要求确认最新名单", async (
     initialEntries: ["/admin/org-1/accounts"],
   });
 
-  const submit = await screen.findByRole("button", { name: "开通账号" });
-  const emailField = screen.getByRole("textbox", { name: "邮箱" });
+  fireEvent.click(await screen.findByRole("button", { name: "开通账号" }));
+  const drawer = within(
+    await screen.findByRole("dialog", { name: "开通新账号" }),
+  );
+  const submit = drawer.getByRole("button", { name: "开通账号" });
+  const emailField = drawer.getByRole("textbox", { name: "邮箱" });
   fireEvent.change(emailField, { target: { value: email } });
-  fireEvent.change(screen.getByRole("combobox", { name: "功能角色" }), {
+  fireEvent.change(drawer.getByRole("combobox", { name: "功能角色" }), {
     target: { value: "employee" },
   });
-  fireEvent.change(screen.getByRole("combobox", { name: "账号密级" }), {
+  fireEvent.change(drawer.getByRole("combobox", { name: "账号密级" }), {
     target: { value: "3" },
   });
   fireEvent.click(submit);
 
-  const review = await screen.findByRole("region", { name: "核对账号变更" });
+  const review = await drawer.findByRole("region", { name: "核对账号变更" });
   const before = within(review).getByRole("group", { name: "提交时" });
   const after = within(review).getByRole("group", { name: "最新名单" });
   expect(before).toHaveTextContent(/组织权限版本1/);
   expect(after).toHaveTextContent("暂时无法读取最新名单。");
   expect(emailField).toHaveValue(email);
-  fireEvent.click(screen.getByRole("button", { name: "重试加载" }));
+  fireEvent.click(drawer.getByRole("button", { name: "重试加载" }));
   await within(after).findByText("此邮箱在名单中没有账号");
   expect(after).toHaveTextContent(/组织权限版本2/);
   const confirm = within(review).getByRole("checkbox", {
@@ -353,4 +374,84 @@ it("重发冲突后对比同一账号的新旧状态并使用当前版本重新�
 
   expect(await screen.findByText("邮件已提交发送。")).toBeInTheDocument();
   expect(writeAttempts).toEqual(["1", "2"]);
+});
+
+it("开户草稿关闭前需确认，可保留或放弃，并阻止未确认的页面导航", async () => {
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) =>
+    Promise.resolve(
+      String(input) === endpoint
+        ? jsonResponse({
+            authorizationVersion: "1",
+            invitationsEnabled: true,
+            accounts: historicalAccounts,
+          })
+        : jsonResponse({}, 404),
+    ),
+  );
+  const { router } = renderApp({
+    session: adminSession,
+    initialEntries: ["/admin/org-1/accounts"],
+  });
+
+  const trigger = await screen.findByRole("button", { name: "开通账号" });
+  fireEvent.click(trigger);
+  const drawer = within(
+    await screen.findByRole("dialog", { name: "开通新账号" }),
+  );
+  const emailField = drawer.getByRole("textbox", { name: "邮箱" });
+  fireEvent.change(emailField, { target: { value: "draft@example.com" } });
+
+  fireEvent.click(drawer.getByRole("button", { name: "取消" }));
+  const discard = await screen.findByRole("dialog", {
+    name: "放弃未保存的更改？",
+  });
+  fireEvent.click(within(discard).getByRole("button", { name: "保留草稿" }));
+  expect(emailField).toHaveValue("draft@example.com");
+  expect(
+    screen.queryByRole("dialog", { name: "放弃未保存的更改？" }),
+  ).not.toBeInTheDocument();
+
+  fireEvent.keyDown(document, { key: "Escape" });
+  const discardFromEscape = await screen.findByRole("dialog", {
+    name: "放弃未保存的更改？",
+  });
+  fireEvent.click(
+    within(discardFromEscape).getByRole("button", { name: "保留草稿" }),
+  );
+  expect(emailField).toHaveValue("draft@example.com");
+
+  fireEvent.click(drawer.getByRole("button", { name: "关闭编辑面板" }));
+  fireEvent.click(await screen.findByRole("button", { name: "放弃更改" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "开通新账号" }),
+    ).not.toBeInTheDocument(),
+  );
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  fireEvent.click(trigger);
+  const reopened = within(
+    await screen.findByRole("dialog", { name: "开通新账号" }),
+  );
+  expect(reopened.getByRole("textbox", { name: "邮箱" })).toHaveValue("");
+  fireEvent.change(reopened.getByRole("textbox", { name: "邮箱" }), {
+    target: { value: "leave@example.com" },
+  });
+
+  await act(async () => {
+    await router.navigate("/admin/org-1/permissions");
+  });
+  const blocked = await screen.findByRole("dialog", {
+    name: "放弃未保存的更改？",
+  });
+  fireEvent.click(within(blocked).getByRole("button", { name: "保留草稿" }));
+  expect(router.state.location.pathname).toBe("/admin/org-1/accounts");
+
+  await act(async () => {
+    await router.navigate("/admin/org-1/permissions");
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "放弃更改" }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/org-1/permissions"),
+  );
 });

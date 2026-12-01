@@ -426,7 +426,7 @@ describe("自动任务页", () => {
       ["账号标记（用于区分来源账号）", "erp-east"],
       ["账号显示名称", "华东管家账号"],
       ["来源企业名称", "华东企业"],
-      ["来源集团名称（可选）", "集团名称"],
+      ["来源集团名称", "集团名称"],
     ] as const) {
       fireEvent.change(editor.getByRole("textbox", { name: label }), {
         target: { value },

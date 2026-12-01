@@ -260,6 +260,7 @@ function AuthorizationFields({
         label={w("action")}
         value={draft.kind}
         options={options(allowedActions, [draft.kind], w)}
+        required
         disabled={disabled}
         onChange={(value) => {
           const kind = allowedActions.find((action) => action === value);
@@ -280,6 +281,7 @@ function AuthorizationFields({
         legend={text("storeScope")}
         options={options(allowedStores, draft.storeNames, (name) => name)}
         selected={draft.storeNames}
+        required
         disabled={disabled}
         onChange={(storeNames) =>
           onChange({ ...record, draft: { ...draft, storeNames } })
@@ -294,6 +296,7 @@ function AuthorizationFields({
             w,
           )}
           selected={draft.datasets}
+          required
           disabled={disabled}
           onChange={(values) => {
             const candidates = [
@@ -318,6 +321,7 @@ function AuthorizationFields({
           legend={text("channelScope")}
           options={options(reviewChannels, draft.channels, w)}
           selected={draft.channels}
+          required
           disabled={disabled}
           onChange={(values) =>
             onChange({
@@ -339,6 +343,7 @@ function AuthorizationFields({
             label={w("purpose")}
             value={purpose ?? ""}
             options={options(purposes, purpose === null ? [] : [purpose], w)}
+            required
             disabled={disabled}
             onChange={(value) => {
               if (value === allowedPurpose)
@@ -350,6 +355,7 @@ function AuthorizationFields({
             error={
               errors.recipients === undefined ? undefined : w(errors.recipients)
             }
+            required
             disabled={disabled}
             onChange={(recipients) =>
               onChange({ ...record, draft: { ...draft, recipients } })
@@ -364,6 +370,7 @@ function AuthorizationFields({
                 : w(errors.allowedSender)
             }
             maxLength={254}
+            required
             disabled={disabled}
             onChange={(allowedSender) =>
               onChange({ ...record, draft: { ...draft, allowedSender } })

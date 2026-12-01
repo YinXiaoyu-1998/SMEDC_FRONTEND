@@ -192,6 +192,7 @@ export function ReportGroups({
               legend={w("stores")}
               stores={availableStores(configuration, stores, original)}
               selected={group.storeNames}
+              required
               onChange={(storeNames) => onChange({ ...group, storeNames })}
             />
           </>

@@ -76,6 +76,7 @@ export function ControlSection({
         <TextField
           label={w("reason")}
           value={reason}
+          required
           multiline
           rows={3}
           maxLength={2000}

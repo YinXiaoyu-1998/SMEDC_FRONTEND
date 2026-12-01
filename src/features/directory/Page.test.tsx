@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { adminSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
@@ -94,7 +100,7 @@ it("adds a store from the confirmed directory in a dialog", async () => {
       return jsonResponse({});
     }),
   );
-  renderApp({
+  const { router } = renderApp({
     session: adminSession,
     initialEntries: ["/admin/org-1/directory"],
   });
@@ -105,20 +111,29 @@ it("adds a store from the confirmed directory in a dialog", async () => {
     expect(screen.queryByRole("button", { name: "新增门店" })).toBeNull();
   }
   fireEvent.click(screen.getByRole("button", { name: "正式门店" }));
-  expect(screen.queryByLabelText("新门店名称")).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "新门店名称" })).toBeNull();
   const trigger = screen.getByRole("button", { name: "新增门店" });
   fireEvent.click(trigger);
   const dialog = within(screen.getByRole("dialog", { name: "新增门店" }));
-  fireEvent.change(dialog.getByLabelText("新门店名称"), {
+  fireEvent.change(dialog.getByRole("textbox", { name: "新门店名称" }), {
     target: { value: "放弃的草稿" },
   });
   fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  const discard = await screen.findByRole("dialog", {
+    name: "放弃未保存的更改？",
+  });
+  fireEvent.click(within(discard).getByRole("button", { name: "保留草稿" }));
+  expect(dialog.getByRole("textbox", { name: "新门店名称" })).toHaveValue(
+    "放弃的草稿",
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  fireEvent.click(await screen.findByRole("button", { name: "放弃更改" }));
   expect(submit).not.toHaveBeenCalled();
   await waitFor(() => expect(trigger).toHaveFocus());
 
   fireEvent.click(trigger);
   const reopened = within(screen.getByRole("dialog", { name: "新增门店" }));
-  const name = reopened.getByLabelText("新门店名称");
+  const name = reopened.getByRole("textbox", { name: "新门店名称" });
   const save = reopened.getByRole("button", { name: "保存" });
   expect(name).toHaveValue("");
   expect(save).toBeDisabled();
@@ -136,6 +151,21 @@ it("adds a store from the confirmed directory in a dialog", async () => {
     enterpriseKey: "enterprise-1",
     operation: { kind: "create", name: storeName },
   });
+  fireEvent.click(trigger);
+  const reopenedInput = screen.getByRole("textbox", { name: "新门店名称" });
+  fireEvent.change(reopenedInput, { target: { value: "离开前的草稿" } });
+  await act(async () => {
+    await router.navigate("/admin/org-1/accounts");
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "保留草稿" }));
+  expect(reopenedInput).toHaveValue("离开前的草稿");
+  await act(async () => {
+    await router.navigate("/admin/org-1/accounts");
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "放弃更改" }));
+  expect(
+    await screen.findByRole("heading", { name: "账号管理" }),
+  ).toBeVisible();
 });
 
 it("requests employees in pages of ten and resets the cursor when searching", async () => {
@@ -276,13 +306,13 @@ it("creates an employee without list access using the selected group scope", asy
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "新增员工" }));
   const form = screen.getByRole("dialog", { name: "新增员工" });
-  fireEvent.change(within(form).getByLabelText("姓名"), {
+  fireEvent.change(within(form).getByRole("textbox", { name: "姓名" }), {
     target: { value: "小王" },
   });
-  fireEvent.change(within(form).getByLabelText("部门"), {
+  fireEvent.change(within(form).getByRole("combobox", { name: "部门" }), {
     target: { value: departmentId },
   });
-  fireEvent.change(within(form).getByLabelText("归属"), {
+  fireEvent.change(within(form).getByRole("combobox", { name: "归属" }), {
     target: { value: "group" },
   });
   fireEvent.click(within(form).getByRole("button", { name: "保存" }));
@@ -364,10 +394,8 @@ it("waits for the saved employee before allowing the record to reopen", async ()
     initialEntries: ["/admin/org-1/directory"],
   });
   fireEvent.click(await screen.findByRole("button", { name: "编辑" }));
-  const form = screen
-    .getByRole("heading", { name: "编辑员工" })
-    .closest("section")!;
-  fireEvent.change(within(form).getByLabelText("姓名"), {
+  const form = screen.getByRole("dialog", { name: "编辑员工" });
+  fireEvent.change(within(form).getByRole("textbox", { name: "姓名" }), {
     target: { value: "新名字" },
   });
   fireEvent.click(within(form).getByRole("button", { name: "保存" }));
@@ -378,10 +406,10 @@ it("waits for the saved employee before allowing the record to reopen", async ()
   const edit = within(updated).getByRole("button", { name: "编辑" });
   await waitFor(() => expect(edit).toBeEnabled());
   fireEvent.click(edit);
-  const reopened = screen
-    .getByRole("heading", { name: "编辑员工" })
-    .closest("section")!;
-  expect(within(reopened).getByLabelText("姓名")).toHaveValue("新名字");
+  const reopened = screen.getByRole("dialog", { name: "编辑员工" });
+  expect(within(reopened).getByRole("textbox", { name: "姓名" })).toHaveValue(
+    "新名字",
+  );
 });
 
 it("retains an employee draft after a version conflict and requires comparison", async () => {
@@ -438,15 +466,15 @@ it("retains an employee draft after a version conflict and requires comparison",
     initialEntries: ["/admin/org-1/directory"],
   });
   fireEvent.click(await screen.findByRole("button", { name: "编辑" }));
-  const form = screen
-    .getByRole("heading", { name: "编辑员工" })
-    .closest("section")!;
-  fireEvent.change(within(form).getByLabelText("姓名"), {
+  const form = screen.getByRole("dialog", { name: "编辑员工" });
+  fireEvent.change(within(form).getByRole("textbox", { name: "姓名" }), {
     target: { value: "我的草稿" },
   });
   fireEvent.click(within(form).getByRole("button", { name: "保存" }));
   expect(await screen.findByText(/数据已变化，草稿保留/)).toBeInTheDocument();
-  expect(within(form).getByLabelText("姓名")).toHaveValue("我的草稿");
+  expect(within(form).getByRole("textbox", { name: "姓名" })).toHaveValue(
+    "我的草稿",
+  );
   expect(within(form).getByRole("button", { name: "保存" })).toBeDisabled();
   expect(await within(form).findByText(/他人修改/)).toBeInTheDocument();
   fireEvent.click(
@@ -507,10 +535,8 @@ it("asks before marking an employee departed and does not submit when cancelled"
     initialEntries: ["/admin/org-1/directory"],
   });
   fireEvent.click(await screen.findByRole("button", { name: "编辑" }));
-  const form = screen
-    .getByRole("heading", { name: "编辑员工" })
-    .closest("section")!;
-  fireEvent.change(within(form).getByLabelText("状态"), {
+  const form = screen.getByRole("dialog", { name: "编辑员工" });
+  fireEvent.change(within(form).getByRole("combobox", { name: "状态" }), {
     target: { value: "departed" },
   });
   fireEvent.click(within(form).getByRole("button", { name: "保存" }));
@@ -629,13 +655,11 @@ it("requires assignment changes to be saved separately from marking departure", 
     initialEntries: ["/admin/org-1/directory"],
   });
   fireEvent.click(await screen.findByRole("button", { name: "编辑" }));
-  const form = screen
-    .getByRole("heading", { name: "编辑员工" })
-    .closest("section")!;
-  fireEvent.change(within(form).getByLabelText("部门"), {
+  const form = screen.getByRole("dialog", { name: "编辑员工" });
+  fireEvent.change(within(form).getByRole("combobox", { name: "部门" }), {
     target: { value: second },
   });
-  fireEvent.change(within(form).getByLabelText("状态"), {
+  fireEvent.change(within(form).getByRole("combobox", { name: "状态" }), {
     target: { value: "departed" },
   });
   expect(within(form).getByRole("button", { name: "保存" })).toBeDisabled();
@@ -874,17 +898,17 @@ it("shows a duplicate-name error beside the name field when the server rejects a
   await openDepartments();
   const row = await screen.findByRole("row", { name: /前厅/ });
   fireEvent.click(within(row).getByRole("button", { name: "改名" }));
-  const form = screen
-    .getByRole("heading", { name: "修改名称" })
-    .closest("section")!;
-  fireEvent.change(within(form).getByLabelText("新名称"), {
+  const form = screen.getByRole("dialog", { name: "修改名称" });
+  fireEvent.change(within(form).getByRole("textbox", { name: "新名称" }), {
     target: { value: "后厨" },
   });
   const save = within(form).getByRole("button", { name: "保存" });
   await waitFor(() => expect(save).toBeEnabled());
   fireEvent.click(save);
   expect(await within(form).findByText("该部门名称已存在")).toBeInTheDocument();
-  expect(within(form).getByLabelText("新名称")).toHaveValue("后厨");
+  expect(within(form).getByRole("textbox", { name: "新名称" })).toHaveValue(
+    "后厨",
+  );
   expect(screen.queryByText(/数据已变化，草稿保留/)).not.toBeInTheDocument();
 });
 
@@ -917,10 +941,8 @@ it("checks rename duplicates against other departments but not itself", async ()
   await openDepartments();
   const row = await screen.findByRole("row", { name: /Front Desk/ });
   fireEvent.click(within(row).getByRole("button", { name: "改名" }));
-  const form = screen
-    .getByRole("heading", { name: "修改名称" })
-    .closest("section")!;
-  const input = within(form).getByLabelText("新名称");
+  const form = screen.getByRole("dialog", { name: "修改名称" });
+  const input = within(form).getByRole("textbox", { name: "新名称" });
   fireEvent.change(input, { target: { value: "  Kitchen" } });
   expect(
     within(form).getByText("部门名称不能以空白开头或结尾"),

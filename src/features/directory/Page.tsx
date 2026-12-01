@@ -11,7 +11,9 @@ import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
 import { InlineError } from "@/ui/InlineError";
 import { directoryApi, type DirectoryApiClient } from "./api";
-import { CreateDialog } from "./CreateDialog";
+import { FormDrawer } from "@/features/admin/FormDrawer";
+import { useDrawerExit } from "@/ui/useDrawerExit";
+import { Field } from "@/ui/Field";
 import styles from "./Page.module.css";
 import type {
   DirectoryListEmployeesResponse,
@@ -34,6 +36,15 @@ const blank: Draft = {
   storeId: "",
   status: "active",
 };
+function employeeDraft(e: Employee): Draft {
+  return {
+    name: e.name,
+    departmentId: e.departmentId,
+    ownership: e.scope.ownership,
+    storeId: e.scope.storeId ?? "",
+    status: e.status,
+  };
+}
 type Tab = "employees" | "stores" | "departments";
 type DepartmentNameIssue = "empty" | "whitespace" | "tooLong" | "duplicate";
 
@@ -127,16 +138,13 @@ export function DirectoryPage() {
   const [storeFilter, setStoreFilter] = useState("");
   const [pageCursors, setPageCursors] = useState<string[]>([]);
   const cursor = pageCursors.at(-1);
+  const editTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const employeeHeading = useRef<HTMLHeadingElement>(null);
   const employeeEditorOpen =
     draft !== null && editing !== null && tab === "employees";
   const employeeCreateOpen =
     draft !== null && editing === null && tab === "employees";
-  useEffect(() => {
-    if (employeeEditorOpen) employeeHeading.current?.focus();
-  }, [editing?.employeeUid, employeeEditorOpen]);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [success, setSuccess] = useState("");
@@ -236,6 +244,39 @@ export function DirectoryPage() {
     directory.dataUpdatedAt,
     rename?.kind === "department" ? rename.id : undefined,
   );
+  const baseline = editing ? employeeDraft(editing) : blank;
+  const employeeDirty =
+    draft !== null &&
+    (Object.keys(baseline) as (keyof Draft)[]).some(
+      (key) => draft[key] !== baseline[key],
+    );
+  const editorOpen = !!(
+    draft ||
+    rename ||
+    storeCreateOpen ||
+    departmentCreateOpen
+  );
+  const exit = useDrawerExit({
+    dirty:
+      employeeDirty ||
+      (!!rename && rename.name !== rename.original) ||
+      storeNameDraft !== "" ||
+      departmentNameDraft !== "",
+    busy: editorOpen && busy,
+    onDiscard: () => {
+      setEditing(null);
+      setDraft(null);
+      setRename(null);
+      setStoreCreateOpen(false);
+      setStoreNameDraft("");
+      createStore.reset();
+      setDepartmentCreateOpen(false);
+      setDepartmentNameDraft("");
+      setDuplicateNameError(null);
+      setConflict(false);
+      setError(null);
+    },
+  });
   if (!session) return null;
   const reload = async () => {
     await Promise.all([
@@ -288,24 +329,8 @@ export function DirectoryPage() {
     }
   };
   const startEdit = (e: Employee) => {
-    if (
-      draft &&
-      !window.confirm(
-        L([
-          "放弃当前草稿并编辑另一条记录？",
-          "Discard the current draft and edit another record?",
-        ]),
-      )
-    )
-      return;
     setEditing(e);
-    setDraft({
-      name: e.name,
-      departmentId: e.departmentId,
-      ownership: e.scope.ownership,
-      storeId: e.scope.storeId ?? "",
-      status: e.status,
-    });
+    setDraft(employeeDraft(e));
     setConflict(false);
     setError(null);
   };
@@ -390,23 +415,16 @@ export function DirectoryPage() {
     !!draft.departmentId &&
     !!draft.ownership &&
     (draft.ownership !== "store" || !!draft.storeId) &&
-    (!editing ||
-      draft.name !== editing.name ||
-      draft.departmentId !== editing.departmentId ||
-      draft.ownership !== editing.scope.ownership ||
-      draft.storeId !== (editing.scope.storeId ?? "") ||
-      draft.status !== editing.status);
+    (!editing || employeeDirty);
   const employeeFields = draft && (
     <>
-      <label className={styles.field}>
-        {L(["姓名", "Name"])}
+      <Field required label={L(["姓名", "Name"])}>
         <input
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-      </label>
-      <label className={styles.field}>
-        {L(["部门", "Department"])}
+      </Field>
+      <Field required label={L(["部门", "Department"])}>
         <select
           value={draft.departmentId}
           onChange={(e) => setDraft({ ...draft, departmentId: e.target.value })}
@@ -420,9 +438,8 @@ export function DirectoryPage() {
               </option>
             ))}
         </select>
-      </label>
-      <label className={styles.field}>
-        {L(["归属", "Assignment"])}
+      </Field>
+      <Field required label={L(["归属", "Assignment"])}>
         <select
           value={draft.ownership}
           onChange={(e) =>
@@ -437,10 +454,9 @@ export function DirectoryPage() {
           <option value="group">{L(["集团直属", "Group"])}</option>
           <option value="store">{L(["门店", "Store"])}</option>
         </select>
-      </label>
+      </Field>
       {draft.ownership === "store" && (
-        <label className={styles.field}>
-          {L(["门店", "Store"])}
+        <Field required label={L(["门店", "Store"])}>
           <select
             value={draft.storeId}
             onChange={(e) => setDraft({ ...draft, storeId: e.target.value })}
@@ -454,11 +470,10 @@ export function DirectoryPage() {
                 </option>
               ))}
           </select>
-        </label>
+        </Field>
       )}
       {editing && (
-        <label className={styles.field}>
-          {L(["状态", "Status"])}
+        <Field required label={L(["状态", "Status"])}>
           <select
             value={draft.status}
             onChange={(e) =>
@@ -471,7 +486,7 @@ export function DirectoryPage() {
             <option value="active">{L(["在职", "Active"])}</option>
             <option value="departed">{L(["离职", "Departed"])}</option>
           </select>
-        </label>
+        </Field>
       )}
       {departureAssignmentChanged && (
         <p>
@@ -595,6 +610,24 @@ export function DirectoryPage() {
       undefined,
       `department:${"departmentId" in operation ? operation.departmentId : "new"}:${operation.kind}`,
     );
+  const editorError = (error !== null || directory.isError) && (
+    <p role="alert" className={styles.error}>
+      {error instanceof WebApiError && error.code === "DIRECTORY_IN_USE"
+        ? L([
+            "仍有在职员工归属，请联系有权限的人员处理。",
+            "Active employees remain assigned. Contact an authorized administrator.",
+          ])
+        : conflict
+          ? L([
+              "数据已变化，草稿保留。请比较最新数据并确认后继续。",
+              "The record changed. Your draft is retained; compare and confirm before continuing.",
+            ])
+          : L([
+              "操作失败，请检查权限或重试。",
+              "Operation failed. Check access or retry.",
+            ])}
+    </p>
+  );
   return (
     <PageFrame title={L(["企业资料", "Enterprise directory"])} icon="building">
       <div className={styles.stack}>
@@ -603,27 +636,11 @@ export function DirectoryPage() {
           <select
             value={enterprise}
             onChange={(e) => {
-              if (
-                (draft || rename || storeNameDraft || departmentNameDraft) &&
-                !window.confirm(
-                  L([
-                    "切换企业会放弃当前草稿，继续吗？",
-                    "Switching enterprise discards the current draft. Continue?",
-                  ]),
-                )
-              )
-                return;
-              setSelected(e.target.value);
-              setDraft(null);
-              setEditing(null);
-              setRename(null);
-              setStoreCreateOpen(false);
-              setStoreNameDraft("");
-              createStore.reset();
-              setDepartmentCreateOpen(false);
-              setDepartmentNameDraft("");
-              setDuplicateNameError(null);
-              setPageCursors([]);
+              const next = e.target.value;
+              exit.requestClose(() => {
+                setSelected(next);
+                setPageCursors([]);
+              });
             }}
           >
             {(enterprises.data?.enterprises ?? []).map((e) => (
@@ -653,8 +670,7 @@ export function DirectoryPage() {
               key={key}
               aria-pressed={tab === key}
               onClick={() => {
-                setTab(key);
-                setDuplicateNameError(null);
+                if (key !== tab) exit.requestClose(() => setTab(key));
               }}
             >
               {
@@ -667,25 +683,7 @@ export function DirectoryPage() {
             </button>
           ))}
         </div>
-        {(directory.isError ||
-          (error !== null && !employeeCreateOpen && !departmentCreateOpen)) && (
-          <p role="alert" className={styles.error}>
-            {error instanceof WebApiError && error.code === "DIRECTORY_IN_USE"
-              ? L([
-                  "仍有在职员工归属，请联系有权限的人员处理。",
-                  "Active employees remain assigned. Contact an authorized administrator.",
-                ])
-              : conflict
-                ? L([
-                    "数据已变化，草稿保留。请比较最新数据并确认后继续。",
-                    "The record changed. Your draft is retained; compare and confirm before continuing.",
-                  ])
-                : L([
-                    "操作失败，请检查权限或重试。",
-                    "Operation failed. Check access or retry.",
-                  ])}
-          </p>
-        )}
+        {(!editorOpen || directory.isError) && editorError}
         {success && <p role="status">{success}</p>}
         {createdUid && (
           <p>
@@ -708,10 +706,59 @@ export function DirectoryPage() {
                     (d) => d.departmentId === rename.id,
                   );
             return (
-              <section className={`${styles.panel} ${styles.stack}`}>
-                <h2>{L(["修改名称", "Rename"])}</h2>
-                <label className={styles.field}>
-                  {L(["新名称", "New name"])}
+              <FormDrawer
+                open
+                title={L(["修改名称", "Rename"])}
+                subtitle={rename.original}
+                returnFocusRef={editTrigger}
+                onClose={() => exit.requestClose()}
+                submitting={pendingAction === "rename-save"}
+                checking={renameNameCheck.checking}
+                saveDisabled={
+                  busy ||
+                  conflict ||
+                  (rename.kind === "department"
+                    ? !canRenameDepartment
+                    : !rename.name.trim()) ||
+                  rename.name === rename.original
+                }
+                onSubmit={() => {
+                  if (rename.kind === "department" && !canRenameDepartment)
+                    return;
+                  setDuplicateNameError(null);
+                  const operation =
+                    rename.kind === "store"
+                      ? () =>
+                          directoryApi.store(client, {
+                            enterpriseKey: enterprise,
+                            operation: {
+                              kind: "rename",
+                              storeId: rename.id,
+                              expectedVersion: rename.version,
+                              name: rename.name,
+                            },
+                          })
+                      : () =>
+                          directoryApi.department(client, {
+                            enterpriseKey: enterprise,
+                            operation: {
+                              kind: "rename",
+                              departmentId: rename.id,
+                              expectedVersion: rename.version,
+                              name: rename.name,
+                            },
+                          });
+                  void run(
+                    operation,
+                    () => setRename(null),
+                    "rename-save",
+                    rename.kind === "department"
+                      ? { departmentId: rename.id, name: rename.name }
+                      : undefined,
+                  );
+                }}
+              >
+                <Field required label={L(["新名称", "New name"])}>
                   <input
                     value={rename.name}
                     aria-invalid={renameNameError !== null}
@@ -720,7 +767,7 @@ export function DirectoryPage() {
                       setDuplicateNameError(null);
                     }}
                   />
-                </label>
+                </Field>
                 {renameNameError !== null && (
                   <p role="alert" className={styles.error}>
                     {renameNameError}
@@ -754,62 +801,8 @@ export function DirectoryPage() {
                     )}
                   </div>
                 )}
-                <div className={styles.row}>
-                  <ActionButton
-                    label={L(["保存", "Save"])}
-                    busy={
-                      pendingAction === "rename-save" ||
-                      renameNameCheck.checking
-                    }
-                    disabled={
-                      busy ||
-                      conflict ||
-                      (rename.kind === "department"
-                        ? !canRenameDepartment
-                        : !rename.name.trim()) ||
-                      rename.name === rename.original
-                    }
-                    onRun={() => {
-                      if (rename.kind === "department" && !canRenameDepartment)
-                        return;
-                      setDuplicateNameError(null);
-                      const operation =
-                        rename.kind === "store"
-                          ? () =>
-                              directoryApi.store(client, {
-                                enterpriseKey: enterprise,
-                                operation: {
-                                  kind: "rename",
-                                  storeId: rename.id,
-                                  expectedVersion: rename.version,
-                                  name: rename.name,
-                                },
-                              })
-                          : () =>
-                              directoryApi.department(client, {
-                                enterpriseKey: enterprise,
-                                operation: {
-                                  kind: "rename",
-                                  departmentId: rename.id,
-                                  expectedVersion: rename.version,
-                                  name: rename.name,
-                                },
-                              });
-                      void run(
-                        operation,
-                        () => setRename(null),
-                        "rename-save",
-                        rename.kind === "department"
-                          ? { departmentId: rename.id, name: rename.name }
-                          : undefined,
-                      );
-                    }}
-                  />
-                  <button type="button" onClick={() => setRename(null)}>
-                    {L(["取消", "Cancel"])}
-                  </button>
-                </div>
-              </section>
+                {editorError}
+              </FormDrawer>
             );
           })()}
         {enterprise && tab === "employees" && (
@@ -898,29 +891,19 @@ export function DirectoryPage() {
                 </p>
               )}
             {employeeEditorOpen && (
-              <section className={`${styles.stack} ${styles.panel}`}>
-                <h2 ref={employeeHeading} tabIndex={-1}>
-                  {L(["编辑员工", "Edit employee"])}
-                </h2>
+              <FormDrawer
+                open
+                title={L(["编辑员工", "Edit employee"])}
+                subtitle={editing.name}
+                returnFocusRef={editTrigger}
+                submitting={pendingAction === "employee-save"}
+                saveDisabled={!canSaveEmployee}
+                onClose={() => exit.requestClose()}
+                onSubmit={save}
+              >
                 {employeeFields}
-                <div className={styles.row}>
-                  <ActionButton
-                    label={L(["保存", "Save"])}
-                    busy={pendingAction === "employee-save"}
-                    disabled={!canSaveEmployee}
-                    onRun={save}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraft(null);
-                      setEditing(null);
-                    }}
-                  >
-                    {L(["取消", "Cancel"])}
-                  </button>
-                </div>
-              </section>
+                {editorError}
+              </FormDrawer>
             )}
             <div className={styles.tableScroll}>
               <table className={styles.table}>
@@ -966,7 +949,10 @@ export function DirectoryPage() {
                           disabled={
                             busy || employees.isFetching || employees.isError
                           }
-                          onClick={() => startEdit(e)}
+                          onClick={(event) => {
+                            editTrigger.current = event.currentTarget;
+                            startEdit(e);
+                          }}
                         >
                           <AdminIcon name="edit" />
                           {L(["编辑", "Edit"])}
@@ -1024,7 +1010,8 @@ export function DirectoryPage() {
                   </Button>
                 </nav>
               )}
-              <CreateDialog
+              <FormDrawer
+                onClose={() => exit.requestClose()}
                 title={L(["新增员工", "Add employee"])}
                 open={employeeCreateOpen}
                 triggerDisabled={
@@ -1033,19 +1020,8 @@ export function DirectoryPage() {
                 }
                 submitting={pendingAction === "employee-save"}
                 saveDisabled={!canSaveEmployee}
-                onOpenChange={(open) => {
-                  if (
-                    open &&
-                    draft &&
-                    !window.confirm(
-                      L([
-                        "放弃当前草稿并新增？",
-                        "Discard the current draft and add a record?",
-                      ]),
-                    )
-                  )
-                    return;
-                  setDraft(open ? blank : null);
+                onOpen={() => {
+                  setDraft(blank);
                   setEditing(null);
                   setConflict(false);
                   setError(null);
@@ -1054,7 +1030,7 @@ export function DirectoryPage() {
               >
                 {employeeFields}
                 <InlineError error={error} />
-              </CreateDialog>
+              </FormDrawer>
             </div>
           </div>
         )}
@@ -1100,7 +1076,8 @@ export function DirectoryPage() {
                             disabled={
                               busy || directory.isFetching || directory.isError
                             }
-                            onClick={() => {
+                            onClick={(event) => {
+                              editTrigger.current = event.currentTarget;
                               setConflict(false);
                               setRename({
                                 kind: "store",
@@ -1198,18 +1175,16 @@ export function DirectoryPage() {
               </table>
             </div>
             {storeStatus === "confirmed" && (
-              <CreateDialog
+              <FormDrawer
+                onClose={() => exit.requestClose()}
                 title={L(["新增门店", "Add store"])}
                 open={storeCreateOpen}
                 triggerDisabled={pendingAction !== null}
                 submitting={createStore.isPending}
                 saveDisabled={busy || !storeNameDraft.trim()}
-                onOpenChange={(open) => {
-                  if (!open) {
-                    setStoreNameDraft("");
-                    createStore.reset();
-                  }
-                  setStoreCreateOpen(open);
+                onOpen={() => {
+                  setStoreCreateOpen(true);
+                  setError(null);
                 }}
                 onSubmit={() => {
                   setSuccess("");
@@ -1217,17 +1192,16 @@ export function DirectoryPage() {
                   createStore.mutate(storeNameDraft);
                 }}
               >
-                <label className={styles.field}>
-                  {L(["新门店名称", "New store name"])}
+                <Field required label={L(["新门店名称", "New store name"])}>
                   <input
                     value={storeNameDraft}
                     maxLength={255}
                     readOnly={createStore.isPending}
                     onChange={(event) => setStoreNameDraft(event.target.value)}
                   />
-                </label>
+                </Field>
                 <InlineError error={createStore.error} />
-              </CreateDialog>
+              </FormDrawer>
             )}
           </div>
         )}
@@ -1257,7 +1231,8 @@ export function DirectoryPage() {
                           disabled={
                             busy || directory.isFetching || directory.isError
                           }
-                          onClick={() => {
+                          onClick={(event) => {
+                            editTrigger.current = event.currentTarget;
                             setConflict(false);
                             setDuplicateNameError(null);
                             setRename({
@@ -1311,20 +1286,17 @@ export function DirectoryPage() {
                 </tbody>
               </table>
             </div>
-            <CreateDialog
+            <FormDrawer
+              onClose={() => exit.requestClose()}
               title={L(["新增部门", "Add department"])}
               open={departmentCreateOpen}
               triggerDisabled={busy && pendingAction !== "department-create"}
               submitting={pendingAction === "department-create"}
               checking={createNameCheck.checking}
               saveDisabled={busy || !canCreateDepartment}
-              onOpenChange={(open) => {
-                setDepartmentCreateOpen(open);
+              onOpen={() => {
+                setDepartmentCreateOpen(true);
                 setError(null);
-                if (!open) {
-                  setDepartmentNameDraft("");
-                  setDuplicateNameError(null);
-                }
               }}
               onSubmit={() => {
                 setDuplicateNameError(null);
@@ -1344,8 +1316,7 @@ export function DirectoryPage() {
                 );
               }}
             >
-              <label className={styles.field}>
-                {L(["新部门名称", "New department name"])}
+              <Field required label={L(["新部门名称", "New department name"])}>
                 <input
                   value={departmentNameDraft}
                   aria-invalid={createNameError !== null}
@@ -1354,7 +1325,7 @@ export function DirectoryPage() {
                     setDuplicateNameError(null);
                   }}
                 />
-              </label>
+              </Field>
               {createNameError !== null && (
                 <p role="alert" className={styles.error}>
                   {createNameError}
@@ -1362,10 +1333,11 @@ export function DirectoryPage() {
               )}
               {nameCheckFailure(createNameCheck)}
               <InlineError error={error} />
-            </CreateDialog>
+            </FormDrawer>
           </div>
         )}
       </div>
+      {exit.confirmation}
     </PageFrame>
   );
 }

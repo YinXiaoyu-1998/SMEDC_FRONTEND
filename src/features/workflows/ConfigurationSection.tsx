@@ -240,6 +240,7 @@ function AddableScope<C extends WorkflowConfiguration, Option extends string>({
             legend={w("stores")}
             stores={stores}
             selected={scope.storeNames}
+            required
             onChange={(storeNames) => onChange({ ...scope, storeNames })}
           />
           {optionLabel === undefined ? null : (
@@ -247,6 +248,7 @@ function AddableScope<C extends WorkflowConfiguration, Option extends string>({
               legend={optionLabel}
               selected={scope.options}
               options={options.map((value) => ({ value, label: w(value) }))}
+              required
               onChange={(selected) =>
                 onChange({
                   ...scope,
@@ -389,6 +391,7 @@ export function ConfigurationSection({
                 <TextField
                   label={w("brandFacts")}
                   value={values.brandFacts}
+                  optionalLabel={w("optional")}
                   multiline
                   rows={4}
                   maxLength={20000}
@@ -397,6 +400,7 @@ export function ConfigurationSection({
                 <TextField
                   label={w("tone")}
                   value={values.tone}
+                  optionalLabel={w("optional")}
                   multiline
                   rows={2}
                   maxLength={2000}
@@ -434,6 +438,7 @@ export function ConfigurationSection({
                 <CheckboxField
                   label={w("publicationEnabled")}
                   checked={publication.enabled}
+                  optionalLabel={w("optional")}
                   onChange={(enabled) => onChange({ ...publication, enabled })}
                 />
                 <StoreChecklist
@@ -442,6 +447,8 @@ export function ConfigurationSection({
                     configuration.storeNames.includes(store.name),
                   )}
                   selected={publication.storeNames}
+                  required={publication.enabled}
+                  optionalLabel={w("optional")}
                   onChange={(storeNames) =>
                     onChange({ ...publication, storeNames })
                   }

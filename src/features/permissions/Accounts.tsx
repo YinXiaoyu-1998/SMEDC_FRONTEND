@@ -460,6 +460,7 @@ function AccountPanel({
         <Field
           label={t("permissions.clearance")}
           hint={t("permissions.levelHelp")}
+          required
         >
           <LevelSelect
             value={save.draft.clearance}
@@ -482,6 +483,7 @@ function AccountPanel({
         </div>
         <ObjectListHead
           title={t("permissions.grants")}
+          optionalLabel={t("permissions.optional")}
           action={
             <ActionButton
               label={t("permissions.addGrantEntry")}
