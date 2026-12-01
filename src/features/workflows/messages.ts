@@ -66,7 +66,10 @@ export const workflowMessages = {
   logout: ["退出网页登录", "Sign out of browser"],
   "meituan-daily-ingestion": ["每日数据采集入库", "Daily data ingestion"],
   "meituan-review-operations": ["评价处理", "Review operations"],
-  "weekly-business-report": ["自然周经营周报", "Weekly business report"],
+  "weekly-business-report": [
+    "企业全景驾驶舱（自然周）",
+    "Enterprise cockpit (weekly)",
+  ],
   integration: ["来源设置", "Source settings"],
   erpSourceSettings: ["美团管家来源设置", "Meituan ERP source settings"],
   reviewSourceSettings: [
@@ -138,12 +141,12 @@ export const workflowMessages = {
   ],
   dailySettingsScope: ["采集范围", "Ingestion scope"],
   reviewSettingsScope: ["评价处理范围", "Review scope"],
-  weeklySettingsScope: ["周报范围", "Report scope"],
+  weeklySettingsScope: ["驾驶舱范围", "Cockpit scope"],
   reviewReplySettings: ["回复规则", "Reply guidance"],
   settingDisabled: ["已关闭", "Off"],
   scopeGroupsInUse: [
-    "请先从这些分组移除将退出周报范围的门店。",
-    "Remove these stores from the affected groups before changing the report scope.",
+    "请先从这些分组移除将退出驾驶舱范围的门店。",
+    "Remove these stores from the affected groups before changing the cockpit scope.",
   ],
   scopePublicationInUse: [
     "请先从自动回复名单移除将退出评价范围的门店。",
@@ -226,7 +229,7 @@ export const workflowMessages = {
     "Exclude exact source account, store and review identities. Ignored records are never represented as completed actions.",
   ],
   draftNotification: ["新稿邮件通知", "New draft email notification"],
-  delivery: ["周报邮件交付", "Report email delivery"],
+  delivery: ["驾驶舱邮件交付", "Cockpit email delivery"],
   mailEnabled: [
     "启用邮件（另需持续授权）",
     "Enable email (requires separate authorization)",
@@ -236,12 +239,12 @@ export const workflowMessages = {
   groups: ["可选门店分组", "Optional store groups"],
   groupName: ["分组名称", "Group name"],
   ungrouped: [
-    "未分组门店仍纳入周报，不会被丢弃。",
-    "Ungrouped selected stores remain included in the report.",
+    "驾驶舱包含所有已选门店，包括未分组门店。",
+    "Ungrouped selected stores remain included in the cockpit.",
   ],
   localReport: [
-    "未启用邮件时，仍可在本机生成周报；仅保留最终报告。",
-    "A local report can be generated without email; retain the final report only.",
+    "关闭邮件后，驾驶舱仍会生成并保存在本机。",
+    "The cockpit is generated and saved locally when email is off.",
   ],
   preview: ["核对本次变更", "Review this change"],
   before: ["变更前", "Before"],
@@ -268,7 +271,7 @@ export const workflowMessages = {
   email: ["发送邮件", "Send email"],
   purpose: ["用途", "Purpose"],
   review_drafts: ["评价新稿通知", "Review draft notification"],
-  weekly_report: ["周报交付", "Weekly report delivery"],
+  weekly_report: ["驾驶舱交付", "Weekly cockpit delivery"],
   exception: ["异常通知", "Exception notification"],
   deliveryVersion: ["本次交付批次", "Delivery revision"],
   control: ["执行控制", "Execution control"],

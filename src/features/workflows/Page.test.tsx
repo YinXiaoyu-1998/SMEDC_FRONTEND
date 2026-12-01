@@ -581,7 +581,7 @@ describe("自动任务页", () => {
     ).toEqual(["meituan_reviews"]);
   });
 
-  it("浏览器刷新恢复周报标签页，保留任务专属信息和授权范围", async () => {
+  it("浏览器刷新恢复驾驶舱标签页，保留任务专属信息和授权范围", async () => {
     const api = createWorkflowApi({ views: viewsWithSources() });
     const { router, unmount } = renderDeepLink(api);
     await screen.findByRole("heading", { name: "美团管家来源设置" });
@@ -597,7 +597,9 @@ describe("自动任务页", () => {
       screen.queryByText("管家来源门店", { exact: true }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "自然周经营周报" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "企业全景驾驶舱（自然周）" }),
+    );
     const { pathname, search } = router.state.location;
     expect(search).toBe("?task=weekly-business-report");
     unmount();
@@ -605,13 +607,13 @@ describe("自动任务页", () => {
     renderDeepLink(api, pathname + search);
     await screen.findByRole("heading", { name: "任务业务设置" });
     expect(
-      screen.getByRole("button", { name: "自然周经营周报" }),
+      screen.getByRole("button", { name: "企业全景驾驶舱（自然周）" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
       screen.queryByRole("heading", { name: /来源设置/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "周报邮件交付" }),
+      screen.getByRole("heading", { name: "驾驶舱邮件交付" }),
     ).toBeInTheDocument();
     fireEvent.click(
       within(sectionByHeading("授权记录")).getByRole("button", {
@@ -627,7 +629,7 @@ describe("自动任务页", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("缩小周报范围时指出依赖的分组并阻止整条设置提交", async () => {
+  it("缩小驾驶舱范围时指出依赖的分组并阻止整条设置提交", async () => {
     const views = viewsWithSources().map((view) => {
       const configuration = view.configuration;
       if (configuration?.type !== "weekly-business-report") return view;
@@ -643,9 +645,9 @@ describe("自动任务页", () => {
     const api = createWorkflowApi({ views });
     renderDeepLink(api);
     fireEvent.click(
-      await screen.findByRole("button", { name: "自然周经营周报" }),
+      await screen.findByRole("button", { name: "企业全景驾驶舱（自然周）" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "编辑 周报范围" }));
+    fireEvent.click(screen.getByRole("button", { name: "编辑 驾驶舱范围" }));
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.click(dialog.getByRole("checkbox", { name: "门店B" }));
     expect(dialog.getByText(/请先从这些分组移除.*东区/)).toBeInTheDocument();
@@ -775,7 +777,9 @@ describe("自动任务页", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(unresolvedDialog.getByRole("button", { name: "取消" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "自然周经营周报" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "企业全景驾驶舱（自然周）" }),
+    );
     expect(screen.getByText("许珊")).toBeInTheDocument();
     expect(
       api.calls.filter((call) => call.url.endsWith("/permissions/accounts")),
