@@ -132,6 +132,14 @@ export const permissionsMessages = {
     "Group materials need a separate grant; all stores does not include group materials.",
   ],
   "permissions.requiredConditions": ["必需业务条件", "Required conditions"],
+  "permissions.businessConditionsHint": [
+    "可留空。选中的条件，在配置此类别的文档时必须填写。",
+    "Leave blank or select the conditions that documents in this category must satisfy.",
+  ],
+  "permissions.selectAtLeastOne": [
+    "必填，至少选择一项。",
+    "Required. Select at least one option.",
+  ],
   "permissions.businessConditions": ["业务条件", "Business conditions"],
   "permissions.optional": ["（选填）", "(optional)"],
   "permissions.clearConditions": ["清空业务条件", "Clear business conditions"],
@@ -287,8 +295,8 @@ export const permissionsMessages = {
   "permissions.banner.label": ["业务权限状态", "Business permission status"],
   "permissions.closePanel": ["关闭编辑面板", "Close editor"],
   "permissions.discardDescription": [
-    "切换分区会关闭当前编辑并丢弃未保存的草稿。请比较后选择是否放弃；不会自动合并或覆盖。",
-    "Switching sections closes the current editor and discards unsaved changes. Compare before discarding; nothing is merged or overwritten automatically.",
+    "关闭当前编辑后，本次未保存的修改将丢失。",
+    "Closing this editor will discard your unsaved changes.",
   ],
   "permissions.fullConfig": ["查看完整配置", "View full configuration"],
   "permissions.diff.added": ["新增", "Added"],
@@ -430,7 +438,6 @@ export const permissionsMessages = {
   "permissions.grantCountLabel": ["{count} 条授权", "{count} grants"],
   "permissions.storeMode": ["门店范围", "Store scope"],
   "permissions.valueMode": ["取值范围", "Value scope"],
-  "permissions.conditionRequired": ["（必需）", " (required)"],
   "permissions.grantNeedsIdentity": [
     "请选择业务企业、资料归属和至少一个资料类别。",
     "Choose a business, ownership and at least one category.",

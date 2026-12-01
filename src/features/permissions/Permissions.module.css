@@ -569,12 +569,12 @@
   flex: none;
   display: grid;
   color: var(--color-text-muted);
-  transform: rotate(0deg);
+  transform: rotate(90deg);
   transition: transform 120ms ease;
 }
 
 .multiSelectTrigger[aria-expanded="true"] .multiSelectChevron {
-  transform: rotate(180deg);
+  transform: rotate(-90deg);
 }
 
 .multiSelectMenu {

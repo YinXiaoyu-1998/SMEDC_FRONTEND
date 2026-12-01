@@ -483,6 +483,7 @@ function AccountPanel({
         </div>
         <ObjectListHead
           title={t("permissions.grants")}
+          optionalLabel={t("permissions.optional")}
           action={
             <ActionButton
               label={t("permissions.addGrantEntry")}

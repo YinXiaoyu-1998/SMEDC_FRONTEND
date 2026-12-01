@@ -927,7 +927,7 @@ describe("权限设置页", () => {
     );
 
     const trigger = within(dialog).getByRole("button", { name: "业务条件" });
-    expect(trigger.querySelector('[data-marker="（选填）"]')).toHaveAttribute(
+    expect(dialog.querySelector('[data-marker="（选填）"]')).toHaveAttribute(
       "aria-hidden",
       "true",
     );
@@ -950,7 +950,9 @@ describe("权限设置页", () => {
     expect(
       within(dialog).getByRole("checkbox", { name: "历史渠道（已停用）" }),
     ).not.toBeChecked();
-    fireEvent.click(within(dialog).getByRole("button", { name: "完成" }));
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(dialog).toBeVisible();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "保存" }));
     const confirm = await screen.findByRole("dialog", {

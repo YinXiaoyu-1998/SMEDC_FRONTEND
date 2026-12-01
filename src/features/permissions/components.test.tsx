@@ -27,7 +27,7 @@ describe("permission MultiSelect", () => {
     renderWithText(<Harness />);
     const trigger = screen.getByRole("button", { name: "业务条件" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(trigger.querySelector('[data-marker="（选填）"]')).toHaveAttribute(
+    expect(document.querySelector('[data-marker="（选填）"]')).toHaveAttribute(
       "aria-hidden",
       "true",
     );

@@ -84,7 +84,13 @@ export function Checklist({
   };
 
   return (
-    <fieldset className={styles.fieldset} disabled={disabled}>
+    <fieldset
+      className={styles.fieldset}
+      aria-description={
+        required ? t("permissions.selectAtLeastOne") : optionalLabel
+      }
+      disabled={disabled}
+    >
       <legend>
         {legend}
         <FieldMarker required={required} optionalLabel={optionalLabel} />
@@ -113,6 +119,7 @@ export function Checklist({
 
 interface MultiSelectProps {
   readonly label: string;
+  readonly hint?: string;
   readonly options: readonly ChecklistOption[];
   readonly selected: readonly string[];
   readonly onChange: (next: string[]) => void;
@@ -126,6 +133,7 @@ interface MultiSelectProps {
  */
 export function MultiSelect({
   label,
+  hint,
   options,
   selected,
   onChange,
@@ -161,15 +169,17 @@ export function MultiSelect({
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
+      event.stopPropagation();
       setOpen(false);
       triggerRef.current?.focus();
     };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    window.addEventListener("keydown", closeOnEscape, true);
+    return () => window.removeEventListener("keydown", closeOnEscape, true);
   }, [open]);
 
   useEffect(() => {
-    if (open) optionRefs.current[0]?.focus();
+    if (open)
+      optionRefs.current.find((input) => input && !input.disabled)?.focus();
   }, [open]);
 
   const close = () => {
@@ -196,7 +206,7 @@ export function MultiSelect({
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!(event.target instanceof HTMLInputElement)) return;
     const inputs = optionRefs.current.filter(
-      (input): input is HTMLInputElement => input !== null,
+      (input): input is HTMLInputElement => input !== null && !input.disabled,
     );
     if (inputs.length === 0) return;
     const index = inputs.indexOf(event.target);
@@ -218,7 +228,26 @@ export function MultiSelect({
   };
 
   return (
-    <div className={styles.multiSelect} ref={rootRef}>
+    <div
+      className={styles.multiSelect}
+      ref={rootRef}
+      onBlur={(event) => {
+        if (
+          event.relatedTarget instanceof Node &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setOpen(false);
+      }}
+    >
+      <span className={styles.multiSelectLabel} id={labelId}>
+        {label}
+        <FieldMarker optionalLabel={optionalLabel} />
+      </span>
+      {hint && (
+        <p className={styles.hint} id={baseId + "-hint"}>
+          {hint}
+        </p>
+      )}
       <button
         ref={triggerRef}
         type="button"
@@ -226,7 +255,9 @@ export function MultiSelect({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-labelledby={labelId}
-        aria-describedby={summaryId}
+        aria-describedby={[summaryId, hint && baseId + "-hint"]
+          .filter(Boolean)
+          .join(" ")}
         disabled={disabled}
         onClick={() => {
           setOpen((current) => !current);
@@ -238,10 +269,6 @@ export function MultiSelect({
           }
         }}
       >
-        <span className={styles.multiSelectLabel} id={labelId}>
-          {label}
-          <FieldMarker optionalLabel={optionalLabel} />
-        </span>
         <span className={styles.multiSelectSummary} id={summaryId}>
           {summary}
         </span>

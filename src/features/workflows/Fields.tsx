@@ -173,12 +173,14 @@ export function Checklist({
   disabled = false,
   error,
 }: ChecklistProps) {
+  const { w } = useWorkflowText();
   const errorId = useId();
   const visible = options.map((option) => option.value);
 
   return (
     <fieldset
       className={styles.checkboxList}
+      aria-description={required ? w("selectAtLeastOne") : optionalLabel}
       {...(error === undefined ? {} : { "aria-describedby": errorId })}
     >
       <legend>

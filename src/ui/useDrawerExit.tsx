@@ -13,7 +13,7 @@ export function useDrawerExit({
   busy: boolean;
   onDiscard: () => void;
 }) {
-  const { locale } = useText();
+  const { t } = useText();
   const blocker = useBlocker(dirty || busy);
   const afterClose = useRef<(() => void) | undefined>(undefined);
   const flow = useConfirmFlow({
@@ -42,7 +42,6 @@ export function useDrawerExit({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const zh = locale === "zh";
   return {
     requestClose(next?: () => void) {
       if (busy) return;
@@ -64,14 +63,10 @@ export function useDrawerExit({
             if (blocker.state === "blocked") blocker.reset();
           },
         }}
-        title={zh ? "放弃未保存的更改？" : "Discard unsaved changes?"}
-        description={
-          zh
-            ? "离开编辑后，本次未保存的修改将丢失。"
-            : "Leaving the editor will discard your unsaved changes."
-        }
-        cancelLabel={zh ? "保留草稿" : "Keep editing"}
-        confirmLabel={zh ? "放弃更改" : "Discard changes"}
+        title={t("permissions.discardTitle")}
+        description={t("permissions.discardDescription")}
+        cancelLabel={t("permissions.discard.keep")}
+        confirmLabel={t("permissions.discardChanges")}
       />
     ),
   };

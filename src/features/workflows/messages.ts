@@ -21,6 +21,10 @@ export const workflowMessages = {
   ],
   enterprise: ["业务企业", "Business enterprise"],
   choose: ["请选择", "Choose"],
+  selectAtLeastOne: [
+    "必填，至少选择一项。",
+    "Required. Select at least one option.",
+  ],
   optional: ["（选填）", "(optional)"],
   loading: ["正在读取…", "Loading…"],
   compare: ["比较最新配置", "Compare latest settings"],

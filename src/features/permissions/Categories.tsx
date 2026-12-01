@@ -936,6 +936,7 @@ function EvidenceCategoryPanel({
           />
           <MultiSelect
             label={t("permissions.businessConditions")}
+            hint={t("permissions.businessConditionsHint")}
             options={dimensionOptions}
             selected={save.draft.requiredDimensionIds}
             optionalLabel={t("permissions.optional")}

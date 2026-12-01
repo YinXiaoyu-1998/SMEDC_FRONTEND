@@ -427,16 +427,18 @@ export function ObjectListHead({
   title,
   action,
   required = false,
+  optionalLabel,
 }: {
   readonly title: string;
   readonly action?: ReactNode;
   readonly required?: boolean;
+  readonly optionalLabel?: string;
 }) {
   return (
     <div className={styles.objectListHead}>
       <h3 className={styles.objectListTitle}>
         {title}
-        <FieldMarker required={required} />
+        <FieldMarker required={required} optionalLabel={optionalLabel} />
       </h3>
       {action}
     </div>

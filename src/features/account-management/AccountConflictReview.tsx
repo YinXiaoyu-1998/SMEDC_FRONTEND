@@ -1,3 +1,4 @@
+import { FieldMarker } from "@/ui/FieldMarker";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/ui/ActionButton";
@@ -79,6 +80,7 @@ export function AccountConflictReview({
       <label className={styles.confirmation}>
         <input
           type="checkbox"
+          required
           checked={confirmed}
           disabled={!canConfirm}
           onChange={(event) =>
@@ -88,6 +90,7 @@ export function AccountConflictReview({
           }
         />
         {text("confirmVersion")}
+        <FieldMarker required />
       </label>
       <div className={styles.formActions}>
         <ActionButton
