@@ -21,7 +21,7 @@ import {
   type Account,
   type CreateAccount,
 } from "./api";
-import { CreateAccountDrawer } from "./CreateAccountDrawer";
+import { FormDrawer } from "@/features/admin/FormDrawer";
 import { accountDraftPayload, type AccountDraft } from "./draft";
 import { InviteForm } from "./InviteForm";
 import {
@@ -335,17 +335,16 @@ function OrganizationAccounts({
             />
           </section>
         )}
-        <CreateAccountDrawer
+        <FormDrawer
           open={drawerOpen}
           title={text("createTitle")}
           subtitle={text("permissionsHint")}
-          cancelLabel={text("cancel")}
           submitLabel={text("create")}
-          submitting={createBusy === true}
-          submitDisabled={
+          submitting={createBusy}
+          saveDisabled={
             payload === null || !allowWrite || busy || conflict !== undefined
           }
-          onRequestClose={() => {
+          onClose={() => {
             exit.requestClose();
           }}
           onSubmit={() => {
@@ -358,7 +357,7 @@ function OrganizationAccounts({
           <InviteForm
             draft={draft}
             setDraft={setDraft}
-            busy={createBusy === true}
+            busy={createBusy}
             locked={conflict !== undefined}
             text={text}
           />
@@ -384,7 +383,7 @@ function OrganizationAccounts({
               text={text}
             />
           ) : null}
-        </CreateAccountDrawer>
+        </FormDrawer>
         {exit.confirmation}
       </div>
     </PageFrame>

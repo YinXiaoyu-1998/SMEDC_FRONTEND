@@ -3,9 +3,9 @@ import { Panel } from "@/features/permissions/panel";
 import { useText } from "@/i18n/useText";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
-import styles from "./Page.module.css";
+import styles from "./FormDrawer.module.css";
 
-export function DirectoryDrawer({
+export function FormDrawer({
   title,
   subtitle,
   returnFocusRef,
@@ -17,6 +17,7 @@ export function DirectoryDrawer({
   triggerDisabled,
   submitting,
   checking = false,
+  submitLabel,
   children,
 }: {
   title: string;
@@ -30,6 +31,7 @@ export function DirectoryDrawer({
   triggerDisabled?: boolean;
   submitting: boolean;
   checking?: boolean;
+  submitLabel?: string;
   children: ReactNode;
 }) {
   const formId = useId();
@@ -72,7 +74,7 @@ export function DirectoryDrawer({
                 busy={submitting || checking}
                 disabled={saveDisabled}
               >
-                {locale === "zh" ? "保存" : "Save"}
+                {submitLabel ?? (locale === "zh" ? "保存" : "Save")}
               </Button>
             </>
           }

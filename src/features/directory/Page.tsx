@@ -11,7 +11,7 @@ import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
 import { InlineError } from "@/ui/InlineError";
 import { directoryApi, type DirectoryApiClient } from "./api";
-import { DirectoryDrawer } from "./DirectoryDrawer";
+import { FormDrawer } from "@/features/admin/FormDrawer";
 import { useDrawerExit } from "@/ui/useDrawerExit";
 import { Field } from "@/ui/Field";
 import styles from "./Page.module.css";
@@ -706,7 +706,7 @@ export function DirectoryPage() {
                     (d) => d.departmentId === rename.id,
                   );
             return (
-              <DirectoryDrawer
+              <FormDrawer
                 open
                 title={L(["修改名称", "Rename"])}
                 subtitle={rename.original}
@@ -802,7 +802,7 @@ export function DirectoryPage() {
                   </div>
                 )}
                 {editorError}
-              </DirectoryDrawer>
+              </FormDrawer>
             );
           })()}
         {enterprise && tab === "employees" && (
@@ -891,7 +891,7 @@ export function DirectoryPage() {
                 </p>
               )}
             {employeeEditorOpen && (
-              <DirectoryDrawer
+              <FormDrawer
                 open
                 title={L(["编辑员工", "Edit employee"])}
                 subtitle={editing.name}
@@ -903,7 +903,7 @@ export function DirectoryPage() {
               >
                 {employeeFields}
                 {editorError}
-              </DirectoryDrawer>
+              </FormDrawer>
             )}
             <div className={styles.tableScroll}>
               <table className={styles.table}>
@@ -1010,7 +1010,7 @@ export function DirectoryPage() {
                   </Button>
                 </nav>
               )}
-              <DirectoryDrawer
+              <FormDrawer
                 onClose={() => exit.requestClose()}
                 title={L(["新增员工", "Add employee"])}
                 open={employeeCreateOpen}
@@ -1030,7 +1030,7 @@ export function DirectoryPage() {
               >
                 {employeeFields}
                 <InlineError error={error} />
-              </DirectoryDrawer>
+              </FormDrawer>
             </div>
           </div>
         )}
@@ -1175,7 +1175,7 @@ export function DirectoryPage() {
               </table>
             </div>
             {storeStatus === "confirmed" && (
-              <DirectoryDrawer
+              <FormDrawer
                 onClose={() => exit.requestClose()}
                 title={L(["新增门店", "Add store"])}
                 open={storeCreateOpen}
@@ -1201,7 +1201,7 @@ export function DirectoryPage() {
                   />
                 </Field>
                 <InlineError error={createStore.error} />
-              </DirectoryDrawer>
+              </FormDrawer>
             )}
           </div>
         )}
@@ -1286,7 +1286,7 @@ export function DirectoryPage() {
                 </tbody>
               </table>
             </div>
-            <DirectoryDrawer
+            <FormDrawer
               onClose={() => exit.requestClose()}
               title={L(["新增部门", "Add department"])}
               open={departmentCreateOpen}
@@ -1333,7 +1333,7 @@ export function DirectoryPage() {
               )}
               {nameCheckFailure(createNameCheck)}
               <InlineError error={error} />
-            </DirectoryDrawer>
+            </FormDrawer>
           </div>
         )}
       </div>

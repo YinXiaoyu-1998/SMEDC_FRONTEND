@@ -1,0 +1,9 @@
+.createTrigger {
+  justify-self: end;
+  margin-inline-start: auto;
+}
+
+.drawerFields {
+  display: grid;
+  gap: var(--space-4);
+}
