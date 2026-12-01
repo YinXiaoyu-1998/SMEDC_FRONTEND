@@ -8,7 +8,10 @@ import { useSession } from "@/api/session";
 import { PageFrame } from "@/app/PageFrame";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
+import { AdminIcon } from "@/ui/AdminIcon";
+import { Button } from "@/ui/Button";
 import { errorKeyFor } from "@/ui/errors";
+import { useDrawerExit } from "@/ui/useDrawerExit";
 import { AccountList } from "./AccountList";
 import { AccountConflictReview } from "./AccountConflictReview";
 import {
@@ -18,7 +21,9 @@ import {
   type Account,
   type CreateAccount,
 } from "./api";
-import { type AccountDraft, InviteForm } from "./InviteForm";
+import { CreateAccountDrawer } from "./CreateAccountDrawer";
+import { accountDraftPayload, type AccountDraft } from "./draft";
+import { InviteForm } from "./InviteForm";
 import {
   accountMessages,
   type AccountMessage,
@@ -111,26 +116,67 @@ function OrganizationAccounts({
     retry: false,
   });
   const [draft, setDraft] = useState(emptyDraft);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [write, setWrite] = useState<AccountWrite>();
   const busy = write !== undefined;
+  const createBusy = write?.kind === "create";
   const writing = useRef(false);
   const [conflict, setConflict] = useState<WriteConflict>();
   const [feedback, setFeedback] = useState<AccountMessage>();
-  const [error, setError] = useState<unknown>();
+  const [createError, setCreateError] = useState<unknown>();
+  const [resendError, setResendError] = useState<unknown>();
+  const opener = useRef<HTMLButtonElement>(null);
   const data = query.isError ? undefined : query.data;
   const allowWrite =
     data?.invitationsEnabled === true && !query.isFetching && csrfToken !== "";
+  const createConflict =
+    conflict?.operation.kind === "create" ? conflict : undefined;
+  const resendConflict =
+    conflict?.operation.kind === "resend" ? conflict : undefined;
+  const payload = accountDraftPayload(draft);
+  const dirty =
+    drawerOpen &&
+    (draft.email !== "" ||
+      draft.role !== "" ||
+      draft.clearance !== "" ||
+      createConflict !== undefined);
   const latestConflictAccount =
     conflict && data
       ? matchingAccount(data.accounts, conflict.operation)
       : undefined;
+
+  function closeDrawer() {
+    setDrawerOpen(false);
+    setDraft(emptyDraft);
+    setCreateError(undefined);
+    setConflict((current) =>
+      current?.operation.kind === "create" ? undefined : current,
+    );
+  }
+
+  const exit = useDrawerExit({
+    dirty,
+    busy: createBusy,
+    onDiscard: closeDrawer,
+  });
+
+  function openDrawer() {
+    if (!allowWrite || busy || conflict !== undefined) return;
+    setDraft(emptyDraft);
+    setCreateError(undefined);
+    setDrawerOpen(true);
+  }
 
   async function runWrite(operation: AccountWrite) {
     if (!allowWrite || !data || writing.current) return;
     writing.current = true;
     setWrite(operation);
     setFeedback(undefined);
-    setError(undefined);
+    if (operation.kind === "create") {
+      setCreateError(undefined);
+    } else {
+      setResendError(undefined);
+    }
     const expectedVersion = data.authorizationVersion;
     try {
       const result =
@@ -147,11 +193,19 @@ function OrganizationAccounts({
             );
       await query.refetch();
       setFeedback(deliveryFeedback[operation.kind][result.deliveryStatus]);
-      if (operation.kind === "create") setDraft(emptyDraft);
       setConflict(undefined);
+      if (operation.kind === "create") {
+        closeDrawer();
+      } else {
+        setResendError(undefined);
+      }
     } catch (failure) {
       await query.refetch();
-      setError(failure);
+      if (operation.kind === "create") {
+        setCreateError(failure);
+      } else {
+        setResendError(failure);
+      }
       if (
         failure instanceof WebApiError &&
         failure.code === "AUTHORIZATION_VERSION_CONFLICT"
@@ -181,6 +235,32 @@ function OrganizationAccounts({
     return t(errorKeyFor(failure));
   }
 
+  const errorBlock = (failure: unknown) =>
+    failure === undefined ? null : (
+      <p className={styles.error} role="alert">
+        {errorText(failure)}
+      </p>
+    );
+
+  const listError = (
+    <div className={styles.list}>
+      <p className={styles.error} role="alert">
+        {text("listFailed")}
+      </p>
+      <div>
+        <ActionButton
+          label={text("retryList")}
+          variant="secondary"
+          busy={query.isFetching}
+          disabled={busy}
+          onRun={() => {
+            void query.refetch();
+          }}
+        />
+      </div>
+    </div>
+  );
+
   return (
     <PageFrame
       title={t("nav.accounts")}
@@ -188,19 +268,7 @@ function OrganizationAccounts({
       icon="person"
     >
       <div className={styles.content}>
-        {data?.invitationsEnabled || conflict?.operation.kind === "create" ? (
-          <InviteForm
-            draft={draft}
-            setDraft={setDraft}
-            disabled={!allowWrite || busy}
-            busy={write?.kind === "create" && !conflict}
-            locked={conflict !== undefined}
-            onSubmit={(details) => {
-              void runWrite({ kind: "create", account: details });
-            }}
-            text={text}
-          />
-        ) : data ? (
+        {data && !data.invitationsEnabled && !createConflict ? (
           <p className={styles.notice}>{text("formUnavailable")}</p>
         ) : null}
         {feedback ? (
@@ -208,52 +276,47 @@ function OrganizationAccounts({
             {text(feedback)}
           </p>
         ) : null}
-        {error === undefined ? null : (
-          <p className={styles.error} role="alert">
-            {errorText(error)}
-          </p>
-        )}
-        {conflict ? (
+        {errorBlock(resendError)}
+        {resendConflict ? (
           <AccountConflictReview
-            key={`${conflict.operation.kind}:${conflict.previousVersion}`}
-            kind={conflict.operation.kind}
-            targetEmail={conflict.operation.account.email}
-            previousVersion={conflict.previousVersion}
-            previousAccount={conflict.previousAccount}
+            key={`${resendConflict.operation.kind}:${resendConflict.previousVersion}`}
+            kind={resendConflict.operation.kind}
+            targetEmail={resendConflict.operation.account.email}
+            previousVersion={resendConflict.previousVersion}
+            previousAccount={resendConflict.previousAccount}
             latestVersion={data?.authorizationVersion}
             latestAccount={latestConflictAccount}
             disabled={!allowWrite || busy}
             busy={busy}
             onContinue={() => {
-              void runWrite(conflict.operation);
+              void runWrite(resendConflict.operation);
             }}
             onCancel={() => {
               setConflict(undefined);
-              setError(undefined);
+              setResendError(undefined);
             }}
             text={text}
           />
         ) : null}
-        {query.isError ? (
-          <div className={styles.list}>
-            <p className={styles.error} role="alert">
-              {text("listFailed")}
-            </p>
-            <div>
-              <ActionButton
-                label={text("retryList")}
-                variant="secondary"
-                busy={query.isFetching}
-                disabled={busy}
-                onRun={() => {
-                  void query.refetch();
-                }}
-              />
-            </div>
-          </div>
+        {!drawerOpen && query.isError ? (
+          listError
         ) : (
           <section className={styles.list}>
-            <h2 className={styles.sectionTitle}>{text("list")}</h2>
+            <div className={styles.listHeader}>
+              <h2 className={styles.sectionTitle}>{text("list")}</h2>
+              {data?.invitationsEnabled ? (
+                <Button
+                  disabled={!allowWrite || busy || conflict !== undefined}
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
+                    openDrawer();
+                  }}
+                >
+                  <AdminIcon name="plus" />
+                  {text("create")}
+                </Button>
+              ) : null}
+            </div>
             <AccountList
               accounts={data?.accounts ?? []}
               loading={query.isPending}
@@ -272,6 +335,57 @@ function OrganizationAccounts({
             />
           </section>
         )}
+        <CreateAccountDrawer
+          open={drawerOpen}
+          title={text("createTitle")}
+          subtitle={text("permissionsHint")}
+          cancelLabel={text("cancel")}
+          submitLabel={text("create")}
+          submitting={createBusy === true}
+          submitDisabled={
+            payload === null || !allowWrite || busy || conflict !== undefined
+          }
+          onRequestClose={() => {
+            exit.requestClose();
+          }}
+          onSubmit={() => {
+            if (payload === null) return;
+            void runWrite({ kind: "create", account: payload });
+          }}
+          returnFocusRef={opener}
+        >
+          {query.isError ? listError : null}
+          <InviteForm
+            draft={draft}
+            setDraft={setDraft}
+            busy={createBusy === true}
+            locked={conflict !== undefined}
+            text={text}
+          />
+          {errorBlock(createError)}
+          {createConflict ? (
+            <AccountConflictReview
+              key={`${createConflict.operation.kind}:${createConflict.previousVersion}`}
+              kind={createConflict.operation.kind}
+              targetEmail={createConflict.operation.account.email}
+              previousVersion={createConflict.previousVersion}
+              previousAccount={createConflict.previousAccount}
+              latestVersion={data?.authorizationVersion}
+              latestAccount={latestConflictAccount}
+              disabled={!allowWrite || busy}
+              busy={busy}
+              onContinue={() => {
+                void runWrite(createConflict.operation);
+              }}
+              onCancel={() => {
+                setConflict(undefined);
+                setCreateError(undefined);
+              }}
+              text={text}
+            />
+          ) : null}
+        </CreateAccountDrawer>
+        {exit.confirmation}
       </div>
     </PageFrame>
   );

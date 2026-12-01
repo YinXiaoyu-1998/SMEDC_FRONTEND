@@ -40,6 +40,7 @@ export const accountMessages = {
   unknown: ["发送结果待确认", "Delivery outcome unknown"],
   actions: ["操作", "Actions"],
   create: ["开通账号", "Open account"],
+  cancel: ["取消", "Cancel"],
   resend: ["重发邮件", "Resend email"],
   list: ["组织账号", "Organization accounts"],
   conflictReview: ["核对账号变更", "Review account changes"],
