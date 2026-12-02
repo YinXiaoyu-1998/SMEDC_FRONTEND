@@ -3,20 +3,26 @@
 企业智脑的网页前端：一个独立构建、独立部署的静态 React 应用。
 它只通过 `/api/web/v1` 的 JSON 契约访问后端，不消费任何后端渲染的 HTML。
 
-- 迁移背景与权威规格：SME_DATA_CENTER Issue #319
-- 实施计划（决策、契约机制、分批）：SME_DATA_CENTER `docs/implementation/web-frontend-migration.md`
-- 后端仓库：https://github.com/YinXiaoyu-1998/SME_DATA_CENTER
+开发时从[路由表](src/app/router.tsx)查看页面入口，从[后端网页契约](https://github.com/YinXiaoyu-1998/SME_DATA_CENTER/tree/main/packages/web-api-contract)核对接口。发布域名、Nginx 同源转发和静态版本回退见[发布手册](deploy/README.md)。
+
+```mermaid
+flowchart LR
+    Browser[浏览器] --> Site[app 站点 Nginx]
+    Site -->|页面与静态资源| Static[current 指向的 React 构建产物]
+    Site -->|/api/web/v1/| API[后端 API]
+    API --> Auth[校验会话、组织与业务权限]
+```
 
 ## 目录约定
 
-| 路径            | 责任                                                       |
-| --------------- | ---------------------------------------------------------- |
-| `src/api/`      | HTTP 客户端；`generated/` 由后端契约生成，禁止手改         |
-| `src/app/`      | 路由、布局、导航、角色跳转、错误页                         |
-| `src/i18n/`     | `{zh, en}` 文案字典与 `useText()`                          |
-| `src/ui/`       | 可复用的交互内核：按钮状态机、对话框、表格、字段、冲突对比 |
-| `src/features/` | 员工档案与部门、权限设置、自动任务、台账下载中心           |
-| `src/styles/`   | 设计令牌与 CSS Modules                                     |
+| 路径            | 责任                                                                 |
+| --------------- | -------------------------------------------------------------------- |
+| `src/api/`      | HTTP 客户端；`generated/contract.ts` 由后端契约生成                  |
+| `src/app/`      | 路由、布局、导航、角色跳转、错误页                                   |
+| `src/i18n/`     | `[zh, en]` 文案字典与 `useText()`                                    |
+| `src/ui/`       | 可复用的交互内核：按钮状态机、对话框、表格、字段、冲突对比           |
+| `src/features/` | 注册与设备授权、账号与员工档案、权限、自动任务、巡检与模板、台账下载 |
+| `src/styles/`   | 设计令牌与 CSS Modules                                               |
 
 ## 技术栈
 
@@ -32,7 +38,7 @@
 
 ## 契约同步与代码生成
 
-浏览器接口的唯一权威来源是后端公开仓库的 `packages/web-api-contract/contract.json`（JSON Schema 2020-12）。
+浏览器接口的唯一权威来源是后端仓库的 `packages/web-api-contract/contract.json`（JSON Schema 2020-12）。
 本仓把契约快照与生成物一起提交，保证没有网络时也能构建、测试与校验。
 
 ```bash
@@ -79,11 +85,11 @@ npm run contract:sync -- --check
 
 ## 本地开发
 
-前端在开发期由 Vite 把 `/api` 代理到本地后端，浏览器视角始终是同源。
+使用 Node.js 22（与 CI 一致）和 npm。前端在开发期由 Vite 把 `/api` 代理到本地后端，浏览器视角始终是同源。
 `__Host-` 会话 Cookie 要求安全上下文，因此本地必须用 `http://localhost`（不能用局域网 IP）。
 
 ```bash
-npm install
+npm ci
 npm run contract:sync -- --check   # 校验契约快照与生成物一致（不联网）
 npm run dev                        # http://localhost:5173
 ```
