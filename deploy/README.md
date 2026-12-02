@@ -23,13 +23,14 @@
 
 1. 备份现有 Nginx 配置。把 `deploy/nginx-app-bootstrap.conf` 安装为独立站点，`nginx -t` 通过后 reload。
    此站点只开放 ACME challenge。
-2. 添加并核对 `app.smedatacenter.xyz` 的 A 记录指向当前主机，确认 80/443 可达。
+2. 创建供部署用户写入的 `/opt/smedc/app`，确认该用户可获取 `/opt/smedc/deploy.lock`。添加并核对 `app.smedatacenter.xyz` 的 A 记录指向当前主机，确认 80/443 可达。
 3. 用现有 Certbot 申请 **app 单独一张证书**（不要动 api 的证书）：
    `sudo certbot certonly --webroot -w /var/www/smedc-acme --cert-name app.smedatacenter.xyz -d app.smedatacenter.xyz`
    核对证书 SAN 与续期任务；续期后需要 `nginx -t && systemctl reload nginx` 的 deploy hook。
-4. 安装 `deploy/security-headers.conf` 到 `/etc/nginx/snippets/smedc-app-security.conf`，
+4. 首次启用时先不创建 `/opt/smedc/app-enabled` 标记，配置下文的 Environment，通过手动 `deploy` 交付首版。此时只检查静态包和切换软链。确认 `current/index.html` 存在。
+5. 安装 `deploy/security-headers.conf` 到 `/etc/nginx/snippets/smedc-app-security.conf`，
    再用 `deploy/nginx-app.conf` 替换 bootstrap 配置（二者不能同时启用）。`nginx -t` 通过后 reload。
-5. 通过下文「发布与回滚」工作流交付第一个版本，核对 `current` 指向已校验的产物后再安排后端切换。
+6. 核对 HTTPS、首页与资源后，按服务仓手册单独授权切换配对后端。使用合成账户完成下文验收（含台账 PDF 预览），再创建 root 所有的空标记 `/opt/smedc/app-enabled`。需要自动发布时再开启 `APP_AUTO_DEPLOY`。
 
 ## 验收清单
 
@@ -37,7 +38,7 @@
 - 未登录打开 `/admin/<orgId>/permissions` 跳到 `/login`，登录后回到原路径。
 - 接口请求走同源 `/api/web/v1/*`；响应带 `cache-control: no-store`。
 - 用合成账户验证设备授权与 Launcher 轮询，以及首次设密码、重置密码和旧链接。原路径应显示 React 认证页面。
-- 未知路径返回 SPA 的 404 页面，而不是 Nginx 404。
+- 打开未知的页面路径，Nginx 应送回 SPA。未登录时先进入登录页，已登录时显示应用内的 404 页面。
 - `api.smedatacenter.xyz/healthz` 仍为 200，MCP 与 Launcher 不受影响。
 
 ## 发布与回滚
@@ -53,7 +54,7 @@
 | 类型     | 名称                  | 配置                                                                      |
 | -------- | --------------------- | ------------------------------------------------------------------------- |
 | Variable | `APP_DEPLOY_ENABLED`  | 完成主机准备后设为 `true`；未配置时工作流失败关闭                         |
-| Variable | `APP_HOST`            | 当前主机 `39.96.66.185`，换主机须重新核实并更新 `deploy/known_hosts`      |
+| Variable | `APP_HOST`            | 核实目标主机与 `deploy/known_hosts` 固定的公钥匹配                        |
 | Variable | `APP_SSH_USER`        | 已获准的部署用户，须能写 `/opt/smedc/app` 并获取 `/opt/smedc/deploy.lock` |
 | Secret   | `APP_SSH_PRIVATE_KEY` | 从获准的密钥管理渠道配置；不要复用官网的 key                              |
 
@@ -86,14 +87,8 @@
 不运行构建、不重启服务、不回滚数据库。历史静态版本不自动删除；清理时至少保留
 `current` 与 `previous-release` 指向的目录。
 
-### 首次启用顺序
+首次启用失败时，按服务仓手册恢复上一版后端和配套配置。已启用站点的静态版本回退使用上述前端工作流。首次发布前没有可恢复的静态版本。切换认证入口或退役旧链接仍需单独授权。
 
-1. 按上文的首次启用步骤装好 Nginx 与证书，但**先不要**创建 `app-enabled` 标记。
-2. 配置好 Environment 变量与密钥后手动跑一次 `deploy`；此时只交付静态文件并切换 `current`，不做公网校验。
-3. 先检查新站的 HTTPS、首页与静态资源，再按服务仓发布手册单独授权并手动切换后端。
-4. 两端切换后逐条走验收清单，包括密码兑换、设备授权及台账 PDF 预览。通过后创建空标记 `/opt/smedc/app-enabled`（root 所有），再开启 `APP_AUTO_DEPLOY`。此后发布脚本会检查公网并在失败时恢复上一版静态产物。
-5. 首次切换失败时，从服务仓回退上一版后端和配置以恢复旧网页入口。后续静态版本回退使用同一前端工作流。
-
-配置通过与本地测试都不代表线上已经验收；切换入口与退役旧链接仍需单独授权。
+### 注册验收
 
 网页注册分两个独立文档。安装匹配的两个站点配置后，确认官方应用域的 `/register` 允许阿里云验证码 2.0 中国内地节点（V2 接入），`/register/verify` 和 `/login` 仍使用原 CSP。公共 API 域名的 registration 前缀应返回 404。确认真实邮箱收码、建组织和重新登录后再放量。
