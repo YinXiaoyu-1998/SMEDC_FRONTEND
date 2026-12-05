@@ -43,6 +43,74 @@ export const WEEKLY_DOWNLOAD_DATASETS = [
 export type ReviewChannel = ReviewOperationsConfiguration["channels"][number];
 export type MailConfiguration =
   ReviewOperationsConfiguration["draftNotification"];
+export type WeComDelivery = NonNullable<
+  WeeklyReportConfiguration["wecomDelivery"]
+>;
+export type WeComTarget = WeComDelivery["targets"][number];
+export type WeComDiscovery = NonNullable<WorkflowView["wecomDiscovery"]>;
+export type WeComBot = WeComDiscovery["bots"][number];
+
+export const disabledWeComDelivery: WeComDelivery = {
+  enabled: false,
+  targets: [],
+};
+
+export function wecomTargetKey(target: WeComTarget): string {
+  return JSON.stringify([target.chatType, target.chatId]);
+}
+
+export function sameWeComTarget(
+  left: WeComTarget,
+  right: WeComTarget,
+): boolean {
+  return left.chatId === right.chatId && left.chatType === right.chatType;
+}
+
+export const MAX_WECOM_TARGETS = 20;
+const WECOM_DISCOVERY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const WECOM_DISCOVERY_CLOCK_TOLERANCE_MS = 60 * 1000;
+
+export function isWeComDiscoveryFresh(discovery: WeComDiscovery): boolean {
+  const age = Date.now() - Date.parse(discovery.discoveredAt);
+  return (
+    age < WECOM_DISCOVERY_MAX_AGE_MS &&
+    age >= -WECOM_DISCOVERY_CLOCK_TOLERANCE_MS
+  );
+}
+
+export function wecomDeliveryAvailable(
+  delivery: WeComDelivery,
+  discovery: WeComDiscovery | null | undefined,
+  previous?: WeComDelivery,
+): boolean {
+  if (!delivery.enabled) return true;
+  if (
+    delivery.botId === undefined ||
+    delivery.targets.length === 0 ||
+    delivery.targets.length > MAX_WECOM_TARGETS
+  )
+    return false;
+
+  const targetsToVerify =
+    previous?.enabled && previous.botId === delivery.botId
+      ? delivery.targets.filter(
+          (target) =>
+            !previous.targets.some((saved) => sameWeComTarget(saved, target)),
+        )
+      : delivery.targets;
+  if (targetsToVerify.length === 0) return true;
+
+  const bot = discovery?.bots.find(({ botId }) => botId === delivery.botId);
+  return (
+    discovery != null &&
+    isWeComDiscoveryFresh(discovery) &&
+    bot !== undefined &&
+    targetsToVerify.every((target) =>
+      bot.targets.some((candidate) => sameWeComTarget(candidate, target)),
+    )
+  );
+}
+
 export type EmailPurpose = Extract<
   AuthorizationScope,
   { kind: "email" }
@@ -316,6 +384,8 @@ export interface AuthorizationDraft {
   readonly channels: readonly ReviewChannel[];
   readonly recipients: readonly string[];
   readonly allowedSender: string;
+  readonly botId?: string;
+  readonly targets?: readonly WeComTarget[];
 }
 
 export interface AuthorizationDraftErrors {
@@ -331,7 +401,7 @@ export function authorizationActions(
   if (type === "meituan-review-operations") {
     return ["review_sync", "review_publish", "email"];
   }
-  return ["download", "email"];
+  return ["download", "email", "wecom"];
 }
 
 export function workflowEmailPurpose(type: WorkflowType): EmailPurpose | null {
@@ -375,6 +445,13 @@ export function validateAuthorizationDraft(
     draft.channels.length === 0
   ) {
     errors.scope = "scopeIncomplete";
+  }
+
+  if (
+    draft.kind === "wecom" &&
+    (!draft.botId || draft.targets === undefined || draft.targets.length === 0)
+  ) {
+    errors.scope = "wecomInvalid";
   }
 
   if (mailAction) {
@@ -443,6 +520,15 @@ export function buildAuthorizationScope(
       kind: "review_publish",
       storeNames: [...draft.storeNames],
       channels: [...draft.channels],
+    };
+  }
+  if (draft.kind === "wecom") {
+    if (draft.botId === undefined || draft.targets === undefined) return null;
+    return {
+      kind: "wecom",
+      storeNames: [...draft.storeNames],
+      botId: draft.botId,
+      targets: [...draft.targets],
     };
   }
   const purpose = workflowEmailPurpose(type);

@@ -1363,12 +1363,18 @@ export const rRegistrationSessionSchema1Schema = z.string().min(1).max(320);
 export const rRegistrationSessionSchema2Schema = z.string().min(1);
 
 export const rWorkflowsGetEnterpriseWorkflowSchema0Schema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(new RegExp("^[A-Za-z0-9_-]+$"));
+
+export const rWorkflowsGetEnterpriseWorkflowSchema1Schema = z
   .number()
   .int()
   .min(0)
   .max(4294967295);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema1Schema = z
+export const rWorkflowsGetEnterpriseWorkflowSchema2Schema = z
   .string()
   .regex(
     new RegExp(
@@ -1376,22 +1382,22 @@ export const rWorkflowsGetEnterpriseWorkflowSchema1Schema = z
     ),
   );
 
-export const rWorkflowsGetEnterpriseWorkflowSchema3Schema = z.literal(1);
+export const rWorkflowsGetEnterpriseWorkflowSchema4Schema = z.literal(1);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema5Schema = z
+export const rWorkflowsGetEnterpriseWorkflowSchema6Schema = z
   .string()
   .min(1)
   .max(255);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema4Schema = z
-  .array(rWorkflowsGetEnterpriseWorkflowSchema5Schema)
+export const rWorkflowsGetEnterpriseWorkflowSchema5Schema = z
+  .array(rWorkflowsGetEnterpriseWorkflowSchema6Schema)
   .min(1)
   .max(2000);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema6Schema =
+export const rWorkflowsGetEnterpriseWorkflowSchema7Schema =
   z.literal("action_required");
 
-export const rWorkflowsGetEnterpriseWorkflowSchema7Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema8Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -1400,64 +1406,51 @@ export const rWorkflowsGetEnterpriseWorkflowSchema7Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema2Schema = z.strictObject({
-  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema3Schema = z.strictObject({
+  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema7Schema,
   type: z.literal("meituan-daily-ingestion"),
-  datasets: z.array(rWorkflowsGetEnterpriseWorkflowSchema7Schema).min(1).max(6),
+  datasets: z.array(rWorkflowsGetEnterpriseWorkflowSchema8Schema).min(1).max(6),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema10Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema11Schema = z.enum([
   "meituan_erp",
   "meituan_reviews",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema11Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema12Schema = z.enum([
   "erp",
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema12Schema =
-  rWorkflowsGetEnterpriseWorkflowSchema5Schema;
+export const rWorkflowsGetEnterpriseWorkflowSchema13Schema =
+  rWorkflowsGetEnterpriseWorkflowSchema6Schema;
 
-export const rWorkflowsGetEnterpriseWorkflowSchema13Schema = z.strictObject({
-  product: rWorkflowsGetEnterpriseWorkflowSchema10Schema,
-  channel: rWorkflowsGetEnterpriseWorkflowSchema11Schema,
-  accountRef: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
-  sourceStoreId: rWorkflowsGetEnterpriseWorkflowSchema12Schema.optional(),
-  sourceStoreName: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema14Schema = z.strictObject({
+  product: rWorkflowsGetEnterpriseWorkflowSchema11Schema,
+  channel: rWorkflowsGetEnterpriseWorkflowSchema12Schema,
+  accountRef: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+  sourceStoreId: rWorkflowsGetEnterpriseWorkflowSchema13Schema.optional(),
+  sourceStoreName: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema9Schema = z.strictObject({
-  source: rWorkflowsGetEnterpriseWorkflowSchema13Schema,
-  feedbackId: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema10Schema = z.strictObject({
+  source: rWorkflowsGetEnterpriseWorkflowSchema14Schema,
+  feedbackId: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
   reason: z.string().min(1).max(2000),
   purpose: z.literal("exclude_source_record"),
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema14Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema15Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema16Schema = z.boolean();
-
-export const rWorkflowsGetEnterpriseWorkflowSchema18Schema = z
-  .string()
-  .max(254)
-  .regex(
-    new RegExp(
-      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-    ),
-  );
-
-export const rWorkflowsGetEnterpriseWorkflowSchema17Schema = z
-  .array(rWorkflowsGetEnterpriseWorkflowSchema18Schema)
-  .max(20);
+export const rWorkflowsGetEnterpriseWorkflowSchema17Schema = z.boolean();
 
 export const rWorkflowsGetEnterpriseWorkflowSchema19Schema = z
   .string()
@@ -1468,89 +1461,132 @@ export const rWorkflowsGetEnterpriseWorkflowSchema19Schema = z
     ),
   );
 
-export const rWorkflowsGetEnterpriseWorkflowSchema15Schema = z.strictObject({
-  enabled: rWorkflowsGetEnterpriseWorkflowSchema16Schema,
-  recipients: rWorkflowsGetEnterpriseWorkflowSchema17Schema,
-  allowedSender: rWorkflowsGetEnterpriseWorkflowSchema19Schema.optional(),
+export const rWorkflowsGetEnterpriseWorkflowSchema18Schema = z
+  .array(rWorkflowsGetEnterpriseWorkflowSchema19Schema)
+  .max(20);
+
+export const rWorkflowsGetEnterpriseWorkflowSchema20Schema = z
+  .string()
+  .max(254)
+  .regex(
+    new RegExp(
+      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+    ),
+  );
+
+export const rWorkflowsGetEnterpriseWorkflowSchema16Schema = z.strictObject({
+  enabled: rWorkflowsGetEnterpriseWorkflowSchema17Schema,
+  recipients: rWorkflowsGetEnterpriseWorkflowSchema18Schema,
+  allowedSender: rWorkflowsGetEnterpriseWorkflowSchema20Schema.optional(),
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema8Schema = z.strictObject({
-  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema9Schema = z.strictObject({
+  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema7Schema,
   type: z.literal("meituan-review-operations"),
   executionPolicy: z.strictObject({
     id: z.literal("verified-review-operations"),
     version: z.literal(1),
   }),
   ignoredReviewIdentities: z
-    .array(rWorkflowsGetEnterpriseWorkflowSchema9Schema)
+    .array(rWorkflowsGetEnterpriseWorkflowSchema10Schema)
     .max(2000),
   channels: z
-    .array(rWorkflowsGetEnterpriseWorkflowSchema14Schema)
+    .array(rWorkflowsGetEnterpriseWorkflowSchema15Schema)
     .min(1)
     .max(2),
   publication: z.strictObject({
     enabled: z.boolean(),
-    storeNames: z.array(rWorkflowsGetEnterpriseWorkflowSchema5Schema).max(2000),
+    storeNames: z.array(rWorkflowsGetEnterpriseWorkflowSchema6Schema).max(2000),
   }),
   brandFacts: z.string().max(20000),
   tone: z.string().max(2000),
-  draftNotification: rWorkflowsGetEnterpriseWorkflowSchema15Schema,
+  draftNotification: rWorkflowsGetEnterpriseWorkflowSchema16Schema,
   cleanupPolicy: z.literal("complete_run_only"),
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema21Schema = z.strictObject({
-  name: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
-  storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema22Schema = z.strictObject({
+  name: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+  storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema20Schema = z.strictObject({
-  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
-  type: z.literal("weekly-business-report"),
-  groups: z.array(rWorkflowsGetEnterpriseWorkflowSchema21Schema).max(100),
-  delivery: rWorkflowsGetEnterpriseWorkflowSchema15Schema,
-  cleanupPolicy: z.literal("retain_final_report"),
-});
+export const rWorkflowsGetEnterpriseWorkflowSchema23Schema = z.boolean();
 
-export const rWorkflowsGetEnterpriseWorkflowSchema22Schema = z.literal(1);
+export const rWorkflowsGetEnterpriseWorkflowSchema25Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
 
-export const rWorkflowsGetEnterpriseWorkflowSchema23Schema =
-  z.literal("Asia/Shanghai");
+export const rWorkflowsGetEnterpriseWorkflowSchema24Schema =
+  rWorkflowsGetEnterpriseWorkflowSchema25Schema;
 
-export const rWorkflowsGetEnterpriseWorkflowSchema25Schema = z.strictObject({
-  product: z.enum(["meituan_erp", "meituan_reviews"]),
-  accountRef: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
-  displayName: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
-  sourceEnterpriseName: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
-  sourceGroupName: rWorkflowsGetEnterpriseWorkflowSchema5Schema.optional(),
-});
-
-export const rWorkflowsGetEnterpriseWorkflowSchema24Schema = z
-  .array(rWorkflowsGetEnterpriseWorkflowSchema25Schema)
-  .max(100);
+export const rWorkflowsGetEnterpriseWorkflowSchema28Schema = z.enum([
+  "single",
+  "group",
+]);
 
 export const rWorkflowsGetEnterpriseWorkflowSchema27Schema = z.strictObject({
-  source: rWorkflowsGetEnterpriseWorkflowSchema13Schema,
-  storeName: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+  chatId: rWorkflowsGetEnterpriseWorkflowSchema25Schema,
+  chatType: rWorkflowsGetEnterpriseWorkflowSchema28Schema,
 });
 
 export const rWorkflowsGetEnterpriseWorkflowSchema26Schema = z
   .array(rWorkflowsGetEnterpriseWorkflowSchema27Schema)
+  .max(20);
+
+export const rWorkflowsGetEnterpriseWorkflowSchema21Schema = z.strictObject({
+  schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsGetEnterpriseWorkflowSchema7Schema,
+  type: z.literal("weekly-business-report"),
+  groups: z.array(rWorkflowsGetEnterpriseWorkflowSchema22Schema).max(100),
+  delivery: rWorkflowsGetEnterpriseWorkflowSchema16Schema,
+  wecomDelivery: z
+    .strictObject({
+      enabled: rWorkflowsGetEnterpriseWorkflowSchema23Schema,
+      botId: rWorkflowsGetEnterpriseWorkflowSchema24Schema.optional(),
+      targets: rWorkflowsGetEnterpriseWorkflowSchema26Schema,
+    })
+    .optional(),
+  cleanupPolicy: z.literal("retain_final_report"),
+});
+
+export const rWorkflowsGetEnterpriseWorkflowSchema29Schema = z.literal(1);
+
+export const rWorkflowsGetEnterpriseWorkflowSchema30Schema =
+  z.literal("Asia/Shanghai");
+
+export const rWorkflowsGetEnterpriseWorkflowSchema32Schema = z.strictObject({
+  product: z.enum(["meituan_erp", "meituan_reviews"]),
+  accountRef: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+  displayName: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+  sourceEnterpriseName: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+  sourceGroupName: rWorkflowsGetEnterpriseWorkflowSchema6Schema.optional(),
+});
+
+export const rWorkflowsGetEnterpriseWorkflowSchema31Schema = z
+  .array(rWorkflowsGetEnterpriseWorkflowSchema32Schema)
+  .max(100);
+
+export const rWorkflowsGetEnterpriseWorkflowSchema34Schema = z.strictObject({
+  source: rWorkflowsGetEnterpriseWorkflowSchema14Schema,
+  storeName: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+});
+
+export const rWorkflowsGetEnterpriseWorkflowSchema33Schema = z
+  .array(rWorkflowsGetEnterpriseWorkflowSchema34Schema)
   .max(2000);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema29Schema = z.strictObject({
-  source: rWorkflowsGetEnterpriseWorkflowSchema13Schema,
+export const rWorkflowsGetEnterpriseWorkflowSchema36Schema = z.strictObject({
+  source: rWorkflowsGetEnterpriseWorkflowSchema14Schema,
   reason: z.string().min(1).max(2000),
 });
 
-export const rWorkflowsGetEnterpriseWorkflowSchema28Schema = z
-  .array(rWorkflowsGetEnterpriseWorkflowSchema29Schema)
+export const rWorkflowsGetEnterpriseWorkflowSchema35Schema = z
+  .array(rWorkflowsGetEnterpriseWorkflowSchema36Schema)
   .max(2000);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema30Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema37Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -1559,22 +1595,37 @@ export const rWorkflowsGetEnterpriseWorkflowSchema30Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema31Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema38Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema32Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema39Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsGetEnterpriseWorkflowSchema33Schema = z.enum([
+export const rWorkflowsGetEnterpriseWorkflowSchema40Schema = z.enum([
   "meituan",
   "dianping",
 ]);
+
+export const rWorkflowsGetEnterpriseWorkflowSchema42Schema =
+  rWorkflowsGetEnterpriseWorkflowSchema6Schema;
+
+export const rWorkflowsGetEnterpriseWorkflowSchema43Schema = z.strictObject({
+  chatId: rWorkflowsGetEnterpriseWorkflowSchema25Schema,
+  chatType: rWorkflowsGetEnterpriseWorkflowSchema28Schema,
+  displayName: rWorkflowsGetEnterpriseWorkflowSchema42Schema,
+});
+
+export const rWorkflowsGetEnterpriseWorkflowSchema41Schema = z.strictObject({
+  botId: rWorkflowsGetEnterpriseWorkflowSchema25Schema,
+  displayName: rWorkflowsGetEnterpriseWorkflowSchema42Schema,
+  targets: z.array(rWorkflowsGetEnterpriseWorkflowSchema43Schema).max(200),
+});
 
 export const bWorkflowsGetWorkflowStatusSchema0Schema = z
   .string()
@@ -1734,6 +1785,29 @@ export const rWorkflowsGetWorkflowStatusSchema24Schema = z.strictObject({
   storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
 });
 
+export const rWorkflowsGetWorkflowStatusSchema25Schema = z.boolean();
+
+export const rWorkflowsGetWorkflowStatusSchema27Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const rWorkflowsGetWorkflowStatusSchema26Schema =
+  rWorkflowsGetWorkflowStatusSchema27Schema;
+
+export const rWorkflowsGetWorkflowStatusSchema30Schema = z.enum([
+  "single",
+  "group",
+]);
+
+export const rWorkflowsGetWorkflowStatusSchema29Schema = z.strictObject({
+  chatId: rWorkflowsGetWorkflowStatusSchema27Schema,
+  chatType: rWorkflowsGetWorkflowStatusSchema30Schema,
+});
+
+export const rWorkflowsGetWorkflowStatusSchema28Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema29Schema)
+  .max(20);
+
 export const rWorkflowsGetWorkflowStatusSchema23Schema = z.strictObject({
   schemaVersion: rWorkflowsGetWorkflowStatusSchema6Schema,
   storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
@@ -1741,6 +1815,13 @@ export const rWorkflowsGetWorkflowStatusSchema23Schema = z.strictObject({
   type: z.literal("weekly-business-report"),
   groups: z.array(rWorkflowsGetWorkflowStatusSchema24Schema).max(100),
   delivery: rWorkflowsGetWorkflowStatusSchema18Schema,
+  wecomDelivery: z
+    .strictObject({
+      enabled: rWorkflowsGetWorkflowStatusSchema25Schema,
+      botId: rWorkflowsGetWorkflowStatusSchema26Schema.optional(),
+      targets: rWorkflowsGetWorkflowStatusSchema28Schema,
+    })
+    .optional(),
   cleanupPolicy: z.literal("retain_final_report"),
 });
 
@@ -1750,12 +1831,12 @@ export const rWorkflowsGetWorkflowStatusSchema4Schema = z.union([
   rWorkflowsGetWorkflowStatusSchema23Schema,
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema26Schema = z.literal(1);
+export const rWorkflowsGetWorkflowStatusSchema32Schema = z.literal(1);
 
-export const rWorkflowsGetWorkflowStatusSchema27Schema =
+export const rWorkflowsGetWorkflowStatusSchema33Schema =
   z.literal("Asia/Shanghai");
 
-export const rWorkflowsGetWorkflowStatusSchema29Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema35Schema = z.strictObject({
   product: z.enum(["meituan_erp", "meituan_reviews"]),
   accountRef: rWorkflowsGetWorkflowStatusSchema8Schema,
   displayName: rWorkflowsGetWorkflowStatusSchema8Schema,
@@ -1763,37 +1844,37 @@ export const rWorkflowsGetWorkflowStatusSchema29Schema = z.strictObject({
   sourceGroupName: rWorkflowsGetWorkflowStatusSchema8Schema.optional(),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema28Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema29Schema)
+export const rWorkflowsGetWorkflowStatusSchema34Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema35Schema)
   .max(100);
 
-export const rWorkflowsGetWorkflowStatusSchema31Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema37Schema = z.strictObject({
   source: rWorkflowsGetWorkflowStatusSchema16Schema,
   storeName: rWorkflowsGetWorkflowStatusSchema8Schema,
 });
 
-export const rWorkflowsGetWorkflowStatusSchema30Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema31Schema)
+export const rWorkflowsGetWorkflowStatusSchema36Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema37Schema)
   .max(2000);
 
-export const rWorkflowsGetWorkflowStatusSchema33Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema39Schema = z.strictObject({
   source: rWorkflowsGetWorkflowStatusSchema16Schema,
   reason: z.string().min(1).max(2000),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema32Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema33Schema)
+export const rWorkflowsGetWorkflowStatusSchema38Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema39Schema)
   .max(2000);
 
-export const rWorkflowsGetWorkflowStatusSchema25Schema = z.strictObject({
-  schemaVersion: rWorkflowsGetWorkflowStatusSchema26Schema,
-  timezone: rWorkflowsGetWorkflowStatusSchema27Schema,
-  sourceAccounts: rWorkflowsGetWorkflowStatusSchema28Schema,
-  storeMappings: rWorkflowsGetWorkflowStatusSchema30Schema,
-  exclusions: rWorkflowsGetWorkflowStatusSchema32Schema,
+export const rWorkflowsGetWorkflowStatusSchema31Schema = z.strictObject({
+  schemaVersion: rWorkflowsGetWorkflowStatusSchema32Schema,
+  timezone: rWorkflowsGetWorkflowStatusSchema33Schema,
+  sourceAccounts: rWorkflowsGetWorkflowStatusSchema34Schema,
+  storeMappings: rWorkflowsGetWorkflowStatusSchema36Schema,
+  exclusions: rWorkflowsGetWorkflowStatusSchema38Schema,
 });
 
-export const rWorkflowsGetWorkflowStatusSchema34Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema40Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -1802,24 +1883,39 @@ export const rWorkflowsGetWorkflowStatusSchema34Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema35Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema41Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema36Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema42Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema37Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema43Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema39Schema = z
+export const rWorkflowsGetWorkflowStatusSchema45Schema =
+  rWorkflowsGetWorkflowStatusSchema8Schema;
+
+export const rWorkflowsGetWorkflowStatusSchema46Schema = z.strictObject({
+  chatId: rWorkflowsGetWorkflowStatusSchema27Schema,
+  chatType: rWorkflowsGetWorkflowStatusSchema30Schema,
+  displayName: rWorkflowsGetWorkflowStatusSchema45Schema,
+});
+
+export const rWorkflowsGetWorkflowStatusSchema44Schema = z.strictObject({
+  botId: rWorkflowsGetWorkflowStatusSchema27Schema,
+  displayName: rWorkflowsGetWorkflowStatusSchema45Schema,
+  targets: z.array(rWorkflowsGetWorkflowStatusSchema46Schema).max(200),
+});
+
+export const rWorkflowsGetWorkflowStatusSchema48Schema = z
   .string()
   .regex(
     new RegExp(
@@ -1827,27 +1923,27 @@ export const rWorkflowsGetWorkflowStatusSchema39Schema = z
     ),
   );
 
-export const rWorkflowsGetWorkflowStatusSchema38Schema = z.strictObject({
-  startDate: rWorkflowsGetWorkflowStatusSchema39Schema,
-  endDate: rWorkflowsGetWorkflowStatusSchema39Schema,
+export const rWorkflowsGetWorkflowStatusSchema47Schema = z.strictObject({
+  startDate: rWorkflowsGetWorkflowStatusSchema48Schema,
+  endDate: rWorkflowsGetWorkflowStatusSchema48Schema,
 });
 
-export const rWorkflowsGetWorkflowStatusSchema40Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema49Schema = z.strictObject({
   actionId: z.string(),
   runId: z.string(),
   state: z.enum(["intent", "confirmed", "failed", "unknown"]),
   updatedAt: rWorkflowsGetWorkflowStatusSchema3Schema,
 });
 
-export const rWorkflowsGetWorkflowStatusSchema41Schema = z
+export const rWorkflowsGetWorkflowStatusSchema50Schema = z
   .string()
   .regex(new RegExp("^[a-f0-9]{64}$"));
 
-export const rWorkflowsGetWorkflowStatusSchema42Schema = z
+export const rWorkflowsGetWorkflowStatusSchema51Schema = z
   .string()
   .regex(new RegExp("^\\d+\\.\\d+\\.\\d+$"));
 
-export const rWorkflowsGetWorkflowStatusSchema43Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema52Schema = z.enum([
   "preparing",
   "collecting",
   "validating",
@@ -1858,7 +1954,7 @@ export const rWorkflowsGetWorkflowStatusSchema43Schema = z.enum([
   "finished",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema44Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema53Schema = z.enum([
   "running",
   "succeeded",
   "partial",
@@ -1867,7 +1963,7 @@ export const rWorkflowsGetWorkflowStatusSchema44Schema = z.enum([
   "unknown",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema47Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema56Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -1876,7 +1972,7 @@ export const rWorkflowsGetWorkflowStatusSchema47Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema48Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema57Schema = z.enum([
   "observed_zero",
   "no_source",
   "unreadable",
@@ -1884,30 +1980,30 @@ export const rWorkflowsGetWorkflowStatusSchema48Schema = z.enum([
   "confirmed",
 ]);
 
-export const rWorkflowsGetWorkflowStatusSchema49Schema =
-  rWorkflowsGetWorkflowStatusSchema41Schema;
+export const rWorkflowsGetWorkflowStatusSchema58Schema =
+  rWorkflowsGetWorkflowStatusSchema50Schema;
 
-export const rWorkflowsGetWorkflowStatusSchema50Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema59Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
   pending: z.number().int().min(0).max(9007199254740991),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema46Schema = z.strictObject({
-  dataset: rWorkflowsGetWorkflowStatusSchema47Schema,
+export const rWorkflowsGetWorkflowStatusSchema55Schema = z.strictObject({
+  dataset: rWorkflowsGetWorkflowStatusSchema56Schema,
   storeName: rWorkflowsGetWorkflowStatusSchema8Schema,
-  date: rWorkflowsGetWorkflowStatusSchema39Schema,
-  status: rWorkflowsGetWorkflowStatusSchema48Schema,
-  evidenceHash: rWorkflowsGetWorkflowStatusSchema49Schema.optional(),
-  receiptCounts: rWorkflowsGetWorkflowStatusSchema50Schema.optional(),
+  date: rWorkflowsGetWorkflowStatusSchema48Schema,
+  status: rWorkflowsGetWorkflowStatusSchema57Schema,
+  evidenceHash: rWorkflowsGetWorkflowStatusSchema58Schema.optional(),
+  receiptCounts: rWorkflowsGetWorkflowStatusSchema59Schema.optional(),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema45Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema46Schema)
+export const rWorkflowsGetWorkflowStatusSchema54Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema55Schema)
   .max(100);
 
-export const rWorkflowsGetWorkflowStatusSchema52Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema61Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -1927,11 +2023,11 @@ export const rWorkflowsGetWorkflowStatusSchema52Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema51Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema52Schema)
+export const rWorkflowsGetWorkflowStatusSchema60Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema61Schema)
   .max(100);
 
-export const rWorkflowsGetWorkflowStatusSchema53Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema62Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
@@ -1950,12 +2046,18 @@ export const rWorkflowsListEnterpriseWorkflowsSchema0Schema = z.strictObject({
 });
 
 export const rWorkflowsListEnterpriseWorkflowsSchema1Schema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(new RegExp("^[A-Za-z0-9_-]+$"));
+
+export const rWorkflowsListEnterpriseWorkflowsSchema2Schema = z
   .number()
   .int()
   .min(0)
   .max(4294967295);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema2Schema = z
+export const rWorkflowsListEnterpriseWorkflowsSchema3Schema = z
   .string()
   .regex(
     new RegExp(
@@ -1963,22 +2065,22 @@ export const rWorkflowsListEnterpriseWorkflowsSchema2Schema = z
     ),
   );
 
-export const rWorkflowsListEnterpriseWorkflowsSchema4Schema = z.literal(1);
+export const rWorkflowsListEnterpriseWorkflowsSchema5Schema = z.literal(1);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema6Schema = z
+export const rWorkflowsListEnterpriseWorkflowsSchema7Schema = z
   .string()
   .min(1)
   .max(255);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema5Schema = z
-  .array(rWorkflowsListEnterpriseWorkflowsSchema6Schema)
+export const rWorkflowsListEnterpriseWorkflowsSchema6Schema = z
+  .array(rWorkflowsListEnterpriseWorkflowsSchema7Schema)
   .min(1)
   .max(2000);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema7Schema =
+export const rWorkflowsListEnterpriseWorkflowsSchema8Schema =
   z.literal("action_required");
 
-export const rWorkflowsListEnterpriseWorkflowsSchema8Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema9Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -1987,67 +2089,54 @@ export const rWorkflowsListEnterpriseWorkflowsSchema8Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema3Schema = z.strictObject({
-  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema4Schema,
-  storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
-  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema4Schema = z.strictObject({
+  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+  storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema8Schema,
   type: z.literal("meituan-daily-ingestion"),
   datasets: z
-    .array(rWorkflowsListEnterpriseWorkflowsSchema8Schema)
+    .array(rWorkflowsListEnterpriseWorkflowsSchema9Schema)
     .min(1)
     .max(6),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema11Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema12Schema = z.enum([
   "meituan_erp",
   "meituan_reviews",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema12Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema13Schema = z.enum([
   "erp",
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema13Schema =
-  rWorkflowsListEnterpriseWorkflowsSchema6Schema;
+export const rWorkflowsListEnterpriseWorkflowsSchema14Schema =
+  rWorkflowsListEnterpriseWorkflowsSchema7Schema;
 
-export const rWorkflowsListEnterpriseWorkflowsSchema14Schema = z.strictObject({
-  product: rWorkflowsListEnterpriseWorkflowsSchema11Schema,
-  channel: rWorkflowsListEnterpriseWorkflowsSchema12Schema,
-  accountRef: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
-  sourceStoreId: rWorkflowsListEnterpriseWorkflowsSchema13Schema.optional(),
-  sourceStoreName: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema15Schema = z.strictObject({
+  product: rWorkflowsListEnterpriseWorkflowsSchema12Schema,
+  channel: rWorkflowsListEnterpriseWorkflowsSchema13Schema,
+  accountRef: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+  sourceStoreId: rWorkflowsListEnterpriseWorkflowsSchema14Schema.optional(),
+  sourceStoreName: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema10Schema = z.strictObject({
-  source: rWorkflowsListEnterpriseWorkflowsSchema14Schema,
-  feedbackId: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema11Schema = z.strictObject({
+  source: rWorkflowsListEnterpriseWorkflowsSchema15Schema,
+  feedbackId: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
   reason: z.string().min(1).max(2000),
   purpose: z.literal("exclude_source_record"),
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema15Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema16Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema17Schema = z.boolean();
-
-export const rWorkflowsListEnterpriseWorkflowsSchema19Schema = z
-  .string()
-  .max(254)
-  .regex(
-    new RegExp(
-      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-    ),
-  );
-
-export const rWorkflowsListEnterpriseWorkflowsSchema18Schema = z
-  .array(rWorkflowsListEnterpriseWorkflowsSchema19Schema)
-  .max(20);
+export const rWorkflowsListEnterpriseWorkflowsSchema18Schema = z.boolean();
 
 export const rWorkflowsListEnterpriseWorkflowsSchema20Schema = z
   .string()
@@ -2058,91 +2147,134 @@ export const rWorkflowsListEnterpriseWorkflowsSchema20Schema = z
     ),
   );
 
-export const rWorkflowsListEnterpriseWorkflowsSchema16Schema = z.strictObject({
-  enabled: rWorkflowsListEnterpriseWorkflowsSchema17Schema,
-  recipients: rWorkflowsListEnterpriseWorkflowsSchema18Schema,
-  allowedSender: rWorkflowsListEnterpriseWorkflowsSchema20Schema.optional(),
+export const rWorkflowsListEnterpriseWorkflowsSchema19Schema = z
+  .array(rWorkflowsListEnterpriseWorkflowsSchema20Schema)
+  .max(20);
+
+export const rWorkflowsListEnterpriseWorkflowsSchema21Schema = z
+  .string()
+  .max(254)
+  .regex(
+    new RegExp(
+      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+    ),
+  );
+
+export const rWorkflowsListEnterpriseWorkflowsSchema17Schema = z.strictObject({
+  enabled: rWorkflowsListEnterpriseWorkflowsSchema18Schema,
+  recipients: rWorkflowsListEnterpriseWorkflowsSchema19Schema,
+  allowedSender: rWorkflowsListEnterpriseWorkflowsSchema21Schema.optional(),
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema9Schema = z.strictObject({
-  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema4Schema,
-  storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
-  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema10Schema = z.strictObject({
+  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+  storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema8Schema,
   type: z.literal("meituan-review-operations"),
   executionPolicy: z.strictObject({
     id: z.literal("verified-review-operations"),
     version: z.literal(1),
   }),
   ignoredReviewIdentities: z
-    .array(rWorkflowsListEnterpriseWorkflowsSchema10Schema)
+    .array(rWorkflowsListEnterpriseWorkflowsSchema11Schema)
     .max(2000),
   channels: z
-    .array(rWorkflowsListEnterpriseWorkflowsSchema15Schema)
+    .array(rWorkflowsListEnterpriseWorkflowsSchema16Schema)
     .min(1)
     .max(2),
   publication: z.strictObject({
     enabled: z.boolean(),
     storeNames: z
-      .array(rWorkflowsListEnterpriseWorkflowsSchema6Schema)
+      .array(rWorkflowsListEnterpriseWorkflowsSchema7Schema)
       .max(2000),
   }),
   brandFacts: z.string().max(20000),
   tone: z.string().max(2000),
-  draftNotification: rWorkflowsListEnterpriseWorkflowsSchema16Schema,
+  draftNotification: rWorkflowsListEnterpriseWorkflowsSchema17Schema,
   cleanupPolicy: z.literal("complete_run_only"),
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema22Schema = z.strictObject({
-  name: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
-  storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema23Schema = z.strictObject({
+  name: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+  storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema21Schema = z.strictObject({
-  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema4Schema,
-  storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
-  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
-  type: z.literal("weekly-business-report"),
-  groups: z.array(rWorkflowsListEnterpriseWorkflowsSchema22Schema).max(100),
-  delivery: rWorkflowsListEnterpriseWorkflowsSchema16Schema,
-  cleanupPolicy: z.literal("retain_final_report"),
-});
+export const rWorkflowsListEnterpriseWorkflowsSchema24Schema = z.boolean();
 
-export const rWorkflowsListEnterpriseWorkflowsSchema23Schema = z.literal(1);
+export const rWorkflowsListEnterpriseWorkflowsSchema26Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
 
-export const rWorkflowsListEnterpriseWorkflowsSchema24Schema =
-  z.literal("Asia/Shanghai");
+export const rWorkflowsListEnterpriseWorkflowsSchema25Schema =
+  rWorkflowsListEnterpriseWorkflowsSchema26Schema;
 
-export const rWorkflowsListEnterpriseWorkflowsSchema26Schema = z.strictObject({
-  product: z.enum(["meituan_erp", "meituan_reviews"]),
-  accountRef: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
-  displayName: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
-  sourceEnterpriseName: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
-  sourceGroupName: rWorkflowsListEnterpriseWorkflowsSchema6Schema.optional(),
-});
-
-export const rWorkflowsListEnterpriseWorkflowsSchema25Schema = z
-  .array(rWorkflowsListEnterpriseWorkflowsSchema26Schema)
-  .max(100);
+export const rWorkflowsListEnterpriseWorkflowsSchema29Schema = z.enum([
+  "single",
+  "group",
+]);
 
 export const rWorkflowsListEnterpriseWorkflowsSchema28Schema = z.strictObject({
-  source: rWorkflowsListEnterpriseWorkflowsSchema14Schema,
-  storeName: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+  chatId: rWorkflowsListEnterpriseWorkflowsSchema26Schema,
+  chatType: rWorkflowsListEnterpriseWorkflowsSchema29Schema,
 });
 
 export const rWorkflowsListEnterpriseWorkflowsSchema27Schema = z
   .array(rWorkflowsListEnterpriseWorkflowsSchema28Schema)
+  .max(20);
+
+export const rWorkflowsListEnterpriseWorkflowsSchema22Schema = z.strictObject({
+  schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+  storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+  notificationPolicy: rWorkflowsListEnterpriseWorkflowsSchema8Schema,
+  type: z.literal("weekly-business-report"),
+  groups: z.array(rWorkflowsListEnterpriseWorkflowsSchema23Schema).max(100),
+  delivery: rWorkflowsListEnterpriseWorkflowsSchema17Schema,
+  wecomDelivery: z
+    .strictObject({
+      enabled: rWorkflowsListEnterpriseWorkflowsSchema24Schema,
+      botId: rWorkflowsListEnterpriseWorkflowsSchema25Schema.optional(),
+      targets: rWorkflowsListEnterpriseWorkflowsSchema27Schema,
+    })
+    .optional(),
+  cleanupPolicy: z.literal("retain_final_report"),
+});
+
+export const rWorkflowsListEnterpriseWorkflowsSchema30Schema = z.literal(1);
+
+export const rWorkflowsListEnterpriseWorkflowsSchema31Schema =
+  z.literal("Asia/Shanghai");
+
+export const rWorkflowsListEnterpriseWorkflowsSchema33Schema = z.strictObject({
+  product: z.enum(["meituan_erp", "meituan_reviews"]),
+  accountRef: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+  displayName: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+  sourceEnterpriseName: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+  sourceGroupName: rWorkflowsListEnterpriseWorkflowsSchema7Schema.optional(),
+});
+
+export const rWorkflowsListEnterpriseWorkflowsSchema32Schema = z
+  .array(rWorkflowsListEnterpriseWorkflowsSchema33Schema)
+  .max(100);
+
+export const rWorkflowsListEnterpriseWorkflowsSchema35Schema = z.strictObject({
+  source: rWorkflowsListEnterpriseWorkflowsSchema15Schema,
+  storeName: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+});
+
+export const rWorkflowsListEnterpriseWorkflowsSchema34Schema = z
+  .array(rWorkflowsListEnterpriseWorkflowsSchema35Schema)
   .max(2000);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema30Schema = z.strictObject({
-  source: rWorkflowsListEnterpriseWorkflowsSchema14Schema,
+export const rWorkflowsListEnterpriseWorkflowsSchema37Schema = z.strictObject({
+  source: rWorkflowsListEnterpriseWorkflowsSchema15Schema,
   reason: z.string().min(1).max(2000),
 });
 
-export const rWorkflowsListEnterpriseWorkflowsSchema29Schema = z
-  .array(rWorkflowsListEnterpriseWorkflowsSchema30Schema)
+export const rWorkflowsListEnterpriseWorkflowsSchema36Schema = z
+  .array(rWorkflowsListEnterpriseWorkflowsSchema37Schema)
   .max(2000);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema31Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema38Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -2151,22 +2283,37 @@ export const rWorkflowsListEnterpriseWorkflowsSchema31Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema32Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema39Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema33Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema40Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsListEnterpriseWorkflowsSchema34Schema = z.enum([
+export const rWorkflowsListEnterpriseWorkflowsSchema41Schema = z.enum([
   "meituan",
   "dianping",
 ]);
+
+export const rWorkflowsListEnterpriseWorkflowsSchema43Schema =
+  rWorkflowsListEnterpriseWorkflowsSchema7Schema;
+
+export const rWorkflowsListEnterpriseWorkflowsSchema44Schema = z.strictObject({
+  chatId: rWorkflowsListEnterpriseWorkflowsSchema26Schema,
+  chatType: rWorkflowsListEnterpriseWorkflowsSchema29Schema,
+  displayName: rWorkflowsListEnterpriseWorkflowsSchema43Schema,
+});
+
+export const rWorkflowsListEnterpriseWorkflowsSchema42Schema = z.strictObject({
+  botId: rWorkflowsListEnterpriseWorkflowsSchema26Schema,
+  displayName: rWorkflowsListEnterpriseWorkflowsSchema43Schema,
+  targets: z.array(rWorkflowsListEnterpriseWorkflowsSchema44Schema).max(200),
+});
 
 export const bWorkflowsManageWorkflowInstallationSchema0Schema = z
   .string()
@@ -2302,6 +2449,21 @@ export const bWorkflowsManageWorkflowInstallationSchema26Schema = z
   .array(bWorkflowsManageWorkflowInstallationSchema27Schema)
   .max(100);
 
+export const bWorkflowsManageWorkflowInstallationSchema28Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const bWorkflowsManageWorkflowInstallationSchema30Schema = z.enum([
+  "single",
+  "group",
+]);
+
+export const bWorkflowsManageWorkflowInstallationSchema29Schema =
+  z.strictObject({
+    chatId: bWorkflowsManageWorkflowInstallationSchema28Schema,
+    chatType: bWorkflowsManageWorkflowInstallationSchema30Schema,
+  });
+
 export const bWorkflowsManageWorkflowInstallationSchema7Schema = z.union([
   z.strictObject({
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
@@ -2349,54 +2511,64 @@ export const bWorkflowsManageWorkflowInstallationSchema7Schema = z.union([
     reviewIdentities:
       bWorkflowsManageWorkflowInstallationSchema26Schema.optional(),
   }),
+  z.strictObject({
+    storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
+    window: bWorkflowsManageWorkflowInstallationSchema10Schema,
+    kind: z.literal("wecom"),
+    botId: bWorkflowsManageWorkflowInstallationSchema28Schema,
+    target: bWorkflowsManageWorkflowInstallationSchema29Schema,
+    part: z.enum(["message", "attachment"]),
+    deliveryVersion: bWorkflowsManageWorkflowInstallationSchema1Schema,
+  }),
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema28Schema =
+export const bWorkflowsManageWorkflowInstallationSchema31Schema =
   bWorkflowsManageWorkflowInstallationSchema5Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema29Schema =
+export const bWorkflowsManageWorkflowInstallationSchema32Schema =
   bWorkflowsManageWorkflowInstallationSchema0Schema;
 
 export const bWorkflowsManageWorkflowInstallationSchema6Schema = z.strictObject(
   {
     actionId: bWorkflowsManageWorkflowInstallationSchema0Schema,
     identity: bWorkflowsManageWorkflowInstallationSchema7Schema,
-    artifactHash: bWorkflowsManageWorkflowInstallationSchema28Schema.optional(),
+    artifactHash: bWorkflowsManageWorkflowInstallationSchema31Schema.optional(),
     correlationMarker:
-      bWorkflowsManageWorkflowInstallationSchema29Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema32Schema.optional(),
   },
 );
 
-export const bWorkflowsManageWorkflowInstallationSchema31Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema34Schema = z.enum([
   "confirmed",
   "failed",
   "unknown",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema32Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema35Schema = z.enum([
   "service_status",
   "launcher_transfer",
   "provider_readback",
+  "wecom_send_ack",
   "smedc_readback",
   "manual_resolution",
   "request_rejected",
   "transport_unknown",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema33Schema =
+export const bWorkflowsManageWorkflowInstallationSchema36Schema =
   bWorkflowsManageWorkflowInstallationSchema9Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema34Schema =
+export const bWorkflowsManageWorkflowInstallationSchema37Schema =
   bWorkflowsManageWorkflowInstallationSchema9Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema35Schema =
+export const bWorkflowsManageWorkflowInstallationSchema38Schema =
   bWorkflowsManageWorkflowInstallationSchema5Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema36Schema = z
+export const bWorkflowsManageWorkflowInstallationSchema39Schema = z
   .string()
   .max(2000);
 
-export const bWorkflowsManageWorkflowInstallationSchema37Schema = z
+export const bWorkflowsManageWorkflowInstallationSchema40Schema = z
   .string()
   .regex(
     new RegExp(
@@ -2404,7 +2576,7 @@ export const bWorkflowsManageWorkflowInstallationSchema37Schema = z
     ),
   );
 
-export const bWorkflowsManageWorkflowInstallationSchema38Schema =
+export const bWorkflowsManageWorkflowInstallationSchema41Schema =
   z.strictObject({
     identityHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
     manifestHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
@@ -2424,7 +2596,7 @@ export const bWorkflowsManageWorkflowInstallationSchema38Schema =
     requestId: bWorkflowsManageWorkflowInstallationSchema0Schema.optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema39Schema =
+export const bWorkflowsManageWorkflowInstallationSchema42Schema =
   z.strictObject({
     identityHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
     observedFactsHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
@@ -2445,7 +2617,21 @@ export const bWorkflowsManageWorkflowInstallationSchema39Schema =
     matchedCount: z.number().int().max(1000).gt(0),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema40Schema =
+export const bWorkflowsManageWorkflowInstallationSchema43Schema =
+  z.strictObject({
+    identityHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
+    artifactHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
+    correlationMarker: bWorkflowsManageWorkflowInstallationSchema0Schema,
+    acceptedAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+  });
+
+export const bWorkflowsManageWorkflowInstallationSchema44Schema =
   z.strictObject({
     identityHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
     artifactHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
@@ -2461,29 +2647,30 @@ export const bWorkflowsManageWorkflowInstallationSchema40Schema =
     outcome: z.enum(["published", "sent", "not_executed"]),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema30Schema =
+export const bWorkflowsManageWorkflowInstallationSchema33Schema =
   z.strictObject({
     actionId: bWorkflowsManageWorkflowInstallationSchema0Schema,
-    state: bWorkflowsManageWorkflowInstallationSchema31Schema,
-    evidence: bWorkflowsManageWorkflowInstallationSchema32Schema,
-    receiptId: bWorkflowsManageWorkflowInstallationSchema33Schema.optional(),
-    jobId: bWorkflowsManageWorkflowInstallationSchema34Schema.optional(),
-    resultHash: bWorkflowsManageWorkflowInstallationSchema35Schema.optional(),
-    reason: bWorkflowsManageWorkflowInstallationSchema36Schema.optional(),
-    verifiedAt: bWorkflowsManageWorkflowInstallationSchema37Schema,
+    state: bWorkflowsManageWorkflowInstallationSchema34Schema,
+    evidence: bWorkflowsManageWorkflowInstallationSchema35Schema,
+    receiptId: bWorkflowsManageWorkflowInstallationSchema36Schema.optional(),
+    jobId: bWorkflowsManageWorkflowInstallationSchema37Schema.optional(),
+    resultHash: bWorkflowsManageWorkflowInstallationSchema38Schema.optional(),
+    reason: bWorkflowsManageWorkflowInstallationSchema39Schema.optional(),
+    verifiedAt: bWorkflowsManageWorkflowInstallationSchema40Schema,
     launcherTransfer:
-      bWorkflowsManageWorkflowInstallationSchema38Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema41Schema.optional(),
     smedcReadback:
-      bWorkflowsManageWorkflowInstallationSchema39Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema42Schema.optional(),
+    wecomSendAck: bWorkflowsManageWorkflowInstallationSchema43Schema.optional(),
     providerReadback:
-      bWorkflowsManageWorkflowInstallationSchema40Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema44Schema.optional(),
   });
 
 export const bWorkflowsManageWorkflowInstallationSchema4Schema = z.strictObject(
   {
     legacyKeyHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
     intent: bWorkflowsManageWorkflowInstallationSchema6Schema,
-    receipt: bWorkflowsManageWorkflowInstallationSchema30Schema,
+    receipt: bWorkflowsManageWorkflowInstallationSchema33Schema,
   },
 );
 
@@ -2491,47 +2678,47 @@ export const bWorkflowsManageWorkflowInstallationSchema3Schema = z
   .array(bWorkflowsManageWorkflowInstallationSchema4Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowInstallationSchema43Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema47Schema = z.enum([
   "source_conflict",
   "missing_receipt",
   "unknown_action",
   "missing_local_evidence",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema44Schema =
+export const bWorkflowsManageWorkflowInstallationSchema48Schema =
   bWorkflowsManageWorkflowInstallationSchema5Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema45Schema =
+export const bWorkflowsManageWorkflowInstallationSchema49Schema =
   bWorkflowsManageWorkflowInstallationSchema6Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema46Schema =
-  bWorkflowsManageWorkflowInstallationSchema30Schema;
+export const bWorkflowsManageWorkflowInstallationSchema50Schema =
+  bWorkflowsManageWorkflowInstallationSchema33Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema42Schema =
+export const bWorkflowsManageWorkflowInstallationSchema46Schema =
   z.strictObject({
-    code: bWorkflowsManageWorkflowInstallationSchema43Schema,
+    code: bWorkflowsManageWorkflowInstallationSchema47Schema,
     sourceRef: bWorkflowsManageWorkflowInstallationSchema0Schema,
-    evidenceHash: bWorkflowsManageWorkflowInstallationSchema44Schema.optional(),
-    intent: bWorkflowsManageWorkflowInstallationSchema45Schema.optional(),
-    receipt: bWorkflowsManageWorkflowInstallationSchema46Schema.optional(),
+    evidenceHash: bWorkflowsManageWorkflowInstallationSchema48Schema.optional(),
+    intent: bWorkflowsManageWorkflowInstallationSchema49Schema.optional(),
+    receipt: bWorkflowsManageWorkflowInstallationSchema50Schema.optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema41Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema42Schema)
+export const bWorkflowsManageWorkflowInstallationSchema45Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema46Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowInstallationSchema49Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema53Schema = z.enum([
   "business",
   "evidence",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema50Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema54Schema = z.enum([
   "open",
   "waived",
   "resolved",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema51Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema55Schema = z.enum([
   "preparing",
   "collecting",
   "validating",
@@ -2542,7 +2729,7 @@ export const bWorkflowsManageWorkflowInstallationSchema51Schema = z.enum([
   "finished",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema52Schema = z.union([
+export const bWorkflowsManageWorkflowInstallationSchema56Schema = z.union([
   z.strictObject({
     kind: z.literal("dataset"),
     dataset: z.enum([
@@ -2578,45 +2765,45 @@ export const bWorkflowsManageWorkflowInstallationSchema52Schema = z.union([
   }),
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema53Schema =
+export const bWorkflowsManageWorkflowInstallationSchema57Schema =
   bWorkflowsManageWorkflowInstallationSchema0Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema54Schema =
+export const bWorkflowsManageWorkflowInstallationSchema58Schema =
   bWorkflowsManageWorkflowInstallationSchema5Schema;
 
-export const bWorkflowsManageWorkflowInstallationSchema55Schema = z
+export const bWorkflowsManageWorkflowInstallationSchema59Schema = z
   .string()
   .min(1)
   .max(2000);
 
-export const bWorkflowsManageWorkflowInstallationSchema48Schema =
+export const bWorkflowsManageWorkflowInstallationSchema52Schema =
   z.strictObject({
     itemId: bWorkflowsManageWorkflowInstallationSchema0Schema,
-    kind: bWorkflowsManageWorkflowInstallationSchema49Schema,
-    disposition: bWorkflowsManageWorkflowInstallationSchema50Schema,
-    stage: bWorkflowsManageWorkflowInstallationSchema51Schema,
-    scope: bWorkflowsManageWorkflowInstallationSchema52Schema,
-    evidenceRef: bWorkflowsManageWorkflowInstallationSchema53Schema.optional(),
-    evidenceHash: bWorkflowsManageWorkflowInstallationSchema54Schema.optional(),
+    kind: bWorkflowsManageWorkflowInstallationSchema53Schema,
+    disposition: bWorkflowsManageWorkflowInstallationSchema54Schema,
+    stage: bWorkflowsManageWorkflowInstallationSchema55Schema,
+    scope: bWorkflowsManageWorkflowInstallationSchema56Schema,
+    evidenceRef: bWorkflowsManageWorkflowInstallationSchema57Schema.optional(),
+    evidenceHash: bWorkflowsManageWorkflowInstallationSchema58Schema.optional(),
     resolutionReason:
-      bWorkflowsManageWorkflowInstallationSchema55Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema59Schema.optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema47Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema48Schema)
+export const bWorkflowsManageWorkflowInstallationSchema51Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema52Schema)
   .max(100);
 
 export const bWorkflowsManageWorkflowInstallationSchema2Schema = z.strictObject(
   {
     workflowId: bWorkflowsManageWorkflowInstallationSchema0Schema,
     completedActions: bWorkflowsManageWorkflowInstallationSchema3Schema,
-    unresolved: bWorkflowsManageWorkflowInstallationSchema41Schema,
+    unresolved: bWorkflowsManageWorkflowInstallationSchema45Schema,
     recoveryItems:
-      bWorkflowsManageWorkflowInstallationSchema47Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema51Schema.optional(),
   },
 );
 
-export const bWorkflowsManageWorkflowInstallationSchema56Schema =
+export const bWorkflowsManageWorkflowInstallationSchema60Schema =
   z.strictObject({
     host: z.literal("codex"),
     platform: z.literal("macos"),
@@ -2644,7 +2831,7 @@ export const bWorkflowsManageWorkflowInstallationSchema56Schema =
       ),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema57Schema =
+export const bWorkflowsManageWorkflowInstallationSchema61Schema =
   z.strictObject({
     capability: z.enum([
       "configuration",
@@ -2656,6 +2843,9 @@ export const bWorkflowsManageWorkflowInstallationSchema57Schema =
       "dependencies",
       "email_identity",
       "sent_mail_lookup",
+      "wecom_cli",
+      "wecom_identity",
+      "wecom_targets",
       "host_schedule",
       "host_timezone",
       "host_model",
@@ -2681,12 +2871,43 @@ export const bWorkflowsManageWorkflowInstallationSchema57Schema =
     sampleStatus: z.enum(["verified", "no_sample", "not_checked"]).optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema59Schema = z.literal(1);
+export const bWorkflowsManageWorkflowInstallationSchema62Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+    ),
+  );
 
-export const bWorkflowsManageWorkflowInstallationSchema60Schema =
+export const bWorkflowsManageWorkflowInstallationSchema65Schema =
+  bWorkflowsManageWorkflowInstallationSchema9Schema;
+
+export const bWorkflowsManageWorkflowInstallationSchema66Schema =
+  z.strictObject({
+    chatId: bWorkflowsManageWorkflowInstallationSchema28Schema,
+    chatType: bWorkflowsManageWorkflowInstallationSchema30Schema,
+    displayName: bWorkflowsManageWorkflowInstallationSchema65Schema,
+  });
+
+export const bWorkflowsManageWorkflowInstallationSchema64Schema =
+  z.strictObject({
+    botId: bWorkflowsManageWorkflowInstallationSchema28Schema,
+    displayName: bWorkflowsManageWorkflowInstallationSchema65Schema,
+    targets: z
+      .array(bWorkflowsManageWorkflowInstallationSchema66Schema)
+      .max(200),
+  });
+
+export const bWorkflowsManageWorkflowInstallationSchema63Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema64Schema)
+  .max(10);
+
+export const bWorkflowsManageWorkflowInstallationSchema68Schema = z.literal(1);
+
+export const bWorkflowsManageWorkflowInstallationSchema69Schema =
   z.literal("Asia/Shanghai");
 
-export const bWorkflowsManageWorkflowInstallationSchema62Schema =
+export const bWorkflowsManageWorkflowInstallationSchema71Schema =
   z.strictObject({
     product: z.enum(["meituan_erp", "meituan_reviews"]),
     accountRef: bWorkflowsManageWorkflowInstallationSchema9Schema,
@@ -2696,45 +2917,45 @@ export const bWorkflowsManageWorkflowInstallationSchema62Schema =
       bWorkflowsManageWorkflowInstallationSchema9Schema.optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema61Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema62Schema)
+export const bWorkflowsManageWorkflowInstallationSchema70Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema71Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowInstallationSchema64Schema =
+export const bWorkflowsManageWorkflowInstallationSchema73Schema =
   z.strictObject({
     source: bWorkflowsManageWorkflowInstallationSchema19Schema,
     storeName: bWorkflowsManageWorkflowInstallationSchema9Schema,
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema63Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema64Schema)
+export const bWorkflowsManageWorkflowInstallationSchema72Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema73Schema)
   .max(2000);
 
-export const bWorkflowsManageWorkflowInstallationSchema66Schema =
+export const bWorkflowsManageWorkflowInstallationSchema75Schema =
   z.strictObject({
     source: bWorkflowsManageWorkflowInstallationSchema19Schema,
     reason: z.string().min(1).max(2000),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema65Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema66Schema)
+export const bWorkflowsManageWorkflowInstallationSchema74Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema75Schema)
   .max(2000);
 
-export const bWorkflowsManageWorkflowInstallationSchema58Schema =
+export const bWorkflowsManageWorkflowInstallationSchema67Schema =
   z.strictObject({
-    schemaVersion: bWorkflowsManageWorkflowInstallationSchema59Schema,
-    timezone: bWorkflowsManageWorkflowInstallationSchema60Schema,
-    sourceAccounts: bWorkflowsManageWorkflowInstallationSchema61Schema,
-    storeMappings: bWorkflowsManageWorkflowInstallationSchema63Schema,
-    exclusions: bWorkflowsManageWorkflowInstallationSchema65Schema,
+    schemaVersion: bWorkflowsManageWorkflowInstallationSchema68Schema,
+    timezone: bWorkflowsManageWorkflowInstallationSchema69Schema,
+    sourceAccounts: bWorkflowsManageWorkflowInstallationSchema70Schema,
+    storeMappings: bWorkflowsManageWorkflowInstallationSchema72Schema,
+    exclusions: bWorkflowsManageWorkflowInstallationSchema74Schema,
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema70Schema = z.literal(1);
+export const bWorkflowsManageWorkflowInstallationSchema79Schema = z.literal(1);
 
-export const bWorkflowsManageWorkflowInstallationSchema71Schema =
+export const bWorkflowsManageWorkflowInstallationSchema80Schema =
   z.literal("action_required");
 
-export const bWorkflowsManageWorkflowInstallationSchema72Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -2743,21 +2964,21 @@ export const bWorkflowsManageWorkflowInstallationSchema72Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema69Schema =
+export const bWorkflowsManageWorkflowInstallationSchema78Schema =
   z.strictObject({
-    schemaVersion: bWorkflowsManageWorkflowInstallationSchema70Schema,
+    schemaVersion: bWorkflowsManageWorkflowInstallationSchema79Schema,
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
-    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema71Schema,
+    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema80Schema,
     type: z.literal("meituan-daily-ingestion"),
     datasets: z
-      .array(bWorkflowsManageWorkflowInstallationSchema72Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema81Schema)
       .min(1)
       .max(6),
     orderScope: z.literal("settled_only"),
     cleanupPolicy: z.literal("confirmed_files_only"),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema74Schema =
+export const bWorkflowsManageWorkflowInstallationSchema83Schema =
   z.strictObject({
     source: bWorkflowsManageWorkflowInstallationSchema15Schema,
     feedbackId: bWorkflowsManageWorkflowInstallationSchema9Schema,
@@ -2765,14 +2986,14 @@ export const bWorkflowsManageWorkflowInstallationSchema74Schema =
     purpose: z.literal("exclude_source_record"),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema75Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema84Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema77Schema = z.boolean();
+export const bWorkflowsManageWorkflowInstallationSchema86Schema = z.boolean();
 
-export const bWorkflowsManageWorkflowInstallationSchema78Schema = z
+export const bWorkflowsManageWorkflowInstallationSchema87Schema = z
   .string()
   .max(254)
   .regex(
@@ -2781,29 +3002,29 @@ export const bWorkflowsManageWorkflowInstallationSchema78Schema = z
     ),
   );
 
-export const bWorkflowsManageWorkflowInstallationSchema76Schema =
+export const bWorkflowsManageWorkflowInstallationSchema85Schema =
   z.strictObject({
-    enabled: bWorkflowsManageWorkflowInstallationSchema77Schema,
+    enabled: bWorkflowsManageWorkflowInstallationSchema86Schema,
     recipients: bWorkflowsManageWorkflowInstallationSchema24Schema,
     allowedSender:
-      bWorkflowsManageWorkflowInstallationSchema78Schema.optional(),
+      bWorkflowsManageWorkflowInstallationSchema87Schema.optional(),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema73Schema =
+export const bWorkflowsManageWorkflowInstallationSchema82Schema =
   z.strictObject({
-    schemaVersion: bWorkflowsManageWorkflowInstallationSchema70Schema,
+    schemaVersion: bWorkflowsManageWorkflowInstallationSchema79Schema,
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
-    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema71Schema,
+    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema80Schema,
     type: z.literal("meituan-review-operations"),
     executionPolicy: z.strictObject({
       id: z.literal("verified-review-operations"),
       version: z.literal(1),
     }),
     ignoredReviewIdentities: z
-      .array(bWorkflowsManageWorkflowInstallationSchema74Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema83Schema)
       .max(2000),
     channels: z
-      .array(bWorkflowsManageWorkflowInstallationSchema75Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema84Schema)
       .min(1)
       .max(2),
     publication: z.strictObject({
@@ -2814,30 +3035,46 @@ export const bWorkflowsManageWorkflowInstallationSchema73Schema =
     }),
     brandFacts: z.string().max(20000),
     tone: z.string().max(2000),
-    draftNotification: bWorkflowsManageWorkflowInstallationSchema76Schema,
+    draftNotification: bWorkflowsManageWorkflowInstallationSchema85Schema,
     cleanupPolicy: z.literal("complete_run_only"),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema80Schema =
+export const bWorkflowsManageWorkflowInstallationSchema89Schema =
   z.strictObject({
     name: bWorkflowsManageWorkflowInstallationSchema9Schema,
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema79Schema =
+export const bWorkflowsManageWorkflowInstallationSchema90Schema = z.boolean();
+
+export const bWorkflowsManageWorkflowInstallationSchema91Schema =
+  bWorkflowsManageWorkflowInstallationSchema28Schema;
+
+export const bWorkflowsManageWorkflowInstallationSchema92Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema29Schema)
+  .max(20);
+
+export const bWorkflowsManageWorkflowInstallationSchema88Schema =
   z.strictObject({
-    schemaVersion: bWorkflowsManageWorkflowInstallationSchema70Schema,
+    schemaVersion: bWorkflowsManageWorkflowInstallationSchema79Schema,
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
-    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema71Schema,
+    notificationPolicy: bWorkflowsManageWorkflowInstallationSchema80Schema,
     type: z.literal("weekly-business-report"),
     groups: z
-      .array(bWorkflowsManageWorkflowInstallationSchema80Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema89Schema)
       .max(100),
-    delivery: bWorkflowsManageWorkflowInstallationSchema76Schema,
+    delivery: bWorkflowsManageWorkflowInstallationSchema85Schema,
+    wecomDelivery: z
+      .strictObject({
+        enabled: bWorkflowsManageWorkflowInstallationSchema90Schema,
+        botId: bWorkflowsManageWorkflowInstallationSchema91Schema.optional(),
+        targets: bWorkflowsManageWorkflowInstallationSchema92Schema,
+      })
+      .optional(),
     cleanupPolicy: z.literal("retain_final_report"),
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema82Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema94Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -2846,28 +3083,28 @@ export const bWorkflowsManageWorkflowInstallationSchema82Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema83Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema95Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema84Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema96Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema85Schema = z.enum([
+export const bWorkflowsManageWorkflowInstallationSchema97Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.union([
+export const bWorkflowsManageWorkflowInstallationSchema93Schema = z.union([
   z.strictObject({
     kind: z.literal("upload"),
     datasets: z
-      .array(bWorkflowsManageWorkflowInstallationSchema82Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema94Schema)
       .min(1)
       .max(6),
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
@@ -2875,7 +3112,7 @@ export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.union([
   z.strictObject({
     kind: z.literal("download"),
     datasets: z
-      .array(bWorkflowsManageWorkflowInstallationSchema83Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema95Schema)
       .min(1)
       .max(4),
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
@@ -2883,7 +3120,7 @@ export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.union([
   z.strictObject({
     kind: z.literal("review_sync"),
     channels: z
-      .array(bWorkflowsManageWorkflowInstallationSchema84Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema96Schema)
       .min(1)
       .max(2),
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
@@ -2891,7 +3128,7 @@ export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.union([
   z.strictObject({
     kind: z.literal("review_publish"),
     channels: z
-      .array(bWorkflowsManageWorkflowInstallationSchema85Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema97Schema)
       .min(1)
       .max(2),
     storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
@@ -2911,28 +3148,34 @@ export const bWorkflowsManageWorkflowInstallationSchema81Schema = z.union([
       ),
     deliveryVersion: bWorkflowsManageWorkflowInstallationSchema1Schema,
   }),
+  z.strictObject({
+    kind: z.literal("wecom"),
+    storeNames: bWorkflowsManageWorkflowInstallationSchema8Schema,
+    botId: bWorkflowsManageWorkflowInstallationSchema28Schema,
+    targets: bWorkflowsManageWorkflowInstallationSchema92Schema,
+  }),
 ]);
 
-export const bWorkflowsManageWorkflowInstallationSchema68Schema =
+export const bWorkflowsManageWorkflowInstallationSchema77Schema =
   z.strictObject({
     workflowId: bWorkflowsManageWorkflowInstallationSchema0Schema,
     configuration: z.union([
-      bWorkflowsManageWorkflowInstallationSchema69Schema,
-      bWorkflowsManageWorkflowInstallationSchema73Schema,
-      bWorkflowsManageWorkflowInstallationSchema79Schema,
+      bWorkflowsManageWorkflowInstallationSchema78Schema,
+      bWorkflowsManageWorkflowInstallationSchema82Schema,
+      bWorkflowsManageWorkflowInstallationSchema88Schema,
     ]),
     authorizations: z
-      .array(bWorkflowsManageWorkflowInstallationSchema81Schema)
+      .array(bWorkflowsManageWorkflowInstallationSchema93Schema)
       .max(20),
-    hostSnapshot: bWorkflowsManageWorkflowInstallationSchema56Schema,
+    hostSnapshot: bWorkflowsManageWorkflowInstallationSchema60Schema,
     completedActions: bWorkflowsManageWorkflowInstallationSchema3Schema,
     recoveryItems:
-      bWorkflowsManageWorkflowInstallationSchema47Schema.optional(),
-    unresolved: bWorkflowsManageWorkflowInstallationSchema41Schema,
+      bWorkflowsManageWorkflowInstallationSchema51Schema.optional(),
+    unresolved: bWorkflowsManageWorkflowInstallationSchema45Schema,
   });
 
-export const bWorkflowsManageWorkflowInstallationSchema67Schema = z
-  .array(bWorkflowsManageWorkflowInstallationSchema68Schema)
+export const bWorkflowsManageWorkflowInstallationSchema76Schema = z
+  .array(bWorkflowsManageWorkflowInstallationSchema77Schema)
   .min(1)
   .max(3);
 
@@ -3173,6 +3416,25 @@ export const rWorkflowsManageWorkflowInstallationSchema42Schema =
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
   });
 
+export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.boolean();
+
+export const rWorkflowsManageWorkflowInstallationSchema45Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const rWorkflowsManageWorkflowInstallationSchema44Schema =
+  rWorkflowsManageWorkflowInstallationSchema45Schema;
+
+export const rWorkflowsManageWorkflowInstallationSchema47Schema =
+  z.strictObject({
+    chatId: rWorkflowsManageWorkflowInstallationSchema45Schema,
+    chatType: z.enum(["single", "group"]),
+  });
+
+export const rWorkflowsManageWorkflowInstallationSchema46Schema = z
+  .array(rWorkflowsManageWorkflowInstallationSchema47Schema)
+  .max(20);
+
 export const rWorkflowsManageWorkflowInstallationSchema41Schema =
   z.strictObject({
     schemaVersion: rWorkflowsManageWorkflowInstallationSchema28Schema,
@@ -3183,10 +3445,17 @@ export const rWorkflowsManageWorkflowInstallationSchema41Schema =
       .array(rWorkflowsManageWorkflowInstallationSchema42Schema)
       .max(100),
     delivery: rWorkflowsManageWorkflowInstallationSchema36Schema,
+    wecomDelivery: z
+      .strictObject({
+        enabled: rWorkflowsManageWorkflowInstallationSchema43Schema,
+        botId: rWorkflowsManageWorkflowInstallationSchema44Schema.optional(),
+        targets: rWorkflowsManageWorkflowInstallationSchema46Schema,
+      })
+      .optional(),
     cleanupPolicy: z.literal("retain_final_report"),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema44Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema49Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -3195,28 +3464,28 @@ export const rWorkflowsManageWorkflowInstallationSchema44Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema45Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema50Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema46Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema51Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema47Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema52Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.union([
+export const rWorkflowsManageWorkflowInstallationSchema48Schema = z.union([
   z.strictObject({
     kind: z.literal("upload"),
     datasets: z
-      .array(rWorkflowsManageWorkflowInstallationSchema44Schema)
+      .array(rWorkflowsManageWorkflowInstallationSchema49Schema)
       .min(1)
       .max(6),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
@@ -3224,7 +3493,7 @@ export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.union([
   z.strictObject({
     kind: z.literal("download"),
     datasets: z
-      .array(rWorkflowsManageWorkflowInstallationSchema45Schema)
+      .array(rWorkflowsManageWorkflowInstallationSchema50Schema)
       .min(1)
       .max(4),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
@@ -3232,7 +3501,7 @@ export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.union([
   z.strictObject({
     kind: z.literal("review_sync"),
     channels: z
-      .array(rWorkflowsManageWorkflowInstallationSchema46Schema)
+      .array(rWorkflowsManageWorkflowInstallationSchema51Schema)
       .min(1)
       .max(2),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
@@ -3240,7 +3509,7 @@ export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.union([
   z.strictObject({
     kind: z.literal("review_publish"),
     channels: z
-      .array(rWorkflowsManageWorkflowInstallationSchema47Schema)
+      .array(rWorkflowsManageWorkflowInstallationSchema52Schema)
       .min(1)
       .max(2),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
@@ -3260,9 +3529,15 @@ export const rWorkflowsManageWorkflowInstallationSchema43Schema = z.union([
       ),
     deliveryVersion: rWorkflowsManageWorkflowInstallationSchema9Schema,
   }),
+  z.strictObject({
+    kind: z.literal("wecom"),
+    storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
+    botId: rWorkflowsManageWorkflowInstallationSchema45Schema,
+    targets: rWorkflowsManageWorkflowInstallationSchema46Schema,
+  }),
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema48Schema =
+export const rWorkflowsManageWorkflowInstallationSchema53Schema =
   z.strictObject({
     host: z.literal("codex"),
     platform: z.literal("macos"),
@@ -3290,7 +3565,7 @@ export const rWorkflowsManageWorkflowInstallationSchema48Schema =
       ),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema54Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema59Schema = z
   .string()
   .regex(
     new RegExp(
@@ -3298,16 +3573,16 @@ export const rWorkflowsManageWorkflowInstallationSchema54Schema = z
     ),
   );
 
-export const rWorkflowsManageWorkflowInstallationSchema53Schema =
+export const rWorkflowsManageWorkflowInstallationSchema58Schema =
   z.strictObject({
-    startDate: rWorkflowsManageWorkflowInstallationSchema54Schema,
-    endDate: rWorkflowsManageWorkflowInstallationSchema54Schema,
+    startDate: rWorkflowsManageWorkflowInstallationSchema59Schema,
+    endDate: rWorkflowsManageWorkflowInstallationSchema59Schema,
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema55Schema =
+export const rWorkflowsManageWorkflowInstallationSchema60Schema =
   z.literal("upload");
 
-export const rWorkflowsManageWorkflowInstallationSchema56Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema61Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -3316,22 +3591,22 @@ export const rWorkflowsManageWorkflowInstallationSchema56Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema57Schema =
+export const rWorkflowsManageWorkflowInstallationSchema62Schema =
   z.literal("settled_only");
 
-export const rWorkflowsManageWorkflowInstallationSchema58Schema =
+export const rWorkflowsManageWorkflowInstallationSchema63Schema =
   z.literal("email");
 
-export const rWorkflowsManageWorkflowInstallationSchema59Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema64Schema = z.enum([
   "review_drafts",
   "weekly_report",
   "exception",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema60Schema =
+export const rWorkflowsManageWorkflowInstallationSchema65Schema =
   rWorkflowsManageWorkflowInstallationSchema38Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema61Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema66Schema = z
   .string()
   .max(254)
   .regex(
@@ -3340,7 +3615,7 @@ export const rWorkflowsManageWorkflowInstallationSchema61Schema = z
     ),
   );
 
-export const rWorkflowsManageWorkflowInstallationSchema63Schema =
+export const rWorkflowsManageWorkflowInstallationSchema68Schema =
   z.strictObject({
     source: rWorkflowsManageWorkflowInstallationSchema34Schema,
     feedbackId: rWorkflowsManageWorkflowInstallationSchema15Schema,
@@ -3354,23 +3629,23 @@ export const rWorkflowsManageWorkflowInstallationSchema63Schema =
       ),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema62Schema = z
-  .array(rWorkflowsManageWorkflowInstallationSchema63Schema)
+export const rWorkflowsManageWorkflowInstallationSchema67Schema = z
+  .array(rWorkflowsManageWorkflowInstallationSchema68Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowInstallationSchema52Schema = z.union([
+export const rWorkflowsManageWorkflowInstallationSchema57Schema = z.union([
   z.strictObject({
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
-    kind: rWorkflowsManageWorkflowInstallationSchema55Schema,
-    dataset: rWorkflowsManageWorkflowInstallationSchema56Schema,
-    orderScope: rWorkflowsManageWorkflowInstallationSchema57Schema.optional(),
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
+    kind: rWorkflowsManageWorkflowInstallationSchema60Schema,
+    dataset: rWorkflowsManageWorkflowInstallationSchema61Schema,
+    orderScope: rWorkflowsManageWorkflowInstallationSchema62Schema.optional(),
     sourceHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
     metadataHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
   }),
   z.strictObject({
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
     kind: z.literal("download"),
     dataset: z.enum([
       "business",
@@ -3382,7 +3657,7 @@ export const rWorkflowsManageWorkflowInstallationSchema52Schema = z.union([
   }),
   z.strictObject({
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
     kind: z.literal("review_sync"),
     source: rWorkflowsManageWorkflowInstallationSchema34Schema,
     observedFactsHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
@@ -3396,62 +3671,72 @@ export const rWorkflowsManageWorkflowInstallationSchema52Schema = z.union([
   }),
   z.strictObject({
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
-    kind: rWorkflowsManageWorkflowInstallationSchema58Schema,
-    purpose: rWorkflowsManageWorkflowInstallationSchema59Schema,
-    recipients: rWorkflowsManageWorkflowInstallationSchema60Schema,
-    sender: rWorkflowsManageWorkflowInstallationSchema61Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
+    kind: rWorkflowsManageWorkflowInstallationSchema63Schema,
+    purpose: rWorkflowsManageWorkflowInstallationSchema64Schema,
+    recipients: rWorkflowsManageWorkflowInstallationSchema65Schema,
+    sender: rWorkflowsManageWorkflowInstallationSchema66Schema,
     deliveryVersion: rWorkflowsManageWorkflowInstallationSchema9Schema,
     reviewIdentities:
-      rWorkflowsManageWorkflowInstallationSchema62Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema67Schema.optional(),
+  }),
+  z.strictObject({
+    storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
+    kind: z.literal("wecom"),
+    botId: rWorkflowsManageWorkflowInstallationSchema45Schema,
+    target: rWorkflowsManageWorkflowInstallationSchema47Schema,
+    part: z.enum(["message", "attachment"]),
+    deliveryVersion: rWorkflowsManageWorkflowInstallationSchema9Schema,
   }),
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema64Schema =
+export const rWorkflowsManageWorkflowInstallationSchema69Schema =
   rWorkflowsManageWorkflowInstallationSchema4Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema65Schema =
+export const rWorkflowsManageWorkflowInstallationSchema70Schema =
   rWorkflowsManageWorkflowInstallationSchema26Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema51Schema =
+export const rWorkflowsManageWorkflowInstallationSchema56Schema =
   z.strictObject({
     actionId: rWorkflowsManageWorkflowInstallationSchema26Schema,
-    identity: rWorkflowsManageWorkflowInstallationSchema52Schema,
-    artifactHash: rWorkflowsManageWorkflowInstallationSchema64Schema.optional(),
+    identity: rWorkflowsManageWorkflowInstallationSchema57Schema,
+    artifactHash: rWorkflowsManageWorkflowInstallationSchema69Schema.optional(),
     correlationMarker:
-      rWorkflowsManageWorkflowInstallationSchema65Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema70Schema.optional(),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema67Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema72Schema = z.enum([
   "confirmed",
   "failed",
   "unknown",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema68Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema73Schema = z.enum([
   "service_status",
   "launcher_transfer",
   "provider_readback",
+  "wecom_send_ack",
   "smedc_readback",
   "manual_resolution",
   "request_rejected",
   "transport_unknown",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema69Schema =
+export const rWorkflowsManageWorkflowInstallationSchema74Schema =
   rWorkflowsManageWorkflowInstallationSchema15Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema70Schema =
+export const rWorkflowsManageWorkflowInstallationSchema75Schema =
   rWorkflowsManageWorkflowInstallationSchema15Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema71Schema =
+export const rWorkflowsManageWorkflowInstallationSchema76Schema =
   rWorkflowsManageWorkflowInstallationSchema4Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema72Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema77Schema = z
   .string()
   .max(2000);
 
-export const rWorkflowsManageWorkflowInstallationSchema73Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema78Schema = z
   .string()
   .regex(
     new RegExp(
@@ -3459,7 +3744,7 @@ export const rWorkflowsManageWorkflowInstallationSchema73Schema = z
     ),
   );
 
-export const rWorkflowsManageWorkflowInstallationSchema74Schema =
+export const rWorkflowsManageWorkflowInstallationSchema79Schema =
   z.strictObject({
     identityHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
     manifestHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
@@ -3479,7 +3764,7 @@ export const rWorkflowsManageWorkflowInstallationSchema74Schema =
     requestId: rWorkflowsManageWorkflowInstallationSchema26Schema.optional(),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema75Schema =
+export const rWorkflowsManageWorkflowInstallationSchema80Schema =
   z.strictObject({
     identityHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
     observedFactsHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
@@ -3500,7 +3785,21 @@ export const rWorkflowsManageWorkflowInstallationSchema75Schema =
     matchedCount: z.number().int().max(1000).gt(0),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema76Schema =
+export const rWorkflowsManageWorkflowInstallationSchema81Schema =
+  z.strictObject({
+    identityHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
+    artifactHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
+    correlationMarker: rWorkflowsManageWorkflowInstallationSchema26Schema,
+    acceptedAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+  });
+
+export const rWorkflowsManageWorkflowInstallationSchema82Schema =
   z.strictObject({
     identityHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
     artifactHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
@@ -3516,47 +3815,48 @@ export const rWorkflowsManageWorkflowInstallationSchema76Schema =
     outcome: z.enum(["published", "sent", "not_executed"]),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema66Schema =
+export const rWorkflowsManageWorkflowInstallationSchema71Schema =
   z.strictObject({
     actionId: rWorkflowsManageWorkflowInstallationSchema26Schema,
-    state: rWorkflowsManageWorkflowInstallationSchema67Schema,
-    evidence: rWorkflowsManageWorkflowInstallationSchema68Schema,
-    receiptId: rWorkflowsManageWorkflowInstallationSchema69Schema.optional(),
-    jobId: rWorkflowsManageWorkflowInstallationSchema70Schema.optional(),
-    resultHash: rWorkflowsManageWorkflowInstallationSchema71Schema.optional(),
-    reason: rWorkflowsManageWorkflowInstallationSchema72Schema.optional(),
-    verifiedAt: rWorkflowsManageWorkflowInstallationSchema73Schema,
+    state: rWorkflowsManageWorkflowInstallationSchema72Schema,
+    evidence: rWorkflowsManageWorkflowInstallationSchema73Schema,
+    receiptId: rWorkflowsManageWorkflowInstallationSchema74Schema.optional(),
+    jobId: rWorkflowsManageWorkflowInstallationSchema75Schema.optional(),
+    resultHash: rWorkflowsManageWorkflowInstallationSchema76Schema.optional(),
+    reason: rWorkflowsManageWorkflowInstallationSchema77Schema.optional(),
+    verifiedAt: rWorkflowsManageWorkflowInstallationSchema78Schema,
     launcherTransfer:
-      rWorkflowsManageWorkflowInstallationSchema74Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema79Schema.optional(),
     smedcReadback:
-      rWorkflowsManageWorkflowInstallationSchema75Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema80Schema.optional(),
+    wecomSendAck: rWorkflowsManageWorkflowInstallationSchema81Schema.optional(),
     providerReadback:
-      rWorkflowsManageWorkflowInstallationSchema76Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema82Schema.optional(),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema50Schema =
+export const rWorkflowsManageWorkflowInstallationSchema55Schema =
   z.strictObject({
     legacyKeyHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
-    intent: rWorkflowsManageWorkflowInstallationSchema51Schema,
-    receipt: rWorkflowsManageWorkflowInstallationSchema66Schema,
+    intent: rWorkflowsManageWorkflowInstallationSchema56Schema,
+    receipt: rWorkflowsManageWorkflowInstallationSchema71Schema,
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema49Schema = z
-  .array(rWorkflowsManageWorkflowInstallationSchema50Schema)
+export const rWorkflowsManageWorkflowInstallationSchema54Schema = z
+  .array(rWorkflowsManageWorkflowInstallationSchema55Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowInstallationSchema79Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema85Schema = z.enum([
   "business",
   "evidence",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema80Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema86Schema = z.enum([
   "open",
   "waived",
   "resolved",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema81Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema87Schema = z.enum([
   "preparing",
   "collecting",
   "validating",
@@ -3567,7 +3867,7 @@ export const rWorkflowsManageWorkflowInstallationSchema81Schema = z.enum([
   "finished",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema82Schema = z.union([
+export const rWorkflowsManageWorkflowInstallationSchema88Schema = z.union([
   z.strictObject({
     kind: z.literal("dataset"),
     dataset: z.enum([
@@ -3579,19 +3879,19 @@ export const rWorkflowsManageWorkflowInstallationSchema82Schema = z.union([
       "delivery_ledger",
     ]),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
   }),
   z.strictObject({
     kind: z.literal("reviews"),
     source: rWorkflowsManageWorkflowInstallationSchema34Schema,
     storeName: rWorkflowsManageWorkflowInstallationSchema15Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
     feedbackId: rWorkflowsManageWorkflowInstallationSchema15Schema.optional(),
   }),
   z.strictObject({
     kind: z.literal("report"),
     storeNames: rWorkflowsManageWorkflowInstallationSchema29Schema,
-    window: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    window: rWorkflowsManageWorkflowInstallationSchema58Schema,
   }),
   z.strictObject({
     kind: z.literal("unknown_scope"),
@@ -3603,61 +3903,61 @@ export const rWorkflowsManageWorkflowInstallationSchema82Schema = z.union([
   }),
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema83Schema =
+export const rWorkflowsManageWorkflowInstallationSchema89Schema =
   rWorkflowsManageWorkflowInstallationSchema26Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema84Schema =
+export const rWorkflowsManageWorkflowInstallationSchema90Schema =
   rWorkflowsManageWorkflowInstallationSchema4Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema85Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema91Schema = z
   .string()
   .min(1)
   .max(2000);
 
-export const rWorkflowsManageWorkflowInstallationSchema78Schema =
+export const rWorkflowsManageWorkflowInstallationSchema84Schema =
   z.strictObject({
     itemId: rWorkflowsManageWorkflowInstallationSchema26Schema,
-    kind: rWorkflowsManageWorkflowInstallationSchema79Schema,
-    disposition: rWorkflowsManageWorkflowInstallationSchema80Schema,
-    stage: rWorkflowsManageWorkflowInstallationSchema81Schema,
-    scope: rWorkflowsManageWorkflowInstallationSchema82Schema,
-    evidenceRef: rWorkflowsManageWorkflowInstallationSchema83Schema.optional(),
-    evidenceHash: rWorkflowsManageWorkflowInstallationSchema84Schema.optional(),
+    kind: rWorkflowsManageWorkflowInstallationSchema85Schema,
+    disposition: rWorkflowsManageWorkflowInstallationSchema86Schema,
+    stage: rWorkflowsManageWorkflowInstallationSchema87Schema,
+    scope: rWorkflowsManageWorkflowInstallationSchema88Schema,
+    evidenceRef: rWorkflowsManageWorkflowInstallationSchema89Schema.optional(),
+    evidenceHash: rWorkflowsManageWorkflowInstallationSchema90Schema.optional(),
     resolutionReason:
-      rWorkflowsManageWorkflowInstallationSchema85Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema91Schema.optional(),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema77Schema = z
-  .array(rWorkflowsManageWorkflowInstallationSchema78Schema)
+export const rWorkflowsManageWorkflowInstallationSchema83Schema = z
+  .array(rWorkflowsManageWorkflowInstallationSchema84Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowInstallationSchema88Schema = z.enum([
+export const rWorkflowsManageWorkflowInstallationSchema94Schema = z.enum([
   "source_conflict",
   "missing_receipt",
   "unknown_action",
   "missing_local_evidence",
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema89Schema =
+export const rWorkflowsManageWorkflowInstallationSchema95Schema =
   rWorkflowsManageWorkflowInstallationSchema4Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema90Schema =
-  rWorkflowsManageWorkflowInstallationSchema51Schema;
+export const rWorkflowsManageWorkflowInstallationSchema96Schema =
+  rWorkflowsManageWorkflowInstallationSchema56Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema91Schema =
-  rWorkflowsManageWorkflowInstallationSchema66Schema;
+export const rWorkflowsManageWorkflowInstallationSchema97Schema =
+  rWorkflowsManageWorkflowInstallationSchema71Schema;
 
-export const rWorkflowsManageWorkflowInstallationSchema87Schema =
+export const rWorkflowsManageWorkflowInstallationSchema93Schema =
   z.strictObject({
-    code: rWorkflowsManageWorkflowInstallationSchema88Schema,
+    code: rWorkflowsManageWorkflowInstallationSchema94Schema,
     sourceRef: rWorkflowsManageWorkflowInstallationSchema26Schema,
-    evidenceHash: rWorkflowsManageWorkflowInstallationSchema89Schema.optional(),
-    intent: rWorkflowsManageWorkflowInstallationSchema90Schema.optional(),
-    receipt: rWorkflowsManageWorkflowInstallationSchema91Schema.optional(),
+    evidenceHash: rWorkflowsManageWorkflowInstallationSchema95Schema.optional(),
+    intent: rWorkflowsManageWorkflowInstallationSchema96Schema.optional(),
+    receipt: rWorkflowsManageWorkflowInstallationSchema97Schema.optional(),
   });
 
-export const rWorkflowsManageWorkflowInstallationSchema86Schema = z
-  .array(rWorkflowsManageWorkflowInstallationSchema87Schema)
+export const rWorkflowsManageWorkflowInstallationSchema92Schema = z
+  .array(rWorkflowsManageWorkflowInstallationSchema93Schema)
   .max(100);
 
 export const rWorkflowsManageWorkflowInstallationSchema25Schema =
@@ -3669,13 +3969,13 @@ export const rWorkflowsManageWorkflowInstallationSchema25Schema =
       rWorkflowsManageWorkflowInstallationSchema41Schema,
     ]),
     authorizations: z
-      .array(rWorkflowsManageWorkflowInstallationSchema43Schema)
+      .array(rWorkflowsManageWorkflowInstallationSchema48Schema)
       .max(20),
-    hostSnapshot: rWorkflowsManageWorkflowInstallationSchema48Schema,
-    completedActions: rWorkflowsManageWorkflowInstallationSchema49Schema,
+    hostSnapshot: rWorkflowsManageWorkflowInstallationSchema53Schema,
+    completedActions: rWorkflowsManageWorkflowInstallationSchema54Schema,
     recoveryItems:
-      rWorkflowsManageWorkflowInstallationSchema77Schema.optional(),
-    unresolved: rWorkflowsManageWorkflowInstallationSchema86Schema,
+      rWorkflowsManageWorkflowInstallationSchema83Schema.optional(),
+    unresolved: rWorkflowsManageWorkflowInstallationSchema92Schema,
   });
 
 export const rWorkflowsManageWorkflowInstallationSchema24Schema = z
@@ -3692,9 +3992,9 @@ export const rWorkflowsManageWorkflowInstallationSchema8Schema = z.strictObject(
   },
 );
 
-export const rWorkflowsManageWorkflowInstallationSchema92Schema = z.string();
+export const rWorkflowsManageWorkflowInstallationSchema98Schema = z.string();
 
-export const rWorkflowsManageWorkflowInstallationSchema93Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema99Schema = z
   .string()
   .regex(
     new RegExp(
@@ -3702,41 +4002,41 @@ export const rWorkflowsManageWorkflowInstallationSchema93Schema = z
     ),
   );
 
-export const rWorkflowsManageWorkflowInstallationSchema94Schema = z.union([
-  rWorkflowsManageWorkflowInstallationSchema93Schema,
+export const rWorkflowsManageWorkflowInstallationSchema100Schema = z.union([
+  rWorkflowsManageWorkflowInstallationSchema99Schema,
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema95Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema101Schema = z
   .number()
   .int()
   .min(-9007199254740991)
   .max(9007199254740991);
 
-export const rWorkflowsManageWorkflowInstallationSchema96Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema102Schema = z
   .number()
   .int()
   .min(-9007199254740991)
   .max(9007199254740991);
 
-export const rWorkflowsManageWorkflowInstallationSchema97Schema = z.union([
+export const rWorkflowsManageWorkflowInstallationSchema103Schema = z.union([
   rWorkflowsManageWorkflowInstallationSchema4Schema,
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowInstallationSchema98Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema104Schema = z
   .number()
   .int()
   .min(-9007199254740991)
   .max(9007199254740991);
 
-export const rWorkflowsManageWorkflowInstallationSchema99Schema = z
+export const rWorkflowsManageWorkflowInstallationSchema105Schema = z
   .number()
   .int()
   .min(-9007199254740991)
   .max(9007199254740991);
 
-export const rWorkflowsManageWorkflowInstallationSchema100Schema = z.array(
+export const rWorkflowsManageWorkflowInstallationSchema106Schema = z.array(
   z.strictObject({
     workflowId: z.string(),
     version: z.number().int().min(-9007199254740991).max(9007199254740991),
@@ -3753,13 +4053,13 @@ export const rWorkflowsManageWorkflowInstallationSchema100Schema = z.array(
   }),
 );
 
-export const rWorkflowsManageWorkflowInstallationSchema101Schema =
+export const rWorkflowsManageWorkflowInstallationSchema107Schema =
   z.strictObject({
     workflowId: rWorkflowsManageWorkflowInstallationSchema26Schema,
-    completedActions: rWorkflowsManageWorkflowInstallationSchema49Schema,
-    unresolved: rWorkflowsManageWorkflowInstallationSchema86Schema,
+    completedActions: rWorkflowsManageWorkflowInstallationSchema54Schema,
+    unresolved: rWorkflowsManageWorkflowInstallationSchema92Schema,
     recoveryItems:
-      rWorkflowsManageWorkflowInstallationSchema77Schema.optional(),
+      rWorkflowsManageWorkflowInstallationSchema83Schema.optional(),
   });
 
 export const bWorkflowsManageWorkflowRunSchema0Schema = z
@@ -3898,6 +4198,10 @@ export const bWorkflowsManageWorkflowRunSchema25Schema = z
   .array(bWorkflowsManageWorkflowRunSchema26Schema)
   .max(100);
 
+export const bWorkflowsManageWorkflowRunSchema27Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
 export const bWorkflowsManageWorkflowRunSchema10Schema = z.union([
   z.strictObject({
     storeNames: bWorkflowsManageWorkflowRunSchema11Schema,
@@ -3944,22 +4248,34 @@ export const bWorkflowsManageWorkflowRunSchema10Schema = z.union([
     deliveryVersion: bWorkflowsManageWorkflowRunSchema1Schema,
     reviewIdentities: bWorkflowsManageWorkflowRunSchema25Schema.optional(),
   }),
+  z.strictObject({
+    storeNames: bWorkflowsManageWorkflowRunSchema11Schema,
+    window: bWorkflowsManageWorkflowRunSchema2Schema,
+    kind: z.literal("wecom"),
+    botId: bWorkflowsManageWorkflowRunSchema27Schema,
+    target: z.strictObject({
+      chatId: bWorkflowsManageWorkflowRunSchema27Schema,
+      chatType: z.enum(["single", "group"]),
+    }),
+    part: z.enum(["message", "attachment"]),
+    deliveryVersion: bWorkflowsManageWorkflowRunSchema1Schema,
+  }),
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema27Schema =
+export const bWorkflowsManageWorkflowRunSchema28Schema =
   bWorkflowsManageWorkflowRunSchema8Schema;
 
-export const bWorkflowsManageWorkflowRunSchema28Schema =
+export const bWorkflowsManageWorkflowRunSchema29Schema =
   bWorkflowsManageWorkflowRunSchema0Schema;
 
 export const bWorkflowsManageWorkflowRunSchema9Schema = z.strictObject({
   actionId: bWorkflowsManageWorkflowRunSchema0Schema,
   identity: bWorkflowsManageWorkflowRunSchema10Schema,
-  artifactHash: bWorkflowsManageWorkflowRunSchema27Schema.optional(),
-  correlationMarker: bWorkflowsManageWorkflowRunSchema28Schema.optional(),
+  artifactHash: bWorkflowsManageWorkflowRunSchema28Schema.optional(),
+  correlationMarker: bWorkflowsManageWorkflowRunSchema29Schema.optional(),
 });
 
-export const bWorkflowsManageWorkflowRunSchema30Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema31Schema = z.enum([
   "preparing",
   "collecting",
   "validating",
@@ -3970,7 +4286,7 @@ export const bWorkflowsManageWorkflowRunSchema30Schema = z.enum([
   "finished",
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema31Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema32Schema = z.enum([
   "running",
   "succeeded",
   "partial",
@@ -3979,7 +4295,7 @@ export const bWorkflowsManageWorkflowRunSchema31Schema = z.enum([
   "unknown",
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema34Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema35Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -3988,7 +4304,7 @@ export const bWorkflowsManageWorkflowRunSchema34Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema35Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema36Schema = z.enum([
   "observed_zero",
   "no_source",
   "unreadable",
@@ -3996,30 +4312,30 @@ export const bWorkflowsManageWorkflowRunSchema35Schema = z.enum([
   "confirmed",
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema36Schema =
+export const bWorkflowsManageWorkflowRunSchema37Schema =
   bWorkflowsManageWorkflowRunSchema8Schema;
 
-export const bWorkflowsManageWorkflowRunSchema37Schema = z.strictObject({
+export const bWorkflowsManageWorkflowRunSchema38Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
   pending: z.number().int().min(0).max(9007199254740991),
 });
 
-export const bWorkflowsManageWorkflowRunSchema33Schema = z.strictObject({
-  dataset: bWorkflowsManageWorkflowRunSchema34Schema,
+export const bWorkflowsManageWorkflowRunSchema34Schema = z.strictObject({
+  dataset: bWorkflowsManageWorkflowRunSchema35Schema,
   storeName: bWorkflowsManageWorkflowRunSchema12Schema,
   date: bWorkflowsManageWorkflowRunSchema3Schema,
-  status: bWorkflowsManageWorkflowRunSchema35Schema,
-  evidenceHash: bWorkflowsManageWorkflowRunSchema36Schema.optional(),
-  receiptCounts: bWorkflowsManageWorkflowRunSchema37Schema.optional(),
+  status: bWorkflowsManageWorkflowRunSchema36Schema,
+  evidenceHash: bWorkflowsManageWorkflowRunSchema37Schema.optional(),
+  receiptCounts: bWorkflowsManageWorkflowRunSchema38Schema.optional(),
 });
 
-export const bWorkflowsManageWorkflowRunSchema32Schema = z
-  .array(bWorkflowsManageWorkflowRunSchema33Schema)
+export const bWorkflowsManageWorkflowRunSchema33Schema = z
+  .array(bWorkflowsManageWorkflowRunSchema34Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowRunSchema39Schema = z.strictObject({
+export const bWorkflowsManageWorkflowRunSchema40Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -4039,23 +4355,23 @@ export const bWorkflowsManageWorkflowRunSchema39Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const bWorkflowsManageWorkflowRunSchema38Schema = z
-  .array(bWorkflowsManageWorkflowRunSchema39Schema)
+export const bWorkflowsManageWorkflowRunSchema39Schema = z
+  .array(bWorkflowsManageWorkflowRunSchema40Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowRunSchema40Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema41Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
   "blocked",
 ]);
 
-export const bWorkflowsManageWorkflowRunSchema29Schema = z.strictObject({
-  phase: bWorkflowsManageWorkflowRunSchema30Schema,
-  status: bWorkflowsManageWorkflowRunSchema31Schema,
-  observations: bWorkflowsManageWorkflowRunSchema32Schema,
-  unresolved: bWorkflowsManageWorkflowRunSchema38Schema,
-  cleanup: bWorkflowsManageWorkflowRunSchema40Schema,
+export const bWorkflowsManageWorkflowRunSchema30Schema = z.strictObject({
+  phase: bWorkflowsManageWorkflowRunSchema31Schema,
+  status: bWorkflowsManageWorkflowRunSchema32Schema,
+  observations: bWorkflowsManageWorkflowRunSchema33Schema,
+  unresolved: bWorkflowsManageWorkflowRunSchema39Schema,
+  cleanup: bWorkflowsManageWorkflowRunSchema41Schema,
 });
 
 export const rWorkflowsManageWorkflowRunSchema0Schema = z
@@ -4323,6 +4639,24 @@ export const rWorkflowsManageWorkflowRunSchema51Schema = z.strictObject({
   storeNames: rWorkflowsManageWorkflowRunSchema39Schema,
 });
 
+export const rWorkflowsManageWorkflowRunSchema52Schema = z.boolean();
+
+export const rWorkflowsManageWorkflowRunSchema54Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const rWorkflowsManageWorkflowRunSchema53Schema =
+  rWorkflowsManageWorkflowRunSchema54Schema;
+
+export const rWorkflowsManageWorkflowRunSchema56Schema = z.strictObject({
+  chatId: rWorkflowsManageWorkflowRunSchema54Schema,
+  chatType: z.enum(["single", "group"]),
+});
+
+export const rWorkflowsManageWorkflowRunSchema55Schema = z
+  .array(rWorkflowsManageWorkflowRunSchema56Schema)
+  .max(20);
+
 export const rWorkflowsManageWorkflowRunSchema50Schema = z.strictObject({
   schemaVersion: rWorkflowsManageWorkflowRunSchema38Schema,
   storeNames: rWorkflowsManageWorkflowRunSchema39Schema,
@@ -4330,6 +4664,13 @@ export const rWorkflowsManageWorkflowRunSchema50Schema = z.strictObject({
   type: z.literal("weekly-business-report"),
   groups: z.array(rWorkflowsManageWorkflowRunSchema51Schema).max(100),
   delivery: rWorkflowsManageWorkflowRunSchema45Schema,
+  wecomDelivery: z
+    .strictObject({
+      enabled: rWorkflowsManageWorkflowRunSchema52Schema,
+      botId: rWorkflowsManageWorkflowRunSchema53Schema.optional(),
+      targets: rWorkflowsManageWorkflowRunSchema55Schema,
+    })
+    .optional(),
   cleanupPolicy: z.literal("retain_final_report"),
 });
 
@@ -4349,7 +4690,7 @@ export const rWorkflowsManageWorkflowRunSchema18Schema = z.strictObject({
   configuration: rWorkflowsManageWorkflowRunSchema36Schema,
 });
 
-export const rWorkflowsManageWorkflowRunSchema53Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema58Schema = z.enum([
   "preparing",
   "collecting",
   "validating",
@@ -4360,7 +4701,7 @@ export const rWorkflowsManageWorkflowRunSchema53Schema = z.enum([
   "finished",
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema54Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema59Schema = z.enum([
   "running",
   "succeeded",
   "partial",
@@ -4369,7 +4710,7 @@ export const rWorkflowsManageWorkflowRunSchema54Schema = z.enum([
   "unknown",
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema57Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema62Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -4378,7 +4719,7 @@ export const rWorkflowsManageWorkflowRunSchema57Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema58Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema63Schema = z.enum([
   "observed_zero",
   "no_source",
   "unreadable",
@@ -4386,30 +4727,30 @@ export const rWorkflowsManageWorkflowRunSchema58Schema = z.enum([
   "confirmed",
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema59Schema =
+export const rWorkflowsManageWorkflowRunSchema64Schema =
   rWorkflowsManageWorkflowRunSchema1Schema;
 
-export const rWorkflowsManageWorkflowRunSchema60Schema = z.strictObject({
+export const rWorkflowsManageWorkflowRunSchema65Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
   pending: z.number().int().min(0).max(9007199254740991),
 });
 
-export const rWorkflowsManageWorkflowRunSchema56Schema = z.strictObject({
-  dataset: rWorkflowsManageWorkflowRunSchema57Schema,
+export const rWorkflowsManageWorkflowRunSchema61Schema = z.strictObject({
+  dataset: rWorkflowsManageWorkflowRunSchema62Schema,
   storeName: rWorkflowsManageWorkflowRunSchema27Schema,
   date: rWorkflowsManageWorkflowRunSchema3Schema,
-  status: rWorkflowsManageWorkflowRunSchema58Schema,
-  evidenceHash: rWorkflowsManageWorkflowRunSchema59Schema.optional(),
-  receiptCounts: rWorkflowsManageWorkflowRunSchema60Schema.optional(),
+  status: rWorkflowsManageWorkflowRunSchema63Schema,
+  evidenceHash: rWorkflowsManageWorkflowRunSchema64Schema.optional(),
+  receiptCounts: rWorkflowsManageWorkflowRunSchema65Schema.optional(),
 });
 
-export const rWorkflowsManageWorkflowRunSchema55Schema = z
-  .array(rWorkflowsManageWorkflowRunSchema56Schema)
+export const rWorkflowsManageWorkflowRunSchema60Schema = z
+  .array(rWorkflowsManageWorkflowRunSchema61Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowRunSchema62Schema = z.strictObject({
+export const rWorkflowsManageWorkflowRunSchema67Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -4429,34 +4770,34 @@ export const rWorkflowsManageWorkflowRunSchema62Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const rWorkflowsManageWorkflowRunSchema61Schema = z
-  .array(rWorkflowsManageWorkflowRunSchema62Schema)
+export const rWorkflowsManageWorkflowRunSchema66Schema = z
+  .array(rWorkflowsManageWorkflowRunSchema67Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowRunSchema63Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema68Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
   "blocked",
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema52Schema = z.union([
+export const rWorkflowsManageWorkflowRunSchema57Schema = z.union([
   z.strictObject({
-    phase: rWorkflowsManageWorkflowRunSchema53Schema,
-    status: rWorkflowsManageWorkflowRunSchema54Schema,
-    observations: rWorkflowsManageWorkflowRunSchema55Schema,
-    unresolved: rWorkflowsManageWorkflowRunSchema61Schema,
-    cleanup: rWorkflowsManageWorkflowRunSchema63Schema,
+    phase: rWorkflowsManageWorkflowRunSchema58Schema,
+    status: rWorkflowsManageWorkflowRunSchema59Schema,
+    observations: rWorkflowsManageWorkflowRunSchema60Schema,
+    unresolved: rWorkflowsManageWorkflowRunSchema66Schema,
+    cleanup: rWorkflowsManageWorkflowRunSchema68Schema,
   }),
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema64Schema = z.union([
+export const rWorkflowsManageWorkflowRunSchema69Schema = z.union([
   rWorkflowsManageWorkflowRunSchema4Schema,
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema65Schema = z.string();
+export const rWorkflowsManageWorkflowRunSchema70Schema = z.string();
 
 export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema0Schema = z
   .number()
@@ -4649,6 +4990,26 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema =
     storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
   });
 
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema =
+  z.boolean();
+
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema =
+  bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema;
+
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema =
+  z.strictObject({
+    chatId: bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema,
+    chatType: z.enum(["single", "group"]),
+  });
+
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema = z
+  .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema)
+  .max(20);
+
 export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema =
   z.strictObject({
     schemaVersion: bWorkflowsPrepareEnterpriseWorkflowChangeSchema15Schema,
@@ -4659,10 +5020,18 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema =
       .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema)
       .max(100),
     delivery: bWorkflowsPrepareEnterpriseWorkflowChangeSchema22Schema,
+    wecomDelivery: z
+      .strictObject({
+        enabled: bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema,
+        botId:
+          bWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema.optional(),
+        targets: bWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+      })
+      .optional(),
     cleanupPolicy: z.literal("retain_final_report"),
   });
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema = z.enum([
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema35Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -4671,28 +5040,28 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema = z.enum([
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema36Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema = z.enum([
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema37Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema = z.enum([
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema38Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema = z.union([
   z.strictObject({
     kind: z.literal("upload"),
     datasets: z
-      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema)
+      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema35Schema)
       .min(1)
       .max(6),
     storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4700,7 +5069,7 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("download"),
     datasets: z
-      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema)
+      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema36Schema)
       .min(1)
       .max(4),
     storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4708,7 +5077,7 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("review_sync"),
     channels: z
-      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema)
+      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema37Schema)
       .min(1)
       .max(2),
     storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4716,7 +5085,7 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("review_publish"),
     channels: z
-      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema)
+      .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema38Schema)
       .min(1)
       .max(2),
     storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4736,9 +5105,15 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
       ),
     deliveryVersion: bWorkflowsPrepareEnterpriseWorkflowChangeSchema0Schema,
   }),
+  z.strictObject({
+    kind: z.literal("wecom"),
+    storeNames: bWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
+    botId: bWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema,
+    targets: bWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+  }),
 ]);
 
-export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema = z
+export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema39Schema = z
   .string()
   .min(1)
   .max(64)
@@ -4935,6 +5310,38 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema =
     storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
   });
 
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema =
+  z.boolean();
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema =
+  rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema;
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema35Schema = z.enum([
+  "single",
+  "group",
+]);
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema =
+  z.strictObject({
+    chatId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+    chatType: rWorkflowsPrepareEnterpriseWorkflowChangeSchema35Schema,
+  });
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema = z
+  .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema)
+  .max(20);
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema =
+  z.strictObject({
+    enabled: rWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema,
+    botId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema.optional(),
+    targets: rWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema,
+  });
+
 export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema =
   z.strictObject({
     schemaVersion: rWorkflowsPrepareEnterpriseWorkflowChangeSchema15Schema,
@@ -4945,10 +5352,12 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema =
       .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema)
       .max(100),
     delivery: rWorkflowsPrepareEnterpriseWorkflowChangeSchema22Schema,
+    wecomDelivery:
+      rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema.optional(),
     cleanupPolicy: z.literal("retain_final_report"),
   });
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema = z.enum([
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema37Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -4957,28 +5366,28 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema = z.enum([
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema38Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema = z.enum([
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema39Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema = z.enum([
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema40Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema36Schema = z.union([
   z.strictObject({
     kind: z.literal("upload"),
     datasets: z
-      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema30Schema)
+      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema37Schema)
       .min(1)
       .max(6),
     storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4986,7 +5395,7 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("download"),
     datasets: z
-      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema31Schema)
+      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema38Schema)
       .min(1)
       .max(4),
     storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -4994,7 +5403,7 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("review_sync"),
     channels: z
-      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema)
+      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema39Schema)
       .min(1)
       .max(2),
     storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -5002,7 +5411,7 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
   z.strictObject({
     kind: z.literal("review_publish"),
     channels: z
-      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema)
+      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema40Schema)
       .min(1)
       .max(2),
     storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
@@ -5022,13 +5431,38 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema = z.union([
       ),
     deliveryVersion: rWorkflowsPrepareEnterpriseWorkflowChangeSchema0Schema,
   }),
+  z.strictObject({
+    kind: z.literal("wecom"),
+    storeNames: rWorkflowsPrepareEnterpriseWorkflowChangeSchema16Schema,
+    botId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+    targets: rWorkflowsPrepareEnterpriseWorkflowChangeSchema33Schema,
+  }),
 ]);
 
-export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema = z
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema41Schema = z
   .string()
   .min(1)
   .max(64)
   .regex(new RegExp("^[A-Za-z0-9_-]+$"));
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema43Schema =
+  rWorkflowsPrepareEnterpriseWorkflowChangeSchema5Schema;
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema44Schema =
+  z.strictObject({
+    chatId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+    chatType: rWorkflowsPrepareEnterpriseWorkflowChangeSchema35Schema,
+    displayName: rWorkflowsPrepareEnterpriseWorkflowChangeSchema43Schema,
+  });
+
+export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema42Schema =
+  z.strictObject({
+    botId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema32Schema,
+    displayName: rWorkflowsPrepareEnterpriseWorkflowChangeSchema43Schema,
+    targets: z
+      .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema44Schema)
+      .max(200),
+  });
 
 export const bWorkflowsRecordWorkflowActionSchema0Schema = z
   .string()
@@ -5152,6 +5586,10 @@ export const bWorkflowsRecordWorkflowActionSchema21Schema = z
   .array(bWorkflowsRecordWorkflowActionSchema22Schema)
   .max(100);
 
+export const bWorkflowsRecordWorkflowActionSchema23Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
 export const bWorkflowsRecordWorkflowActionSchema3Schema = z.union([
   z.strictObject({
     storeNames: bWorkflowsRecordWorkflowActionSchema4Schema,
@@ -5198,51 +5636,64 @@ export const bWorkflowsRecordWorkflowActionSchema3Schema = z.union([
     deliveryVersion: bWorkflowsRecordWorkflowActionSchema1Schema,
     reviewIdentities: bWorkflowsRecordWorkflowActionSchema21Schema.optional(),
   }),
+  z.strictObject({
+    storeNames: bWorkflowsRecordWorkflowActionSchema4Schema,
+    window: bWorkflowsRecordWorkflowActionSchema6Schema,
+    kind: z.literal("wecom"),
+    botId: bWorkflowsRecordWorkflowActionSchema23Schema,
+    target: z.strictObject({
+      chatId: bWorkflowsRecordWorkflowActionSchema23Schema,
+      chatType: z.enum(["single", "group"]),
+    }),
+    part: z.enum(["message", "attachment"]),
+    deliveryVersion: bWorkflowsRecordWorkflowActionSchema1Schema,
+  }),
 ]);
 
-export const bWorkflowsRecordWorkflowActionSchema23Schema =
+export const bWorkflowsRecordWorkflowActionSchema24Schema =
   bWorkflowsRecordWorkflowActionSchema11Schema;
 
-export const bWorkflowsRecordWorkflowActionSchema24Schema =
+export const bWorkflowsRecordWorkflowActionSchema25Schema =
   bWorkflowsRecordWorkflowActionSchema0Schema;
 
 export const bWorkflowsRecordWorkflowActionSchema2Schema = z.strictObject({
   actionId: bWorkflowsRecordWorkflowActionSchema0Schema,
   identity: bWorkflowsRecordWorkflowActionSchema3Schema,
-  artifactHash: bWorkflowsRecordWorkflowActionSchema23Schema.optional(),
-  correlationMarker: bWorkflowsRecordWorkflowActionSchema24Schema.optional(),
+  artifactHash: bWorkflowsRecordWorkflowActionSchema24Schema.optional(),
+  correlationMarker: bWorkflowsRecordWorkflowActionSchema25Schema.optional(),
 });
 
-export const bWorkflowsRecordWorkflowActionSchema26Schema = z.enum([
+export const bWorkflowsRecordWorkflowActionSchema27Schema = z.enum([
   "confirmed",
   "failed",
   "unknown",
 ]);
 
-export const bWorkflowsRecordWorkflowActionSchema27Schema = z.enum([
+export const bWorkflowsRecordWorkflowActionSchema28Schema = z.enum([
   "service_status",
   "launcher_transfer",
   "provider_readback",
+  "wecom_send_ack",
   "smedc_readback",
   "manual_resolution",
   "request_rejected",
   "transport_unknown",
 ]);
 
-export const bWorkflowsRecordWorkflowActionSchema28Schema =
-  bWorkflowsRecordWorkflowActionSchema5Schema;
-
 export const bWorkflowsRecordWorkflowActionSchema29Schema =
   bWorkflowsRecordWorkflowActionSchema5Schema;
 
 export const bWorkflowsRecordWorkflowActionSchema30Schema =
+  bWorkflowsRecordWorkflowActionSchema5Schema;
+
+export const bWorkflowsRecordWorkflowActionSchema31Schema =
   bWorkflowsRecordWorkflowActionSchema11Schema;
 
-export const bWorkflowsRecordWorkflowActionSchema31Schema = z
+export const bWorkflowsRecordWorkflowActionSchema32Schema = z
   .string()
   .max(2000);
 
-export const bWorkflowsRecordWorkflowActionSchema32Schema = z
+export const bWorkflowsRecordWorkflowActionSchema33Schema = z
   .string()
   .regex(
     new RegExp(
@@ -5250,7 +5701,7 @@ export const bWorkflowsRecordWorkflowActionSchema32Schema = z
     ),
   );
 
-export const bWorkflowsRecordWorkflowActionSchema33Schema = z.strictObject({
+export const bWorkflowsRecordWorkflowActionSchema34Schema = z.strictObject({
   identityHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   manifestHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   resultHash: bWorkflowsRecordWorkflowActionSchema11Schema,
@@ -5269,7 +5720,7 @@ export const bWorkflowsRecordWorkflowActionSchema33Schema = z.strictObject({
   requestId: bWorkflowsRecordWorkflowActionSchema0Schema.optional(),
 });
 
-export const bWorkflowsRecordWorkflowActionSchema34Schema = z.strictObject({
+export const bWorkflowsRecordWorkflowActionSchema35Schema = z.strictObject({
   identityHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   observedFactsHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   resultHash: bWorkflowsRecordWorkflowActionSchema11Schema,
@@ -5289,7 +5740,20 @@ export const bWorkflowsRecordWorkflowActionSchema34Schema = z.strictObject({
   matchedCount: z.number().int().max(1000).gt(0),
 });
 
-export const bWorkflowsRecordWorkflowActionSchema35Schema = z.strictObject({
+export const bWorkflowsRecordWorkflowActionSchema36Schema = z.strictObject({
+  identityHash: bWorkflowsRecordWorkflowActionSchema11Schema,
+  artifactHash: bWorkflowsRecordWorkflowActionSchema11Schema,
+  correlationMarker: bWorkflowsRecordWorkflowActionSchema0Schema,
+  acceptedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      ),
+    ),
+});
+
+export const bWorkflowsRecordWorkflowActionSchema37Schema = z.strictObject({
   identityHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   artifactHash: bWorkflowsRecordWorkflowActionSchema11Schema,
   correlationMarker: bWorkflowsRecordWorkflowActionSchema0Schema,
@@ -5304,18 +5768,19 @@ export const bWorkflowsRecordWorkflowActionSchema35Schema = z.strictObject({
   outcome: z.enum(["published", "sent", "not_executed"]),
 });
 
-export const bWorkflowsRecordWorkflowActionSchema25Schema = z.strictObject({
+export const bWorkflowsRecordWorkflowActionSchema26Schema = z.strictObject({
   actionId: bWorkflowsRecordWorkflowActionSchema0Schema,
-  state: bWorkflowsRecordWorkflowActionSchema26Schema,
-  evidence: bWorkflowsRecordWorkflowActionSchema27Schema,
-  receiptId: bWorkflowsRecordWorkflowActionSchema28Schema.optional(),
-  jobId: bWorkflowsRecordWorkflowActionSchema29Schema.optional(),
-  resultHash: bWorkflowsRecordWorkflowActionSchema30Schema.optional(),
-  reason: bWorkflowsRecordWorkflowActionSchema31Schema.optional(),
-  verifiedAt: bWorkflowsRecordWorkflowActionSchema32Schema,
-  launcherTransfer: bWorkflowsRecordWorkflowActionSchema33Schema.optional(),
-  smedcReadback: bWorkflowsRecordWorkflowActionSchema34Schema.optional(),
-  providerReadback: bWorkflowsRecordWorkflowActionSchema35Schema.optional(),
+  state: bWorkflowsRecordWorkflowActionSchema27Schema,
+  evidence: bWorkflowsRecordWorkflowActionSchema28Schema,
+  receiptId: bWorkflowsRecordWorkflowActionSchema29Schema.optional(),
+  jobId: bWorkflowsRecordWorkflowActionSchema30Schema.optional(),
+  resultHash: bWorkflowsRecordWorkflowActionSchema31Schema.optional(),
+  reason: bWorkflowsRecordWorkflowActionSchema32Schema.optional(),
+  verifiedAt: bWorkflowsRecordWorkflowActionSchema33Schema,
+  launcherTransfer: bWorkflowsRecordWorkflowActionSchema34Schema.optional(),
+  smedcReadback: bWorkflowsRecordWorkflowActionSchema35Schema.optional(),
+  wecomSendAck: bWorkflowsRecordWorkflowActionSchema36Schema.optional(),
+  providerReadback: bWorkflowsRecordWorkflowActionSchema37Schema.optional(),
 });
 
 export const rWorkflowsRecordWorkflowActionSchema1Schema = z
@@ -5434,42 +5899,47 @@ export const rWorkflowsRecordWorkflowActionSchema18Schema = z
   .array(rWorkflowsRecordWorkflowActionSchema19Schema)
   .max(100);
 
-export const rWorkflowsRecordWorkflowActionSchema21Schema = z
+export const rWorkflowsRecordWorkflowActionSchema20Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
+
+export const rWorkflowsRecordWorkflowActionSchema22Schema = z
   .string()
   .min(1)
   .max(64)
   .regex(new RegExp("^[A-Za-z0-9_-]+$"));
 
-export const rWorkflowsRecordWorkflowActionSchema22Schema = z.enum([
+export const rWorkflowsRecordWorkflowActionSchema23Schema = z.enum([
   "confirmed",
   "failed",
   "unknown",
 ]);
 
-export const rWorkflowsRecordWorkflowActionSchema23Schema = z.enum([
+export const rWorkflowsRecordWorkflowActionSchema24Schema = z.enum([
   "service_status",
   "launcher_transfer",
   "provider_readback",
+  "wecom_send_ack",
   "smedc_readback",
   "manual_resolution",
   "request_rejected",
   "transport_unknown",
 ]);
 
-export const rWorkflowsRecordWorkflowActionSchema24Schema =
-  rWorkflowsRecordWorkflowActionSchema1Schema;
-
 export const rWorkflowsRecordWorkflowActionSchema25Schema =
   rWorkflowsRecordWorkflowActionSchema1Schema;
 
 export const rWorkflowsRecordWorkflowActionSchema26Schema =
+  rWorkflowsRecordWorkflowActionSchema1Schema;
+
+export const rWorkflowsRecordWorkflowActionSchema27Schema =
   rWorkflowsRecordWorkflowActionSchema7Schema;
 
-export const rWorkflowsRecordWorkflowActionSchema27Schema = z
+export const rWorkflowsRecordWorkflowActionSchema28Schema = z
   .string()
   .max(2000);
 
-export const rWorkflowsRecordWorkflowActionSchema28Schema = z
+export const rWorkflowsRecordWorkflowActionSchema29Schema = z
   .string()
   .regex(
     new RegExp(
@@ -5477,7 +5947,7 @@ export const rWorkflowsRecordWorkflowActionSchema28Schema = z
     ),
   );
 
-export const rWorkflowsRecordWorkflowActionSchema29Schema = z.strictObject({
+export const rWorkflowsRecordWorkflowActionSchema30Schema = z.strictObject({
   identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   manifestHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   resultHash: rWorkflowsRecordWorkflowActionSchema7Schema,
@@ -5493,15 +5963,15 @@ export const rWorkflowsRecordWorkflowActionSchema29Schema = z.strictObject({
   fileCount: z.number().int().min(0).max(100000),
   totalByteSize: z.string().regex(new RegExp("^\\d{1,20}$")),
   totalRowCount: z.string().regex(new RegExp("^\\d{1,20}$")),
-  requestId: rWorkflowsRecordWorkflowActionSchema21Schema.optional(),
+  requestId: rWorkflowsRecordWorkflowActionSchema22Schema.optional(),
 });
 
-export const rWorkflowsRecordWorkflowActionSchema30Schema = z.strictObject({
+export const rWorkflowsRecordWorkflowActionSchema31Schema = z.strictObject({
   identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   observedFactsHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   resultHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   recordIds: z
-    .array(rWorkflowsRecordWorkflowActionSchema21Schema)
+    .array(rWorkflowsRecordWorkflowActionSchema22Schema)
     .min(1)
     .max(1000),
   observedAt: z
@@ -5516,10 +5986,23 @@ export const rWorkflowsRecordWorkflowActionSchema30Schema = z.strictObject({
   matchedCount: z.number().int().max(1000).gt(0),
 });
 
-export const rWorkflowsRecordWorkflowActionSchema31Schema = z.strictObject({
+export const rWorkflowsRecordWorkflowActionSchema32Schema = z.strictObject({
   identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
   artifactHash: rWorkflowsRecordWorkflowActionSchema7Schema,
-  correlationMarker: rWorkflowsRecordWorkflowActionSchema21Schema,
+  correlationMarker: rWorkflowsRecordWorkflowActionSchema22Schema,
+  acceptedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      ),
+    ),
+});
+
+export const rWorkflowsRecordWorkflowActionSchema33Schema = z.strictObject({
+  identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
+  artifactHash: rWorkflowsRecordWorkflowActionSchema7Schema,
+  correlationMarker: rWorkflowsRecordWorkflowActionSchema22Schema,
   providerReceiptId: rWorkflowsRecordWorkflowActionSchema1Schema,
   observedAt: z
     .string()
@@ -5531,18 +6014,19 @@ export const rWorkflowsRecordWorkflowActionSchema31Schema = z.strictObject({
   outcome: z.enum(["published", "sent", "not_executed"]),
 });
 
-export const rWorkflowsRecordWorkflowActionSchema20Schema = z.strictObject({
-  actionId: rWorkflowsRecordWorkflowActionSchema21Schema,
-  state: rWorkflowsRecordWorkflowActionSchema22Schema,
-  evidence: rWorkflowsRecordWorkflowActionSchema23Schema,
-  receiptId: rWorkflowsRecordWorkflowActionSchema24Schema.optional(),
-  jobId: rWorkflowsRecordWorkflowActionSchema25Schema.optional(),
-  resultHash: rWorkflowsRecordWorkflowActionSchema26Schema.optional(),
-  reason: rWorkflowsRecordWorkflowActionSchema27Schema.optional(),
-  verifiedAt: rWorkflowsRecordWorkflowActionSchema28Schema,
-  launcherTransfer: rWorkflowsRecordWorkflowActionSchema29Schema.optional(),
-  smedcReadback: rWorkflowsRecordWorkflowActionSchema30Schema.optional(),
-  providerReadback: rWorkflowsRecordWorkflowActionSchema31Schema.optional(),
+export const rWorkflowsRecordWorkflowActionSchema21Schema = z.strictObject({
+  actionId: rWorkflowsRecordWorkflowActionSchema22Schema,
+  state: rWorkflowsRecordWorkflowActionSchema23Schema,
+  evidence: rWorkflowsRecordWorkflowActionSchema24Schema,
+  receiptId: rWorkflowsRecordWorkflowActionSchema25Schema.optional(),
+  jobId: rWorkflowsRecordWorkflowActionSchema26Schema.optional(),
+  resultHash: rWorkflowsRecordWorkflowActionSchema27Schema.optional(),
+  reason: rWorkflowsRecordWorkflowActionSchema28Schema.optional(),
+  verifiedAt: rWorkflowsRecordWorkflowActionSchema29Schema,
+  launcherTransfer: rWorkflowsRecordWorkflowActionSchema30Schema.optional(),
+  smedcReadback: rWorkflowsRecordWorkflowActionSchema31Schema.optional(),
+  wecomSendAck: rWorkflowsRecordWorkflowActionSchema32Schema.optional(),
+  providerReadback: rWorkflowsRecordWorkflowActionSchema33Schema.optional(),
 });
 
 export const bWorkflowsSaveEnterpriseWorkflowSchema0Schema = z
@@ -5552,12 +6036,18 @@ export const bWorkflowsSaveEnterpriseWorkflowSchema0Schema = z
   .max(4294967295);
 
 export const rWorkflowsSaveEnterpriseWorkflowSchema0Schema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(new RegExp("^[A-Za-z0-9_-]+$"));
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema1Schema = z
   .number()
   .int()
   .min(0)
   .max(4294967295);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema1Schema = z
+export const rWorkflowsSaveEnterpriseWorkflowSchema2Schema = z
   .string()
   .regex(
     new RegExp(
@@ -5565,22 +6055,22 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema1Schema = z
     ),
   );
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema3Schema = z.literal(1);
+export const rWorkflowsSaveEnterpriseWorkflowSchema4Schema = z.literal(1);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema5Schema = z
+export const rWorkflowsSaveEnterpriseWorkflowSchema6Schema = z
   .string()
   .min(1)
   .max(255);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema4Schema = z
-  .array(rWorkflowsSaveEnterpriseWorkflowSchema5Schema)
+export const rWorkflowsSaveEnterpriseWorkflowSchema5Schema = z
+  .array(rWorkflowsSaveEnterpriseWorkflowSchema6Schema)
   .min(1)
   .max(2000);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema6Schema =
+export const rWorkflowsSaveEnterpriseWorkflowSchema7Schema =
   z.literal("action_required");
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema7Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema8Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -5589,67 +6079,54 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema7Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema2Schema = z.strictObject({
-  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema3Schema = z.strictObject({
+  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema7Schema,
   type: z.literal("meituan-daily-ingestion"),
   datasets: z
-    .array(rWorkflowsSaveEnterpriseWorkflowSchema7Schema)
+    .array(rWorkflowsSaveEnterpriseWorkflowSchema8Schema)
     .min(1)
     .max(6),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema10Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema11Schema = z.enum([
   "meituan_erp",
   "meituan_reviews",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema11Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema12Schema = z.enum([
   "erp",
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema12Schema =
-  rWorkflowsSaveEnterpriseWorkflowSchema5Schema;
+export const rWorkflowsSaveEnterpriseWorkflowSchema13Schema =
+  rWorkflowsSaveEnterpriseWorkflowSchema6Schema;
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema13Schema = z.strictObject({
-  product: rWorkflowsSaveEnterpriseWorkflowSchema10Schema,
-  channel: rWorkflowsSaveEnterpriseWorkflowSchema11Schema,
-  accountRef: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
-  sourceStoreId: rWorkflowsSaveEnterpriseWorkflowSchema12Schema.optional(),
-  sourceStoreName: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema14Schema = z.strictObject({
+  product: rWorkflowsSaveEnterpriseWorkflowSchema11Schema,
+  channel: rWorkflowsSaveEnterpriseWorkflowSchema12Schema,
+  accountRef: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+  sourceStoreId: rWorkflowsSaveEnterpriseWorkflowSchema13Schema.optional(),
+  sourceStoreName: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema9Schema = z.strictObject({
-  source: rWorkflowsSaveEnterpriseWorkflowSchema13Schema,
-  feedbackId: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema10Schema = z.strictObject({
+  source: rWorkflowsSaveEnterpriseWorkflowSchema14Schema,
+  feedbackId: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
   reason: z.string().min(1).max(2000),
   purpose: z.literal("exclude_source_record"),
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema14Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema15Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema16Schema = z.boolean();
-
-export const rWorkflowsSaveEnterpriseWorkflowSchema18Schema = z
-  .string()
-  .max(254)
-  .regex(
-    new RegExp(
-      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-    ),
-  );
-
-export const rWorkflowsSaveEnterpriseWorkflowSchema17Schema = z
-  .array(rWorkflowsSaveEnterpriseWorkflowSchema18Schema)
-  .max(20);
+export const rWorkflowsSaveEnterpriseWorkflowSchema17Schema = z.boolean();
 
 export const rWorkflowsSaveEnterpriseWorkflowSchema19Schema = z
   .string()
@@ -5660,91 +6137,134 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema19Schema = z
     ),
   );
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema15Schema = z.strictObject({
-  enabled: rWorkflowsSaveEnterpriseWorkflowSchema16Schema,
-  recipients: rWorkflowsSaveEnterpriseWorkflowSchema17Schema,
-  allowedSender: rWorkflowsSaveEnterpriseWorkflowSchema19Schema.optional(),
+export const rWorkflowsSaveEnterpriseWorkflowSchema18Schema = z
+  .array(rWorkflowsSaveEnterpriseWorkflowSchema19Schema)
+  .max(20);
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema20Schema = z
+  .string()
+  .max(254)
+  .regex(
+    new RegExp(
+      "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+    ),
+  );
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema16Schema = z.strictObject({
+  enabled: rWorkflowsSaveEnterpriseWorkflowSchema17Schema,
+  recipients: rWorkflowsSaveEnterpriseWorkflowSchema18Schema,
+  allowedSender: rWorkflowsSaveEnterpriseWorkflowSchema20Schema.optional(),
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema8Schema = z.strictObject({
-  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema9Schema = z.strictObject({
+  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema7Schema,
   type: z.literal("meituan-review-operations"),
   executionPolicy: z.strictObject({
     id: z.literal("verified-review-operations"),
     version: z.literal(1),
   }),
   ignoredReviewIdentities: z
-    .array(rWorkflowsSaveEnterpriseWorkflowSchema9Schema)
+    .array(rWorkflowsSaveEnterpriseWorkflowSchema10Schema)
     .max(2000),
   channels: z
-    .array(rWorkflowsSaveEnterpriseWorkflowSchema14Schema)
+    .array(rWorkflowsSaveEnterpriseWorkflowSchema15Schema)
     .min(1)
     .max(2),
   publication: z.strictObject({
     enabled: z.boolean(),
     storeNames: z
-      .array(rWorkflowsSaveEnterpriseWorkflowSchema5Schema)
+      .array(rWorkflowsSaveEnterpriseWorkflowSchema6Schema)
       .max(2000),
   }),
   brandFacts: z.string().max(20000),
   tone: z.string().max(2000),
-  draftNotification: rWorkflowsSaveEnterpriseWorkflowSchema15Schema,
+  draftNotification: rWorkflowsSaveEnterpriseWorkflowSchema16Schema,
   cleanupPolicy: z.literal("complete_run_only"),
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema21Schema = z.strictObject({
-  name: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
-  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema22Schema = z.strictObject({
+  name: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema20Schema = z.strictObject({
-  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema3Schema,
-  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
-  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
-  type: z.literal("weekly-business-report"),
-  groups: z.array(rWorkflowsSaveEnterpriseWorkflowSchema21Schema).max(100),
-  delivery: rWorkflowsSaveEnterpriseWorkflowSchema15Schema,
-  cleanupPolicy: z.literal("retain_final_report"),
-});
+export const rWorkflowsSaveEnterpriseWorkflowSchema23Schema = z.boolean();
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema22Schema = z.literal(1);
+export const rWorkflowsSaveEnterpriseWorkflowSchema25Schema = z
+  .string()
+  .regex(new RegExp("^[A-Za-z0-9._:@-]{1,128}$"));
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema23Schema =
-  z.literal("Asia/Shanghai");
+export const rWorkflowsSaveEnterpriseWorkflowSchema24Schema =
+  rWorkflowsSaveEnterpriseWorkflowSchema25Schema;
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema25Schema = z.strictObject({
-  product: z.enum(["meituan_erp", "meituan_reviews"]),
-  accountRef: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
-  displayName: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
-  sourceEnterpriseName: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
-  sourceGroupName: rWorkflowsSaveEnterpriseWorkflowSchema5Schema.optional(),
-});
-
-export const rWorkflowsSaveEnterpriseWorkflowSchema24Schema = z
-  .array(rWorkflowsSaveEnterpriseWorkflowSchema25Schema)
-  .max(100);
+export const rWorkflowsSaveEnterpriseWorkflowSchema28Schema = z.enum([
+  "single",
+  "group",
+]);
 
 export const rWorkflowsSaveEnterpriseWorkflowSchema27Schema = z.strictObject({
-  source: rWorkflowsSaveEnterpriseWorkflowSchema13Schema,
-  storeName: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+  chatId: rWorkflowsSaveEnterpriseWorkflowSchema25Schema,
+  chatType: rWorkflowsSaveEnterpriseWorkflowSchema28Schema,
 });
 
 export const rWorkflowsSaveEnterpriseWorkflowSchema26Schema = z
   .array(rWorkflowsSaveEnterpriseWorkflowSchema27Schema)
+  .max(20);
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema21Schema = z.strictObject({
+  schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+  storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+  notificationPolicy: rWorkflowsSaveEnterpriseWorkflowSchema7Schema,
+  type: z.literal("weekly-business-report"),
+  groups: z.array(rWorkflowsSaveEnterpriseWorkflowSchema22Schema).max(100),
+  delivery: rWorkflowsSaveEnterpriseWorkflowSchema16Schema,
+  wecomDelivery: z
+    .strictObject({
+      enabled: rWorkflowsSaveEnterpriseWorkflowSchema23Schema,
+      botId: rWorkflowsSaveEnterpriseWorkflowSchema24Schema.optional(),
+      targets: rWorkflowsSaveEnterpriseWorkflowSchema26Schema,
+    })
+    .optional(),
+  cleanupPolicy: z.literal("retain_final_report"),
+});
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema29Schema = z.literal(1);
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema30Schema =
+  z.literal("Asia/Shanghai");
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema32Schema = z.strictObject({
+  product: z.enum(["meituan_erp", "meituan_reviews"]),
+  accountRef: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+  displayName: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+  sourceEnterpriseName: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+  sourceGroupName: rWorkflowsSaveEnterpriseWorkflowSchema6Schema.optional(),
+});
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema31Schema = z
+  .array(rWorkflowsSaveEnterpriseWorkflowSchema32Schema)
+  .max(100);
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema34Schema = z.strictObject({
+  source: rWorkflowsSaveEnterpriseWorkflowSchema14Schema,
+  storeName: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+});
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema33Schema = z
+  .array(rWorkflowsSaveEnterpriseWorkflowSchema34Schema)
   .max(2000);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema29Schema = z.strictObject({
-  source: rWorkflowsSaveEnterpriseWorkflowSchema13Schema,
+export const rWorkflowsSaveEnterpriseWorkflowSchema36Schema = z.strictObject({
+  source: rWorkflowsSaveEnterpriseWorkflowSchema14Schema,
   reason: z.string().min(1).max(2000),
 });
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema28Schema = z
-  .array(rWorkflowsSaveEnterpriseWorkflowSchema29Schema)
+export const rWorkflowsSaveEnterpriseWorkflowSchema35Schema = z
+  .array(rWorkflowsSaveEnterpriseWorkflowSchema36Schema)
   .max(2000);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema30Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema37Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
@@ -5753,22 +6273,37 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema30Schema = z.enum([
   "delivery_ledger",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema31Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema38Schema = z.enum([
   "business",
   "dishes",
   "in_store_orders",
   "takeaway_orders",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema32Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema39Schema = z.enum([
   "meituan",
   "dianping",
 ]);
 
-export const rWorkflowsSaveEnterpriseWorkflowSchema33Schema = z.enum([
+export const rWorkflowsSaveEnterpriseWorkflowSchema40Schema = z.enum([
   "meituan",
   "dianping",
 ]);
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema42Schema =
+  rWorkflowsSaveEnterpriseWorkflowSchema6Schema;
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema43Schema = z.strictObject({
+  chatId: rWorkflowsSaveEnterpriseWorkflowSchema25Schema,
+  chatType: rWorkflowsSaveEnterpriseWorkflowSchema28Schema,
+  displayName: rWorkflowsSaveEnterpriseWorkflowSchema42Schema,
+});
+
+export const rWorkflowsSaveEnterpriseWorkflowSchema41Schema = z.strictObject({
+  botId: rWorkflowsSaveEnterpriseWorkflowSchema25Schema,
+  displayName: rWorkflowsSaveEnterpriseWorkflowSchema42Schema,
+  targets: z.array(rWorkflowsSaveEnterpriseWorkflowSchema43Schema).max(200),
+});
 
 export const accountManagementCreateBodySchema = z.strictObject({
   expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
@@ -8840,53 +9375,53 @@ export const workflowsGetEnterpriseWorkflowResponseSchema = z.strictObject({
       .max(9007199254740991),
     minimumLauncherVersion: z.string(),
   }),
-  workflowId: z.string().min(1).max(64).regex(new RegExp("^[A-Za-z0-9_-]+$")),
+  workflowId: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
   enterpriseKey: z.string(),
   workflowType: z.enum([
     "meituan-daily-ingestion",
     "meituan-review-operations",
     "weekly-business-report",
   ]),
-  version: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
-  controlVersion: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+  version: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+  controlVersion: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
   controlState: z.enum(["active", "paused", "revoked"]),
-  assignmentEpoch: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+  assignmentEpoch: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
   assignedInstallationId: z.union([z.string(), z.null()]),
   lease: z.strictObject({
     runId: z.union([z.string(), z.null()]),
     expiresAt: z.union([
-      rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+      rWorkflowsGetEnterpriseWorkflowSchema2Schema,
       z.null(),
     ]),
   }),
   configuration: z.union([
     z.union([
-      rWorkflowsGetEnterpriseWorkflowSchema2Schema,
-      rWorkflowsGetEnterpriseWorkflowSchema8Schema,
-      rWorkflowsGetEnterpriseWorkflowSchema20Schema,
+      rWorkflowsGetEnterpriseWorkflowSchema3Schema,
+      rWorkflowsGetEnterpriseWorkflowSchema9Schema,
+      rWorkflowsGetEnterpriseWorkflowSchema21Schema,
     ]),
     z.null(),
   ]),
   integration: z.strictObject({
     orgId: z.string(),
     enterpriseKey: z.string(),
-    version: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+    version: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
     schemaVersion: z
       .number()
       .int()
       .min(-9007199254740991)
       .max(9007199254740991),
     configuration: z.strictObject({
-      schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema22Schema,
-      timezone: rWorkflowsGetEnterpriseWorkflowSchema23Schema,
-      sourceAccounts: rWorkflowsGetEnterpriseWorkflowSchema24Schema,
-      storeMappings: rWorkflowsGetEnterpriseWorkflowSchema26Schema,
-      exclusions: rWorkflowsGetEnterpriseWorkflowSchema28Schema,
+      schemaVersion: rWorkflowsGetEnterpriseWorkflowSchema29Schema,
+      timezone: rWorkflowsGetEnterpriseWorkflowSchema30Schema,
+      sourceAccounts: rWorkflowsGetEnterpriseWorkflowSchema31Schema,
+      storeMappings: rWorkflowsGetEnterpriseWorkflowSchema33Schema,
+      exclusions: rWorkflowsGetEnterpriseWorkflowSchema35Schema,
     }),
     orderScopeRequired: z.boolean(),
     updatedBy: z.string(),
-    createdAt: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
-    updatedAt: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+    createdAt: rWorkflowsGetEnterpriseWorkflowSchema2Schema,
+    updatedAt: rWorkflowsGetEnterpriseWorkflowSchema2Schema,
   }),
   authorizations: z.array(
     z.strictObject({
@@ -8895,40 +9430,40 @@ export const workflowsGetEnterpriseWorkflowResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("upload"),
           datasets: z
-            .array(rWorkflowsGetEnterpriseWorkflowSchema30Schema)
+            .array(rWorkflowsGetEnterpriseWorkflowSchema37Schema)
             .min(1)
             .max(6),
-          storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("download"),
           datasets: z
-            .array(rWorkflowsGetEnterpriseWorkflowSchema31Schema)
+            .array(rWorkflowsGetEnterpriseWorkflowSchema38Schema)
             .min(1)
             .max(4),
-          storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("review_sync"),
           channels: z
-            .array(rWorkflowsGetEnterpriseWorkflowSchema32Schema)
+            .array(rWorkflowsGetEnterpriseWorkflowSchema39Schema)
             .min(1)
             .max(2),
-          storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("review_publish"),
           channels: z
-            .array(rWorkflowsGetEnterpriseWorkflowSchema33Schema)
+            .array(rWorkflowsGetEnterpriseWorkflowSchema40Schema)
             .min(1)
             .max(2),
-          storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("email"),
           purpose: z.enum(["review_drafts", "weekly_report", "exception"]),
-          storeNames: rWorkflowsGetEnterpriseWorkflowSchema4Schema,
-          recipients: rWorkflowsGetEnterpriseWorkflowSchema17Schema,
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+          recipients: rWorkflowsGetEnterpriseWorkflowSchema18Schema,
           allowedSender: z
             .string()
             .max(254)
@@ -8937,19 +9472,42 @@ export const workflowsGetEnterpriseWorkflowResponseSchema = z.strictObject({
                 "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
               ),
             ),
-          deliveryVersion: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+          deliveryVersion: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+        }),
+        z.strictObject({
+          kind: z.literal("wecom"),
+          storeNames: rWorkflowsGetEnterpriseWorkflowSchema5Schema,
+          botId: rWorkflowsGetEnterpriseWorkflowSchema25Schema,
+          targets: rWorkflowsGetEnterpriseWorkflowSchema26Schema,
         }),
       ]),
-      configurationVersion: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
-      controlVersion: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+      configurationVersion: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+      controlVersion: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
       grantedBy: z.string(),
-      grantedAt: rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+      grantedAt: rWorkflowsGetEnterpriseWorkflowSchema2Schema,
       revokedAt: z.union([
-        rWorkflowsGetEnterpriseWorkflowSchema1Schema,
+        rWorkflowsGetEnterpriseWorkflowSchema2Schema,
         z.null(),
       ]),
     }),
   ),
+  wecomDiscovery: z
+    .union([
+      z.strictObject({
+        discoveredAt: z
+          .string()
+          .regex(
+            new RegExp(
+              "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            ),
+          ),
+        bots: z.array(rWorkflowsGetEnterpriseWorkflowSchema41Schema).max(10),
+        installationId: rWorkflowsGetEnterpriseWorkflowSchema0Schema,
+        deviceAlias: rWorkflowsGetEnterpriseWorkflowSchema6Schema,
+      }),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export type WorkflowsGetEnterpriseWorkflowResponse = z.infer<
@@ -9016,7 +9574,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
       .int()
       .min(-9007199254740991)
       .max(9007199254740991),
-    configuration: rWorkflowsGetWorkflowStatusSchema25Schema,
+    configuration: rWorkflowsGetWorkflowStatusSchema31Schema,
     orderScopeRequired: z.boolean(),
     updatedBy: z.string(),
     createdAt: rWorkflowsGetWorkflowStatusSchema3Schema,
@@ -9029,7 +9587,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("upload"),
           datasets: z
-            .array(rWorkflowsGetWorkflowStatusSchema34Schema)
+            .array(rWorkflowsGetWorkflowStatusSchema40Schema)
             .min(1)
             .max(6),
           storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
@@ -9037,7 +9595,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("download"),
           datasets: z
-            .array(rWorkflowsGetWorkflowStatusSchema35Schema)
+            .array(rWorkflowsGetWorkflowStatusSchema41Schema)
             .min(1)
             .max(4),
           storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
@@ -9045,7 +9603,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("review_sync"),
           channels: z
-            .array(rWorkflowsGetWorkflowStatusSchema36Schema)
+            .array(rWorkflowsGetWorkflowStatusSchema42Schema)
             .min(1)
             .max(2),
           storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
@@ -9053,7 +9611,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("review_publish"),
           channels: z
-            .array(rWorkflowsGetWorkflowStatusSchema37Schema)
+            .array(rWorkflowsGetWorkflowStatusSchema43Schema)
             .min(1)
             .max(2),
           storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
@@ -9073,6 +9631,12 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
             ),
           deliveryVersion: rWorkflowsGetWorkflowStatusSchema2Schema,
         }),
+        z.strictObject({
+          kind: z.literal("wecom"),
+          storeNames: rWorkflowsGetWorkflowStatusSchema7Schema,
+          botId: rWorkflowsGetWorkflowStatusSchema27Schema,
+          targets: rWorkflowsGetWorkflowStatusSchema28Schema,
+        }),
       ]),
       configurationVersion: rWorkflowsGetWorkflowStatusSchema2Schema,
       controlVersion: rWorkflowsGetWorkflowStatusSchema2Schema,
@@ -9081,12 +9645,29 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
       revokedAt: z.union([rWorkflowsGetWorkflowStatusSchema3Schema, z.null()]),
     }),
   ),
+  wecomDiscovery: z
+    .union([
+      z.strictObject({
+        discoveredAt: z
+          .string()
+          .regex(
+            new RegExp(
+              "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            ),
+          ),
+        bots: z.array(rWorkflowsGetWorkflowStatusSchema44Schema).max(10),
+        installationId: rWorkflowsGetWorkflowStatusSchema0Schema,
+        deviceAlias: rWorkflowsGetWorkflowStatusSchema8Schema,
+      }),
+      z.null(),
+    ])
+    .optional(),
   observedAt: rWorkflowsGetWorkflowStatusSchema3Schema,
-  expectedWindow: rWorkflowsGetWorkflowStatusSchema38Schema,
+  expectedWindow: rWorkflowsGetWorkflowStatusSchema47Schema,
   possibleMissedWindow: z.boolean(),
-  pendingActions: z.array(rWorkflowsGetWorkflowStatusSchema40Schema),
+  pendingActions: z.array(rWorkflowsGetWorkflowStatusSchema49Schema),
   nextActionCursor: z.union([z.string(), z.null()]),
-  runActionRefs: z.array(rWorkflowsGetWorkflowStatusSchema40Schema).optional(),
+  runActionRefs: z.array(rWorkflowsGetWorkflowStatusSchema49Schema).optional(),
   nextRunActionCursor: z.union([z.string(), z.null()]).optional(),
   migrations: z.array(
     z.strictObject({
@@ -9099,7 +9680,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         "verified",
       ]),
       version: z.number().int().min(-9007199254740991).max(9007199254740991),
-      sourceSnapshotHash: rWorkflowsGetWorkflowStatusSchema41Schema,
+      sourceSnapshotHash: rWorkflowsGetWorkflowStatusSchema50Schema,
       targetVersion: z
         .number()
         .int()
@@ -9112,7 +9693,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         .min(-9007199254740991)
         .max(9007199254740991),
       chunksDigest: z.union([
-        rWorkflowsGetWorkflowStatusSchema41Schema,
+        rWorkflowsGetWorkflowStatusSchema50Schema,
         z.null(),
       ]),
       validatedChunks: z
@@ -9192,6 +9773,9 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
               "dependencies",
               "email_identity",
               "sent_mail_lookup",
+              "wecom_cli",
+              "wecom_identity",
+              "wecom_targets",
               "host_schedule",
               "host_timezone",
               "host_model",
@@ -9272,20 +9856,20 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
       ]),
       snapshot: z.strictObject({
         workflowType: rWorkflowsGetWorkflowStatusSchema1Schema,
-        window: rWorkflowsGetWorkflowStatusSchema38Schema,
+        window: rWorkflowsGetWorkflowStatusSchema47Schema,
         integrationVersion: rWorkflowsGetWorkflowStatusSchema2Schema,
         configurationVersion: rWorkflowsGetWorkflowStatusSchema2Schema,
-        workflowPackageVersion: rWorkflowsGetWorkflowStatusSchema42Schema,
-        integration: rWorkflowsGetWorkflowStatusSchema25Schema,
+        workflowPackageVersion: rWorkflowsGetWorkflowStatusSchema51Schema,
+        integration: rWorkflowsGetWorkflowStatusSchema31Schema,
         configuration: rWorkflowsGetWorkflowStatusSchema4Schema,
       }),
       summary: z.union([
         z.strictObject({
-          phase: rWorkflowsGetWorkflowStatusSchema43Schema,
-          status: rWorkflowsGetWorkflowStatusSchema44Schema,
-          observations: rWorkflowsGetWorkflowStatusSchema45Schema,
-          unresolved: rWorkflowsGetWorkflowStatusSchema51Schema,
-          cleanup: rWorkflowsGetWorkflowStatusSchema53Schema,
+          phase: rWorkflowsGetWorkflowStatusSchema52Schema,
+          status: rWorkflowsGetWorkflowStatusSchema53Schema,
+          observations: rWorkflowsGetWorkflowStatusSchema54Schema,
+          unresolved: rWorkflowsGetWorkflowStatusSchema60Schema,
+          cleanup: rWorkflowsGetWorkflowStatusSchema62Schema,
         }),
         z.null(),
       ]),
@@ -9339,57 +9923,53 @@ export const workflowsListEnterpriseWorkflowsResponseSchema = z.strictObject({
   workflows: z.array(
     z.strictObject({
       capability: rWorkflowsListEnterpriseWorkflowsSchema0Schema,
-      workflowId: z
-        .string()
-        .min(1)
-        .max(64)
-        .regex(new RegExp("^[A-Za-z0-9_-]+$")),
+      workflowId: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
       enterpriseKey: z.string(),
       workflowType: z.enum([
         "meituan-daily-ingestion",
         "meituan-review-operations",
         "weekly-business-report",
       ]),
-      version: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
-      controlVersion: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+      version: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+      controlVersion: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
       controlState: z.enum(["active", "paused", "revoked"]),
-      assignmentEpoch: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+      assignmentEpoch: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
       assignedInstallationId: z.union([z.string(), z.null()]),
       lease: z.strictObject({
         runId: z.union([z.string(), z.null()]),
         expiresAt: z.union([
-          rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+          rWorkflowsListEnterpriseWorkflowsSchema3Schema,
           z.null(),
         ]),
       }),
       configuration: z.union([
         z.union([
-          rWorkflowsListEnterpriseWorkflowsSchema3Schema,
-          rWorkflowsListEnterpriseWorkflowsSchema9Schema,
-          rWorkflowsListEnterpriseWorkflowsSchema21Schema,
+          rWorkflowsListEnterpriseWorkflowsSchema4Schema,
+          rWorkflowsListEnterpriseWorkflowsSchema10Schema,
+          rWorkflowsListEnterpriseWorkflowsSchema22Schema,
         ]),
         z.null(),
       ]),
       integration: z.strictObject({
         orgId: z.string(),
         enterpriseKey: z.string(),
-        version: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+        version: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
         schemaVersion: z
           .number()
           .int()
           .min(-9007199254740991)
           .max(9007199254740991),
         configuration: z.strictObject({
-          schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema23Schema,
-          timezone: rWorkflowsListEnterpriseWorkflowsSchema24Schema,
-          sourceAccounts: rWorkflowsListEnterpriseWorkflowsSchema25Schema,
-          storeMappings: rWorkflowsListEnterpriseWorkflowsSchema27Schema,
-          exclusions: rWorkflowsListEnterpriseWorkflowsSchema29Schema,
+          schemaVersion: rWorkflowsListEnterpriseWorkflowsSchema30Schema,
+          timezone: rWorkflowsListEnterpriseWorkflowsSchema31Schema,
+          sourceAccounts: rWorkflowsListEnterpriseWorkflowsSchema32Schema,
+          storeMappings: rWorkflowsListEnterpriseWorkflowsSchema34Schema,
+          exclusions: rWorkflowsListEnterpriseWorkflowsSchema36Schema,
         }),
         orderScopeRequired: z.boolean(),
         updatedBy: z.string(),
-        createdAt: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
-        updatedAt: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+        createdAt: rWorkflowsListEnterpriseWorkflowsSchema3Schema,
+        updatedAt: rWorkflowsListEnterpriseWorkflowsSchema3Schema,
       }),
       authorizations: z.array(
         z.strictObject({
@@ -9398,40 +9978,40 @@ export const workflowsListEnterpriseWorkflowsResponseSchema = z.strictObject({
             z.strictObject({
               kind: z.literal("upload"),
               datasets: z
-                .array(rWorkflowsListEnterpriseWorkflowsSchema31Schema)
+                .array(rWorkflowsListEnterpriseWorkflowsSchema38Schema)
                 .min(1)
                 .max(6),
-              storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
             }),
             z.strictObject({
               kind: z.literal("download"),
               datasets: z
-                .array(rWorkflowsListEnterpriseWorkflowsSchema32Schema)
+                .array(rWorkflowsListEnterpriseWorkflowsSchema39Schema)
                 .min(1)
                 .max(4),
-              storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
             }),
             z.strictObject({
               kind: z.literal("review_sync"),
               channels: z
-                .array(rWorkflowsListEnterpriseWorkflowsSchema33Schema)
+                .array(rWorkflowsListEnterpriseWorkflowsSchema40Schema)
                 .min(1)
                 .max(2),
-              storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
             }),
             z.strictObject({
               kind: z.literal("review_publish"),
               channels: z
-                .array(rWorkflowsListEnterpriseWorkflowsSchema34Schema)
+                .array(rWorkflowsListEnterpriseWorkflowsSchema41Schema)
                 .min(1)
                 .max(2),
-              storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
             }),
             z.strictObject({
               kind: z.literal("email"),
               purpose: z.enum(["review_drafts", "weekly_report", "exception"]),
-              storeNames: rWorkflowsListEnterpriseWorkflowsSchema5Schema,
-              recipients: rWorkflowsListEnterpriseWorkflowsSchema18Schema,
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+              recipients: rWorkflowsListEnterpriseWorkflowsSchema19Schema,
               allowedSender: z
                 .string()
                 .max(254)
@@ -9440,19 +10020,44 @@ export const workflowsListEnterpriseWorkflowsResponseSchema = z.strictObject({
                     "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                   ),
                 ),
-              deliveryVersion: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+              deliveryVersion: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+            }),
+            z.strictObject({
+              kind: z.literal("wecom"),
+              storeNames: rWorkflowsListEnterpriseWorkflowsSchema6Schema,
+              botId: rWorkflowsListEnterpriseWorkflowsSchema26Schema,
+              targets: rWorkflowsListEnterpriseWorkflowsSchema27Schema,
             }),
           ]),
-          configurationVersion: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
-          controlVersion: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+          configurationVersion: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+          controlVersion: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
           grantedBy: z.string(),
-          grantedAt: rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+          grantedAt: rWorkflowsListEnterpriseWorkflowsSchema3Schema,
           revokedAt: z.union([
-            rWorkflowsListEnterpriseWorkflowsSchema2Schema,
+            rWorkflowsListEnterpriseWorkflowsSchema3Schema,
             z.null(),
           ]),
         }),
       ),
+      wecomDiscovery: z
+        .union([
+          z.strictObject({
+            discoveredAt: z
+              .string()
+              .regex(
+                new RegExp(
+                  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                ),
+              ),
+            bots: z
+              .array(rWorkflowsListEnterpriseWorkflowsSchema42Schema)
+              .max(10),
+            installationId: rWorkflowsListEnterpriseWorkflowsSchema1Schema,
+            deviceAlias: rWorkflowsListEnterpriseWorkflowsSchema7Schema,
+          }),
+          z.null(),
+        ])
+        .optional(),
     }),
   ),
   nextCursor: z.union([z.string(), z.null()]),
@@ -9502,14 +10107,14 @@ export const workflowsManageWorkflowInstallationBodySchema = z.strictObject({
           .string()
           .regex(new RegExp("^\\d+\\.\\d+\\.\\d+$")),
         hostSnapshot:
-          bWorkflowsManageWorkflowInstallationSchema56Schema.optional(),
+          bWorkflowsManageWorkflowInstallationSchema60Schema.optional(),
       }),
     }),
     z.strictObject({
       kind: z.literal("record_checks"),
       installationId: bWorkflowsManageWorkflowInstallationSchema0Schema,
       checks: z
-        .array(bWorkflowsManageWorkflowInstallationSchema57Schema)
+        .array(bWorkflowsManageWorkflowInstallationSchema61Schema)
         .max(100),
       firstRunVerification: z.enum([
         "not_run",
@@ -9517,11 +10122,17 @@ export const workflowsManageWorkflowInstallationBodySchema = z.strictObject({
         "failed",
         "partial",
       ]),
+      wecomDiscovery: z
+        .strictObject({
+          discoveredAt: bWorkflowsManageWorkflowInstallationSchema62Schema,
+          bots: bWorkflowsManageWorkflowInstallationSchema63Schema,
+        })
+        .optional(),
     }),
     z.strictObject({
       kind: z.literal("record_host"),
       installationId: bWorkflowsManageWorkflowInstallationSchema0Schema,
-      hostSnapshot: bWorkflowsManageWorkflowInstallationSchema56Schema,
+      hostSnapshot: bWorkflowsManageWorkflowInstallationSchema60Schema,
     }),
     z.strictObject({
       kind: z.literal("prepare_takeover"),
@@ -9550,8 +10161,8 @@ export const workflowsManageWorkflowInstallationBodySchema = z.strictObject({
       manifest: z.strictObject({
         sourceSnapshotHash: bWorkflowsManageWorkflowInstallationSchema5Schema,
         targetVersion: bWorkflowsManageWorkflowInstallationSchema1Schema,
-        integration: bWorkflowsManageWorkflowInstallationSchema58Schema,
-        workflows: bWorkflowsManageWorkflowInstallationSchema67Schema,
+        integration: bWorkflowsManageWorkflowInstallationSchema67Schema,
+        workflows: bWorkflowsManageWorkflowInstallationSchema76Schema,
       }),
     }),
     z.strictObject({
@@ -9597,21 +10208,21 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
     stage: rWorkflowsManageWorkflowInstallationSchema7Schema,
     manifest: rWorkflowsManageWorkflowInstallationSchema8Schema,
     confirmationDigest: rWorkflowsManageWorkflowInstallationSchema4Schema,
-    createdBy: rWorkflowsManageWorkflowInstallationSchema92Schema,
-    createdAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    updatedAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    sealedAt: rWorkflowsManageWorkflowInstallationSchema94Schema,
-    chunkCount: rWorkflowsManageWorkflowInstallationSchema95Schema,
-    recordCount: rWorkflowsManageWorkflowInstallationSchema96Schema,
-    chunksDigest: rWorkflowsManageWorkflowInstallationSchema97Schema,
-    importedChunks: rWorkflowsManageWorkflowInstallationSchema98Schema,
-    validatedChunks: rWorkflowsManageWorkflowInstallationSchema99Schema,
-    targetVersions: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    createdBy: rWorkflowsManageWorkflowInstallationSchema98Schema,
+    createdAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    updatedAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    sealedAt: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    chunkCount: rWorkflowsManageWorkflowInstallationSchema101Schema,
+    recordCount: rWorkflowsManageWorkflowInstallationSchema102Schema,
+    chunksDigest: rWorkflowsManageWorkflowInstallationSchema103Schema,
+    importedChunks: rWorkflowsManageWorkflowInstallationSchema104Schema,
+    validatedChunks: rWorkflowsManageWorkflowInstallationSchema105Schema,
+    targetVersions: rWorkflowsManageWorkflowInstallationSchema106Schema,
     chunks: z.array(
       z.strictObject({
         sequence: z.number().int().min(-9007199254740991).max(9007199254740991),
         chunk: z
-          .array(rWorkflowsManageWorkflowInstallationSchema101Schema)
+          .array(rWorkflowsManageWorkflowInstallationSchema107Schema)
           .min(1)
           .max(3),
         chunkHash: rWorkflowsManageWorkflowInstallationSchema4Schema,
@@ -9621,7 +10232,7 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
           .min(-9007199254740991)
           .max(9007199254740991),
         importedAt: z.union([
-          rWorkflowsManageWorkflowInstallationSchema93Schema,
+          rWorkflowsManageWorkflowInstallationSchema99Schema,
           z.null(),
         ]),
       }),
@@ -9642,16 +10253,16 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
     stage: rWorkflowsManageWorkflowInstallationSchema7Schema,
     manifest: rWorkflowsManageWorkflowInstallationSchema8Schema,
     confirmationDigest: rWorkflowsManageWorkflowInstallationSchema4Schema,
-    createdBy: rWorkflowsManageWorkflowInstallationSchema92Schema,
-    createdAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    updatedAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    sealedAt: rWorkflowsManageWorkflowInstallationSchema94Schema,
-    chunkCount: rWorkflowsManageWorkflowInstallationSchema95Schema,
-    recordCount: rWorkflowsManageWorkflowInstallationSchema96Schema,
-    chunksDigest: rWorkflowsManageWorkflowInstallationSchema97Schema,
-    importedChunks: rWorkflowsManageWorkflowInstallationSchema98Schema,
-    validatedChunks: rWorkflowsManageWorkflowInstallationSchema99Schema,
-    targetVersions: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    createdBy: rWorkflowsManageWorkflowInstallationSchema98Schema,
+    createdAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    updatedAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    sealedAt: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    chunkCount: rWorkflowsManageWorkflowInstallationSchema101Schema,
+    recordCount: rWorkflowsManageWorkflowInstallationSchema102Schema,
+    chunksDigest: rWorkflowsManageWorkflowInstallationSchema103Schema,
+    importedChunks: rWorkflowsManageWorkflowInstallationSchema104Schema,
+    validatedChunks: rWorkflowsManageWorkflowInstallationSchema105Schema,
+    targetVersions: rWorkflowsManageWorkflowInstallationSchema106Schema,
     complete: z.boolean(),
     nextSequence: z.union([
       z.number().int().min(-9007199254740991).max(9007199254740991),
@@ -9678,7 +10289,7 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
       .max(9007199254740991),
     unknownLatestChange: z.union([z.string(), z.null()]),
     leaseExpiresAt: z.union([
-      rWorkflowsManageWorkflowInstallationSchema93Schema,
+      rWorkflowsManageWorkflowInstallationSchema99Schema,
       z.null(),
     ]),
   }),
@@ -9709,16 +10320,16 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
     stage: rWorkflowsManageWorkflowInstallationSchema7Schema,
     manifest: rWorkflowsManageWorkflowInstallationSchema8Schema,
     confirmationDigest: rWorkflowsManageWorkflowInstallationSchema4Schema,
-    createdBy: rWorkflowsManageWorkflowInstallationSchema92Schema,
-    createdAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    updatedAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    sealedAt: rWorkflowsManageWorkflowInstallationSchema94Schema,
-    chunkCount: rWorkflowsManageWorkflowInstallationSchema95Schema,
-    recordCount: rWorkflowsManageWorkflowInstallationSchema96Schema,
-    chunksDigest: rWorkflowsManageWorkflowInstallationSchema97Schema,
-    importedChunks: rWorkflowsManageWorkflowInstallationSchema98Schema,
-    validatedChunks: rWorkflowsManageWorkflowInstallationSchema99Schema,
-    targetVersions: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    createdBy: rWorkflowsManageWorkflowInstallationSchema98Schema,
+    createdAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    updatedAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    sealedAt: rWorkflowsManageWorkflowInstallationSchema100Schema,
+    chunkCount: rWorkflowsManageWorkflowInstallationSchema101Schema,
+    recordCount: rWorkflowsManageWorkflowInstallationSchema102Schema,
+    chunksDigest: rWorkflowsManageWorkflowInstallationSchema103Schema,
+    importedChunks: rWorkflowsManageWorkflowInstallationSchema104Schema,
+    validatedChunks: rWorkflowsManageWorkflowInstallationSchema105Schema,
+    targetVersions: rWorkflowsManageWorkflowInstallationSchema106Schema,
   }),
   z.strictObject({
     orgId: z.string(),
@@ -9733,7 +10344,7 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
     workflowPackageVersion: z.string(),
     state: z.enum(["not_installed", "pending", "paused", "enabled", "revoked"]),
     hostSnapshot: z.union([
-      rWorkflowsManageWorkflowInstallationSchema48Schema,
+      rWorkflowsManageWorkflowInstallationSchema53Schema,
       z.null(),
     ]),
     readinessChecks: z.union([
@@ -9749,6 +10360,9 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
             "dependencies",
             "email_identity",
             "sent_mail_lookup",
+            "wecom_cli",
+            "wecom_identity",
+            "wecom_targets",
             "host_schedule",
             "host_timezone",
             "host_model",
@@ -9780,11 +10394,11 @@ export const workflowsManageWorkflowInstallationResponseSchema = z.union([
     ]),
     firstRunVerification: z.string(),
     lastCheckedAt: z.union([
-      rWorkflowsManageWorkflowInstallationSchema93Schema,
+      rWorkflowsManageWorkflowInstallationSchema99Schema,
       z.null(),
     ]),
-    createdAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
-    updatedAt: rWorkflowsManageWorkflowInstallationSchema93Schema,
+    createdAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
+    updatedAt: rWorkflowsManageWorkflowInstallationSchema99Schema,
   }),
 ]);
 
@@ -9846,7 +10460,7 @@ export const workflowsManageWorkflowRunBodySchema = z.strictObject({
       runId: bWorkflowsManageWorkflowRunSchema0Schema,
       assignmentEpoch: bWorkflowsManageWorkflowRunSchema1Schema,
       controlVersion: bWorkflowsManageWorkflowRunSchema1Schema,
-      summary: bWorkflowsManageWorkflowRunSchema29Schema,
+      summary: bWorkflowsManageWorkflowRunSchema30Schema,
     }),
     z.strictObject({
       kind: z.literal("finish"),
@@ -9854,7 +10468,7 @@ export const workflowsManageWorkflowRunBodySchema = z.strictObject({
       runId: bWorkflowsManageWorkflowRunSchema0Schema,
       assignmentEpoch: bWorkflowsManageWorkflowRunSchema1Schema,
       controlVersion: bWorkflowsManageWorkflowRunSchema1Schema,
-      summary: bWorkflowsManageWorkflowRunSchema29Schema,
+      summary: bWorkflowsManageWorkflowRunSchema30Schema,
     }),
     z.strictObject({
       kind: z.literal("release"),
@@ -9908,12 +10522,12 @@ export const workflowsManageWorkflowRunResponseSchema = z.union([
     phase: rWorkflowsManageWorkflowRunSchema16Schema,
     status: rWorkflowsManageWorkflowRunSchema17Schema,
     snapshot: rWorkflowsManageWorkflowRunSchema18Schema,
-    summary: rWorkflowsManageWorkflowRunSchema52Schema,
+    summary: rWorkflowsManageWorkflowRunSchema57Schema,
     startedAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewedAt: rWorkflowsManageWorkflowRunSchema4Schema,
-    finishedAt: rWorkflowsManageWorkflowRunSchema64Schema,
+    finishedAt: rWorkflowsManageWorkflowRunSchema69Schema,
     retainUntil: rWorkflowsManageWorkflowRunSchema4Schema,
-    runId: rWorkflowsManageWorkflowRunSchema65Schema,
+    runId: rWorkflowsManageWorkflowRunSchema70Schema,
     leaseExpiresAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewAfterSeconds: z
       .number()
@@ -9946,12 +10560,12 @@ export const workflowsManageWorkflowRunResponseSchema = z.union([
     phase: rWorkflowsManageWorkflowRunSchema16Schema,
     status: rWorkflowsManageWorkflowRunSchema17Schema,
     snapshot: rWorkflowsManageWorkflowRunSchema18Schema,
-    summary: rWorkflowsManageWorkflowRunSchema52Schema,
+    summary: rWorkflowsManageWorkflowRunSchema57Schema,
     startedAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewedAt: rWorkflowsManageWorkflowRunSchema4Schema,
-    finishedAt: rWorkflowsManageWorkflowRunSchema64Schema,
+    finishedAt: rWorkflowsManageWorkflowRunSchema69Schema,
     retainUntil: rWorkflowsManageWorkflowRunSchema4Schema,
-    runId: rWorkflowsManageWorkflowRunSchema65Schema,
+    runId: rWorkflowsManageWorkflowRunSchema70Schema,
   }),
 ]);
 
@@ -9995,10 +10609,10 @@ export const workflowsPrepareEnterpriseWorkflowChangeBodySchema =
       z.strictObject({
         kind: z.literal("authorization"),
         grant: z
-          .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema)
+          .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema)
           .max(20),
         revokeAuthorizationIds: z
-          .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema)
+          .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema39Schema)
           .max(100),
       }),
       z.strictObject({
@@ -10065,10 +10679,10 @@ export const workflowsPrepareEnterpriseWorkflowChangeResponseSchema =
       z.strictObject({
         kind: z.literal("authorization"),
         grant: z
-          .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema)
+          .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema36Schema)
           .max(20),
         revokeAuthorizationIds: z
-          .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema)
+          .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema41Schema)
           .max(100),
       }),
       z.strictObject({
@@ -10077,7 +10691,7 @@ export const workflowsPrepareEnterpriseWorkflowChangeResponseSchema =
         reason: z.string().min(1).max(2000),
       }),
     ]),
-    previewId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema34Schema,
+    previewId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema41Schema,
     confirmationDigest: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
     expiresAt: z
       .string()
@@ -10093,6 +10707,39 @@ export const workflowsPrepareEnterpriseWorkflowChangeResponseSchema =
             workflowType: z.string(),
             storeNames: z.array(z.string()),
           }),
+        ),
+      })
+      .optional(),
+    wecomDeliveryImpact: z
+      .strictObject({
+        before: z.union([
+          rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema,
+          z.null(),
+        ]),
+        after: z.union([
+          rWorkflowsPrepareEnterpriseWorkflowChangeSchema29Schema,
+          z.null(),
+        ]),
+        discovery: z.union([
+          z.strictObject({
+            discoveredAt: z
+              .string()
+              .regex(
+                new RegExp(
+                  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                ),
+              ),
+            bots: z
+              .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema42Schema)
+              .max(10),
+            installationId:
+              rWorkflowsPrepareEnterpriseWorkflowChangeSchema41Schema,
+            deviceAlias: rWorkflowsPrepareEnterpriseWorkflowChangeSchema5Schema,
+          }),
+          z.null(),
+        ]),
+        revokedAuthorizationIds: z.array(
+          rWorkflowsPrepareEnterpriseWorkflowChangeSchema41Schema,
         ),
       })
       .optional(),
@@ -10123,7 +10770,7 @@ export const workflowsRecordWorkflowActionBodySchema = z.strictObject({
       assignmentEpoch: bWorkflowsRecordWorkflowActionSchema1Schema,
       controlVersion: bWorkflowsRecordWorkflowActionSchema1Schema,
       receipts: z
-        .array(bWorkflowsRecordWorkflowActionSchema25Schema)
+        .array(bWorkflowsRecordWorkflowActionSchema26Schema)
         .min(1)
         .max(100),
     }),
@@ -10133,7 +10780,7 @@ export const workflowsRecordWorkflowActionBodySchema = z.strictObject({
       runId: bWorkflowsRecordWorkflowActionSchema0Schema,
       assignmentEpoch: bWorkflowsRecordWorkflowActionSchema1Schema,
       controlVersion: bWorkflowsRecordWorkflowActionSchema1Schema,
-      receipt: bWorkflowsRecordWorkflowActionSchema25Schema,
+      receipt: bWorkflowsRecordWorkflowActionSchema26Schema,
     }),
     z.strictObject({
       kind: z.literal("get"),
@@ -10218,6 +10865,18 @@ export const workflowsRecordWorkflowActionResponseSchema = z.union([
             reviewIdentities:
               rWorkflowsRecordWorkflowActionSchema18Schema.optional(),
           }),
+          z.strictObject({
+            storeNames: rWorkflowsRecordWorkflowActionSchema0Schema,
+            window: rWorkflowsRecordWorkflowActionSchema2Schema,
+            kind: z.literal("wecom"),
+            botId: rWorkflowsRecordWorkflowActionSchema20Schema,
+            target: z.strictObject({
+              chatId: rWorkflowsRecordWorkflowActionSchema20Schema,
+              chatType: z.enum(["single", "group"]),
+            }),
+            part: z.enum(["message", "attachment"]),
+            deliveryVersion: rWorkflowsRecordWorkflowActionSchema17Schema,
+          }),
         ]),
         identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
         artifactHash: z.union([
@@ -10226,7 +10885,7 @@ export const workflowsRecordWorkflowActionResponseSchema = z.union([
         ]),
         correlationMarker: z.union([z.string(), z.null()]),
         receipt: z.union([
-          rWorkflowsRecordWorkflowActionSchema20Schema,
+          rWorkflowsRecordWorkflowActionSchema21Schema,
           z.null(),
         ]),
       }),
@@ -10234,17 +10893,32 @@ export const workflowsRecordWorkflowActionResponseSchema = z.union([
   }),
   z.strictObject({
     actions: z.array(
-      z.strictObject({
-        actionId: z.string(),
-        state: z.literal("intent"),
-        permitted: z.literal(true),
-        identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
-      }),
+      z.union([
+        z.strictObject({
+          actionId: z.string(),
+          state: z.literal("intent"),
+          permitted: z.literal(true),
+          identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
+        }),
+        z.strictObject({
+          actionId: z.string(),
+          state: z.enum(["intent", "confirmed", "failed", "unknown"]),
+          permitted: z.literal(false),
+          identityHash: rWorkflowsRecordWorkflowActionSchema7Schema,
+          conflictActionIds: z.array(z.string()),
+          claimedItems: z.number().int().min(0).max(9007199254740991),
+          requestedItems: z.number().int().max(9007199254740991).gt(0),
+          receipt: z.union([
+            rWorkflowsRecordWorkflowActionSchema21Schema,
+            z.null(),
+          ]),
+        }),
+      ]),
     ),
   }),
   z.strictObject({
     recorded: z.number().int().min(-9007199254740991).max(9007199254740991),
-    receipts: z.array(rWorkflowsRecordWorkflowActionSchema20Schema),
+    receipts: z.array(rWorkflowsRecordWorkflowActionSchema21Schema),
   }),
 ]);
 
@@ -10295,53 +10969,53 @@ export const workflowsSaveEnterpriseWorkflowResponseSchema = z.strictObject({
       .max(9007199254740991),
     minimumLauncherVersion: z.string(),
   }),
-  workflowId: z.string().min(1).max(64).regex(new RegExp("^[A-Za-z0-9_-]+$")),
+  workflowId: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
   enterpriseKey: z.string(),
   workflowType: z.enum([
     "meituan-daily-ingestion",
     "meituan-review-operations",
     "weekly-business-report",
   ]),
-  version: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
-  controlVersion: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+  version: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+  controlVersion: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
   controlState: z.enum(["active", "paused", "revoked"]),
-  assignmentEpoch: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+  assignmentEpoch: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
   assignedInstallationId: z.union([z.string(), z.null()]),
   lease: z.strictObject({
     runId: z.union([z.string(), z.null()]),
     expiresAt: z.union([
-      rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+      rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
       z.null(),
     ]),
   }),
   configuration: z.union([
     z.union([
-      rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
-      rWorkflowsSaveEnterpriseWorkflowSchema8Schema,
-      rWorkflowsSaveEnterpriseWorkflowSchema20Schema,
+      rWorkflowsSaveEnterpriseWorkflowSchema3Schema,
+      rWorkflowsSaveEnterpriseWorkflowSchema9Schema,
+      rWorkflowsSaveEnterpriseWorkflowSchema21Schema,
     ]),
     z.null(),
   ]),
   integration: z.strictObject({
     orgId: z.string(),
     enterpriseKey: z.string(),
-    version: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+    version: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
     schemaVersion: z
       .number()
       .int()
       .min(-9007199254740991)
       .max(9007199254740991),
     configuration: z.strictObject({
-      schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema22Schema,
-      timezone: rWorkflowsSaveEnterpriseWorkflowSchema23Schema,
-      sourceAccounts: rWorkflowsSaveEnterpriseWorkflowSchema24Schema,
-      storeMappings: rWorkflowsSaveEnterpriseWorkflowSchema26Schema,
-      exclusions: rWorkflowsSaveEnterpriseWorkflowSchema28Schema,
+      schemaVersion: rWorkflowsSaveEnterpriseWorkflowSchema29Schema,
+      timezone: rWorkflowsSaveEnterpriseWorkflowSchema30Schema,
+      sourceAccounts: rWorkflowsSaveEnterpriseWorkflowSchema31Schema,
+      storeMappings: rWorkflowsSaveEnterpriseWorkflowSchema33Schema,
+      exclusions: rWorkflowsSaveEnterpriseWorkflowSchema35Schema,
     }),
     orderScopeRequired: z.boolean(),
     updatedBy: z.string(),
-    createdAt: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
-    updatedAt: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+    createdAt: rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
+    updatedAt: rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
   }),
   authorizations: z.array(
     z.strictObject({
@@ -10350,40 +11024,40 @@ export const workflowsSaveEnterpriseWorkflowResponseSchema = z.strictObject({
         z.strictObject({
           kind: z.literal("upload"),
           datasets: z
-            .array(rWorkflowsSaveEnterpriseWorkflowSchema30Schema)
+            .array(rWorkflowsSaveEnterpriseWorkflowSchema37Schema)
             .min(1)
             .max(6),
-          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("download"),
           datasets: z
-            .array(rWorkflowsSaveEnterpriseWorkflowSchema31Schema)
+            .array(rWorkflowsSaveEnterpriseWorkflowSchema38Schema)
             .min(1)
             .max(4),
-          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("review_sync"),
           channels: z
-            .array(rWorkflowsSaveEnterpriseWorkflowSchema32Schema)
+            .array(rWorkflowsSaveEnterpriseWorkflowSchema39Schema)
             .min(1)
             .max(2),
-          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("review_publish"),
           channels: z
-            .array(rWorkflowsSaveEnterpriseWorkflowSchema33Schema)
+            .array(rWorkflowsSaveEnterpriseWorkflowSchema40Schema)
             .min(1)
             .max(2),
-          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
         }),
         z.strictObject({
           kind: z.literal("email"),
           purpose: z.enum(["review_drafts", "weekly_report", "exception"]),
-          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema4Schema,
-          recipients: rWorkflowsSaveEnterpriseWorkflowSchema17Schema,
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+          recipients: rWorkflowsSaveEnterpriseWorkflowSchema18Schema,
           allowedSender: z
             .string()
             .max(254)
@@ -10392,19 +11066,42 @@ export const workflowsSaveEnterpriseWorkflowResponseSchema = z.strictObject({
                 "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
               ),
             ),
-          deliveryVersion: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+          deliveryVersion: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+        }),
+        z.strictObject({
+          kind: z.literal("wecom"),
+          storeNames: rWorkflowsSaveEnterpriseWorkflowSchema5Schema,
+          botId: rWorkflowsSaveEnterpriseWorkflowSchema25Schema,
+          targets: rWorkflowsSaveEnterpriseWorkflowSchema26Schema,
         }),
       ]),
-      configurationVersion: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
-      controlVersion: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+      configurationVersion: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+      controlVersion: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
       grantedBy: z.string(),
-      grantedAt: rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+      grantedAt: rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
       revokedAt: z.union([
-        rWorkflowsSaveEnterpriseWorkflowSchema1Schema,
+        rWorkflowsSaveEnterpriseWorkflowSchema2Schema,
         z.null(),
       ]),
     }),
   ),
+  wecomDiscovery: z
+    .union([
+      z.strictObject({
+        discoveredAt: z
+          .string()
+          .regex(
+            new RegExp(
+              "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            ),
+          ),
+        bots: z.array(rWorkflowsSaveEnterpriseWorkflowSchema41Schema).max(10),
+        installationId: rWorkflowsSaveEnterpriseWorkflowSchema0Schema,
+        deviceAlias: rWorkflowsSaveEnterpriseWorkflowSchema6Schema,
+      }),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export type WorkflowsSaveEnterpriseWorkflowResponse = z.infer<
@@ -11469,7 +12166,7 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_CONFLICT",
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
-    summary: "读取单个自动任务的配置、来源与授权",
+    summary: "读取单个自动任务的配置、来源、授权与指定主机登记的企微候选",
   },
   "workflows.getWorkflowStatus": {
     method: "POST",
@@ -11544,7 +12241,7 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_CONFLICT",
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
-    summary: "登记主机、记录就绪检查、切换接管或迁移任务",
+    summary: "登记主机、记录就绪检查和企微候选、切换接管或迁移任务",
   },
   "workflows.manageWorkflowRun": {
     method: "POST",
@@ -11594,7 +12291,7 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_CONFLICT",
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
-    summary: "准备一次配置、来源、授权或控制状态变更并返回确认摘要",
+    summary: "准备配置、来源、授权或控制状态变更并返回确认摘要及企微投递影响",
   },
   "workflows.recordWorkflowAction": {
     method: "POST",

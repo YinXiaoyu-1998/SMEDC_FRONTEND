@@ -3,6 +3,7 @@ import {
   permissionsEnterprisesListResponseSchema,
   permissionsStoresListResponseSchema,
   webApiRoutes,
+  workflowsGetEnterpriseWorkflowResponseSchema,
   workflowsGetWorkflowStatusResponseSchema,
   workflowsListEnterpriseWorkflowsResponseSchema,
   workflowsPrepareEnterpriseWorkflowChangeResponseSchema,
@@ -12,6 +13,7 @@ import {
 import type {
   PermissionsEnterprisesListResponse,
   PermissionsStoresListResponse,
+  WorkflowsGetEnterpriseWorkflowBody,
   WorkflowsGetEnterpriseWorkflowResponse,
   WorkflowsListEnterpriseWorkflowsBody,
   WorkflowsGetWorkflowStatusBody,
@@ -30,6 +32,20 @@ export const workflowQueryKeys = {
   stores: (orgId: string) => ["workflows", "stores", orgId] as const,
   grantorNames: (orgId: string) =>
     ["workflows", "grantor-names", orgId] as const,
+  weeklyDiscovery: (
+    orgId: string,
+    enterpriseKey: string,
+    installationId: string | null,
+    revision: number,
+  ) =>
+    [
+      "workflows",
+      "wecom-discovery",
+      orgId,
+      enterpriseKey,
+      installationId,
+      revision,
+    ] as const,
   bundle: (orgId: string, enterpriseKey: string) =>
     ["workflows", "bundle", orgId, enterpriseKey] as const,
 };
@@ -52,10 +68,11 @@ type ActionInventoryResponse = Extract<
   { readonly actions: readonly unknown[] }
 >;
 type ActionInventoryEntry = ActionInventoryResponse["actions"][number];
-export type ActionIdentity = Extract<
+type RecordedWorkflowAction = Extract<
   ActionInventoryEntry,
   { readonly identity: unknown }
->["identity"];
+>;
+export type ActionIdentity = RecordedWorkflowAction["identity"];
 
 export async function listEnterprises(
   client: WorkflowClient,
@@ -129,6 +146,22 @@ export async function loadEnterpriseWorkflows(
   return { views, integration, needsConfiguration };
 }
 
+export async function readEnterpriseWorkflow(
+  client: WorkflowClient,
+  body: WorkflowsGetEnterpriseWorkflowBody,
+): Promise<WorkflowView> {
+  return requestWebApi(
+    {
+      method: "POST",
+      path: webApiRoutes["workflows.getEnterpriseWorkflow"].path,
+      params: { orgId: client.orgId },
+      csrfToken: client.csrfToken,
+      body,
+    },
+    workflowsGetEnterpriseWorkflowResponseSchema,
+  );
+}
+
 export async function readWorkflowStatus(
   client: WorkflowClient,
   body: WorkflowsGetWorkflowStatusBody,
@@ -183,8 +216,16 @@ export async function readActionIdentities(
   workflowId: string,
   actionIds: readonly string[],
 ): Promise<ReadonlyMap<string, ActionIdentity>> {
-  const details = new Map<string, ActionIdentity>();
-  if (actionIds.length === 0) return details;
+  const actions = await readWorkflowActions(client, workflowId, actionIds);
+  return new Map(actions.map(({ actionId, identity }) => [actionId, identity]));
+}
+
+export async function readWorkflowActions(
+  client: WorkflowClient,
+  workflowId: string,
+  actionIds: readonly string[],
+): Promise<RecordedWorkflowAction[]> {
+  if (actionIds.length === 0) return [];
 
   const response = await requestWebApi(
     {
@@ -200,9 +241,9 @@ export async function readActionIdentities(
     workflowsRecordWorkflowActionResponseSchema,
   );
 
-  if (!("actions" in response)) return details;
-  for (const action of response.actions) {
-    if ("identity" in action) details.set(action.actionId, action.identity);
-  }
-  return details;
+  return "actions" in response
+    ? response.actions.filter(
+        (action): action is RecordedWorkflowAction => "identity" in action,
+      )
+    : [];
 }

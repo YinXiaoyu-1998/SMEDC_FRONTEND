@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import { ErrorNotice } from "@/features/workflows/ErrorNotice";
+import { WeComDeliveryDetails } from "@/features/workflows/WeComDelivery";
 import { Summary } from "@/features/workflows/Summary";
 import {
   WorkflowEditError,
@@ -120,9 +121,36 @@ export function WorkflowEditDialog({
                   )}
                 </p>
                 <h3>{w(review.status === "conflict" ? "latest" : "before")}</h3>
-                <Summary value={review.before} />
+                {review.reviewingWeComDelivery && review.wecomDeliveryImpact ? (
+                  <WeComDeliveryDetails
+                    delivery={review.wecomDeliveryImpact.before}
+                    discovery={review.wecomDeliveryImpact.discovery}
+                  />
+                ) : (
+                  <Summary value={review.before} />
+                )}
                 <h3>{w(review.status === "conflict" ? "draft" : "after")}</h3>
-                <Summary value={review.after} />
+                {review.reviewingWeComDelivery && review.wecomDeliveryImpact ? (
+                  <>
+                    <WeComDeliveryDetails
+                      delivery={review.wecomDeliveryImpact.after}
+                      discovery={review.wecomDeliveryImpact.discovery}
+                    />
+                    {review.wecomDeliveryImpact.after?.enabled ? (
+                      <p>{w("wecomReviewHelp")}</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <Summary value={review.after} />
+                )}
+                {review.wecomDeliveryImpact?.revokedAuthorizationIds.length ? (
+                  <>
+                    <h3>{w("wecomAuthorizationsRevoked")}</h3>
+                    <Summary
+                      value={review.wecomDeliveryImpact.revokedAuthorizationIds}
+                    />
+                  </>
+                ) : null}
                 {review.impact === undefined ? null : (
                   <>
                     <h3>{w("impact")}</h3>

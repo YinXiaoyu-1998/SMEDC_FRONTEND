@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 
 import type { WorkflowsSaveEnterpriseWorkflowResponse } from "@/api/generated/contract";
 import { appPaths } from "@/app/paths";
@@ -16,7 +17,12 @@ import {
   WorkflowEditError,
   type SubmitWorkflowEdit,
 } from "@/features/workflows/recordEdits";
-import type { WorkflowBundle, WorkflowClient } from "@/features/workflows/api";
+import {
+  readEnterpriseWorkflow,
+  workflowQueryKeys,
+  type WorkflowBundle,
+  type WorkflowClient,
+} from "@/features/workflows/api";
 import type {
   WorkflowStore,
   WorkflowType,
@@ -107,6 +113,32 @@ export function WorkflowEditor({
   const [statusRevision, setStatusRevision] = useState(0);
 
   const view = bundle.views[selected];
+  const installationId = view?.assignedInstallationId ?? null;
+  const discoveryEnabled =
+    selected === "weekly-business-report" && view !== undefined;
+  const discoveryQuery = useQuery({
+    queryKey: workflowQueryKeys.weeklyDiscovery(
+      client.orgId,
+      enterpriseKey,
+      installationId,
+      statusRevision,
+    ),
+    queryFn: async () => {
+      const current = await readEnterpriseWorkflow(client, {
+        enterpriseKey,
+        workflowType: "weekly-business-report",
+      });
+      return current.wecomDiscovery ?? null;
+    },
+    enabled: discoveryEnabled,
+    retry: false,
+  });
+  const discovery = discoveryEnabled
+    ? discoveryQuery.data === undefined
+      ? view?.wecomDiscovery
+      : discoveryQuery.data
+    : undefined;
+
   const configuration = configurationFor(bundle.views, selected);
   const product = workflowSourceProduct(selected);
   const integration =
@@ -191,6 +223,12 @@ export function WorkflowEditor({
           (account) => account.product === "meituan_reviews",
         )}
         stores={stores}
+        discovery={discovery}
+        refreshCandidates={
+          discoveryEnabled
+            ? () => discoveryQuery.refetch({ throwOnError: true })
+            : undefined
+        }
         disabled={false}
         submitEdit={submitEdit}
       />
@@ -213,6 +251,7 @@ export function WorkflowEditor({
         type={selected}
         stores={stores}
         grantorNames={grantorNames}
+        discovery={discovery}
         submitEdit={submitEdit}
         disabled={false}
       />
