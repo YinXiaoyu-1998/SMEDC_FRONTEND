@@ -11,6 +11,7 @@ import {
   type WorkflowClient,
 } from "@/features/workflows/api";
 import type { WorkflowView } from "@/features/workflows/model";
+import { WeeklyDeliveryResults } from "@/features/workflows/WeeklyDeliveryResults";
 import { useWorkflowText } from "@/features/workflows/text";
 
 import styles from "@/features/workflows/Page.module.css";
@@ -175,6 +176,16 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
             </div>
           </dl>
 
+          {view.workflowType === "weekly-business-report" &&
+          latestRun !== undefined ? (
+            <WeeklyDeliveryResults
+              key={latestRun.id}
+              client={client}
+              workflowId={workflowId}
+              runId={latestRun.id}
+            />
+          ) : null}
+
           {status.assignedInstallationId === null ? (
             <p className={styles.hint}>
               {w(
@@ -236,6 +247,13 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               {runs.slice(1).map((run) => (
                 <div className={styles.runRow} key={run.id}>
                   <RunSummary run={run} />
+                  {view.workflowType === "weekly-business-report" ? (
+                    <WeeklyDeliveryResults
+                      client={client}
+                      workflowId={workflowId}
+                      runId={run.id}
+                    />
+                  ) : null}
                 </div>
               ))}
               {runCursor === null ? null : (

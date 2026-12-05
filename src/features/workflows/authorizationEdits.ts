@@ -5,6 +5,8 @@ import type {
   Dataset,
   EmailPurpose,
   ReviewChannel,
+  WeComDelivery,
+  WeComDiscovery,
   WorkflowAuthorization,
   WorkflowStore,
   WorkflowType,
@@ -15,6 +17,7 @@ import {
   buildAuthorizationScope,
   defaultAuthorizationDraft,
   isActiveAuthorization,
+  sameWeComTarget,
   WEEKLY_DOWNLOAD_DATASETS,
   workflowEmailPurpose,
 } from "@/features/workflows/model";
@@ -74,6 +77,14 @@ export function authorizationRecord(
     };
   }
 
+  if (scope.kind === "wecom") {
+    return {
+      saved,
+      purpose: null,
+      draft: { ...draft, botId: scope.botId, targets: scope.targets },
+    };
+  }
+
   return {
     saved,
     purpose: workflowEmailPurpose(type),
@@ -107,6 +118,7 @@ export function authorizationScopeAllowed(
   type: WorkflowType,
   allowedStores: readonly string[],
   { draft, purpose }: AuthorizationRecord,
+  delivery?: WeComDelivery,
 ): boolean {
   if (
     !authorizationActions(type).includes(draft.kind) ||
@@ -117,6 +129,18 @@ export function authorizationScopeAllowed(
   if (draft.kind === "email") {
     return purpose === workflowEmailPurpose(type);
   }
+  if (draft.kind === "wecom") {
+    return (
+      delivery?.enabled === true &&
+      draft.botId !== undefined &&
+      draft.botId === delivery.botId &&
+      draft.targets?.every((target) =>
+        delivery.targets.some((candidate) =>
+          sameWeComTarget(candidate, target),
+        ),
+      ) === true
+    );
+  }
   if (draft.kind === "download" || draft.kind === "upload") {
     return draft.datasets.every((name) =>
       authorizationDatasets(draft.kind).includes(name),
@@ -125,7 +149,18 @@ export function authorizationScopeAllowed(
   return draft.channels.every((channel) => reviewChannels.includes(channel));
 }
 
-function scopeForReview(scope: AuthorizationScope) {
+type WeComScope = Extract<AuthorizationScope, { kind: "wecom" }>;
+type DescribeWeCom = (
+  scope: WeComScope,
+  discovery?: WeComDiscovery | null,
+) => unknown;
+
+function scopeForReview(
+  scope: AuthorizationScope,
+  describeWeCom?: (scope: WeComScope) => unknown,
+) {
+  if (scope.kind === "wecom" && describeWeCom !== undefined)
+    return describeWeCom(scope);
   if (scope.kind !== "email") return scope;
   const { kind, purpose, storeNames, recipients, allowedSender } = scope;
   return { kind, purpose, storeNames, recipients, allowedSender };
@@ -135,6 +170,7 @@ export function authorizationRecordEdit(
   type: WorkflowType,
   stores: readonly WorkflowStore[],
   operation: RecordOperation<AuthorizationRecord>,
+  describeWeCom?: DescribeWeCom,
 ): WorkflowEdit {
   const original = operation.kind === "add" ? null : operation.original.saved;
   const targetId = original?.authorizationId;
@@ -152,25 +188,38 @@ export function authorizationRecordEdit(
     ) ?? null;
 
   return {
+    confirmation:
+      scope?.kind === "wecom" || original?.scope.kind === "wecom"
+        ? "standard"
+        : undefined,
     before: original,
     after: scope === null ? null : { scope },
     current,
-    review: (bundle) => {
+    review: (bundle, discovery) => {
       const saved = current(bundle);
+      const describe =
+        describeWeCom === undefined
+          ? undefined
+          : (scope: WeComScope) => describeWeCom(scope, discovery);
       return {
         before:
           saved === null
             ? null
             : {
-                scope: scopeForReview(authorizationDisplayScope(saved.scope)),
+                scope: scopeForReview(
+                  authorizationDisplayScope(saved.scope),
+                  describe,
+                ),
                 ...(saved.revokedAt === null
                   ? {}
                   : { revokedAt: saved.revokedAt }),
               },
-        after: scope === null ? null : { scope: scopeForReview(scope) },
+        after:
+          scope === null ? null : { scope: scopeForReview(scope, describe) },
       };
     },
     change: (bundle) => {
+      const configuration = bundle.views[type]?.configuration;
       if (operation.kind !== "add") {
         const target = current(bundle);
         if (target === null || !isActiveAuthorization(target)) {
@@ -184,6 +233,9 @@ export function authorizationRecordEdit(
             type,
             allowedAuthorizationStores(bundle.views[type], stores),
             value,
+            configuration?.type === "weekly-business-report"
+              ? configuration.wecomDelivery
+              : undefined,
           ))
       ) {
         throw new WorkflowEditError("authorizationScopeChanged");

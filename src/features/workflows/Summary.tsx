@@ -42,7 +42,10 @@ export function Summary({ value }: SummaryProps) {
           <div className={styles.summaryRow} key={key}>
             <dt>{w(key)}</dt>
             <dd>
-              <SummaryValue value={item} />
+              <SummaryValue
+                value={item}
+                translateStrings={key !== "wecomBot" && key !== "wecomTargets"}
+              />
             </dd>
           </div>
         ))}
@@ -53,7 +56,10 @@ export function Summary({ value }: SummaryProps) {
   return <SummaryValue value={value} />;
 }
 
-function SummaryValue({ value }: SummaryProps) {
+function SummaryValue({
+  value,
+  translateStrings = true,
+}: SummaryProps & { readonly translateStrings?: boolean }) {
   const { w } = useWorkflowText();
 
   if (value === null || value === undefined) {
@@ -65,7 +71,7 @@ function SummaryValue({ value }: SummaryProps) {
       <ul className={styles.summaryList}>
         {value.map((item, index) => (
           <li key={index}>
-            <SummaryValue value={item} />
+            <SummaryValue value={item} translateStrings={translateStrings} />
           </li>
         ))}
       </ul>
@@ -79,7 +85,7 @@ function SummaryValue({ value }: SummaryProps) {
   }
   if (typeof value === "string") {
     // 已知词条（如 meituan_reviews）翻译，业务名称没有词条时原样返回
-    return <span>{w(value)}</span>;
+    return <span>{translateStrings ? w(value) : value}</span>;
   }
   return <span>{String(value)}</span>;
 }

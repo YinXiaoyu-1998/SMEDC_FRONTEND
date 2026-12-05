@@ -16,6 +16,9 @@ import {
   type AuthorizationRecord,
 } from "@/features/workflows/authorizationEdits";
 import type {
+  AuthorizationDraft,
+  WeComDelivery,
+  WeComDiscovery,
   WorkflowAuthorization,
   WorkflowStore,
   WorkflowType,
@@ -25,9 +28,13 @@ import {
   authorizationActions,
   defaultAuthorizationDraft,
   isActiveAuthorization,
+  sameWeComTarget,
   validateAuthorizationDraft,
   workflowEmailPurpose,
+  wecomDeliveryAvailable,
 } from "@/features/workflows/model";
+import { WeComTargetChecklist } from "@/features/workflows/WeComDelivery";
+import { wecomDestinationLabels } from "@/features/workflows/wecomLabels";
 import type { SubmitWorkflowEdit } from "@/features/workflows/recordEdits";
 import {
   RecordDetails,
@@ -72,6 +79,7 @@ export interface AuthorizationSectionProps {
   readonly view: WorkflowView | undefined;
   readonly type: WorkflowType;
   readonly stores: readonly WorkflowStore[];
+  readonly discovery?: WeComDiscovery | null | undefined;
   readonly grantorNames: ReadonlyMap<string, string> | undefined;
   readonly disabled: boolean;
   readonly submitEdit: SubmitWorkflowEdit;
@@ -82,6 +90,7 @@ export function AuthorizationSection({
   type,
   stores,
   grantorNames,
+  discovery,
   disabled,
   submitEdit,
 }: AuthorizationSectionProps) {
@@ -89,6 +98,10 @@ export function AuthorizationSection({
   const text = (key: keyof typeof messages) =>
     resolveText(messages, locale, key);
   const allowedStores = allowedAuthorizationStores(view, stores);
+  const delivery =
+    view?.configuration?.type === "weekly-business-report"
+      ? view.configuration.wecomDelivery
+      : undefined;
   const records =
     view?.authorizations.map((saved) => authorizationRecord(type, saved)) ?? [];
   const isActive = ({ saved }: AuthorizationRecord) =>
@@ -112,6 +125,7 @@ export function AuthorizationSection({
             <AuthorizationDetails
               authorization={saved}
               grantorName={grantorNames?.get(saved.grantedBy)}
+              discovery={discovery}
             />
           )
         }
@@ -121,19 +135,49 @@ export function AuthorizationSection({
             type={type}
             allowedStores={allowedStores}
             record={record}
+            delivery={delivery}
+            discovery={discovery}
             disabled={disabled}
             onChange={onChange}
           />
         )}
         editFor={(operation) =>
-          authorizationRecordEdit(type, stores, operation)
+          authorizationRecordEdit(
+            type,
+            stores,
+            operation,
+            (scope, previewDiscovery) => ({
+              action: scope.kind,
+              stores: scope.storeNames,
+              ...wecomDestinationLabels(
+                scope.botId,
+                scope.targets,
+                previewDiscovery === undefined ? discovery : previewDiscovery,
+                w,
+              ),
+            }),
+          )
         }
         submitEdit={submitEdit}
         validate={(record) => {
           const errors = validateAuthorizationDraft(record.draft);
-          if (!authorizationScopeAllowed(type, allowedStores, record))
+          if (record.draft.kind === "wecom" && delivery?.enabled !== true)
+            return w("wecomAuthorizationHelp");
+          if (!authorizationScopeAllowed(type, allowedStores, record, delivery))
             return text("updateScope");
           if (errors.scope !== undefined) return w(errors.scope);
+          if (
+            record.draft.kind === "wecom" &&
+            !wecomDeliveryAvailable(
+              {
+                enabled: true,
+                botId: record.draft.botId ?? "",
+                targets: [...(record.draft.targets ?? [])],
+              },
+              discovery,
+            )
+          )
+            return w("wecomInvalid");
           if (
             errors.recipients !== undefined ||
             errors.allowedSender !== undefined
@@ -164,9 +208,11 @@ export function AuthorizationSection({
 function AuthorizationDetails({
   authorization,
   grantorName,
+  discovery,
 }: {
   readonly authorization: WorkflowAuthorization;
   readonly grantorName: string | undefined;
+  readonly discovery: WeComDiscovery | null | undefined;
 }) {
   const { locale, w } = useWorkflowText();
   const text = (key: keyof typeof messages) =>
@@ -193,6 +239,17 @@ function AuthorizationDetails({
       label: text("channelScope"),
       value: scope.channels.map(w).join("\n"),
     });
+  } else if (scope.kind === "wecom") {
+    const labels = wecomDestinationLabels(
+      scope.botId,
+      scope.targets,
+      discovery,
+      w,
+    );
+    fields.push(
+      { label: w("wecomBot"), value: labels.wecomBot ?? scope.botId },
+      { label: w("wecomTargets"), value: labels.wecomTargets.join("\n") },
+    );
   } else {
     fields.push(
       { label: w("purpose"), value: w(scope.purpose) },
@@ -221,12 +278,16 @@ function AuthorizationFields({
   type,
   allowedStores,
   record,
+  delivery,
+  discovery,
   disabled,
   onChange,
 }: {
   readonly type: WorkflowType;
   readonly allowedStores: readonly string[];
   readonly record: AuthorizationRecord;
+  readonly delivery: WeComDelivery | undefined;
+  readonly discovery: WeComDiscovery | null | undefined;
   readonly disabled: boolean;
   readonly onChange: (value: AuthorizationRecord) => void;
 }) {
@@ -271,6 +332,9 @@ function AuthorizationFields({
                 ...defaultAuthorizationDraft(type),
                 kind,
                 storeNames: draft.storeNames,
+                ...(kind === "wecom" && delivery?.botId !== undefined
+                  ? { botId: delivery.botId, targets: [] }
+                  : {}),
               },
               purpose: allowedPurpose,
             });
@@ -337,6 +401,14 @@ function AuthorizationFields({
           }
         />
       )}
+      {draft.kind === "wecom" && delivery?.enabled && (
+        <WeComAuthorizationFields
+          draft={draft}
+          delivery={delivery}
+          discovery={discovery}
+          onChange={(draft) => onChange({ ...record, draft })}
+        />
+      )}
       {draft.kind === "email" && (
         <>
           <SelectField
@@ -379,5 +451,46 @@ function AuthorizationFields({
         </>
       )}
     </div>
+  );
+}
+
+function WeComAuthorizationFields({
+  draft,
+  delivery,
+  discovery,
+  onChange,
+}: {
+  readonly draft: AuthorizationDraft;
+  readonly delivery: WeComDelivery;
+  readonly discovery: WeComDiscovery | null | undefined;
+  readonly onChange: (draft: AuthorizationDraft) => void;
+}) {
+  const { w } = useWorkflowText();
+  const bot = discovery?.bots.find(({ botId }) => botId === delivery.botId);
+  const candidates =
+    bot?.targets.filter((target) =>
+      delivery.targets.some((configured) =>
+        sameWeComTarget(configured, target),
+      ),
+    ) ?? [];
+  const labels = wecomDestinationLabels(delivery.botId, [], discovery, w);
+
+  return (
+    <>
+      <RecordDetails
+        fields={[{ label: w("wecomBot"), value: labels.wecomBot }]}
+      />
+      {candidates.length === 0 ? (
+        <p className={styles.hint}>{w("wecomCandidatesHelp")}</p>
+      ) : null}
+      <WeComTargetChecklist
+        candidates={candidates}
+        selected={draft.targets ?? []}
+        onChange={(targets) => {
+          if (delivery.botId !== undefined)
+            onChange({ ...draft, botId: delivery.botId, targets });
+        }}
+      />
+    </>
   );
 }

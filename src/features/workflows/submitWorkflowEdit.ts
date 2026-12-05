@@ -84,14 +84,20 @@ export function createWorkflowSubmit({
         }
       };
 
-      if (preview.impact?.affectedWorkflows.length) {
+      if (
+        edit.confirmation !== undefined ||
+        preview.impact?.affectedWorkflows.length ||
+        preview.wecomDeliveryImpact !== undefined
+      ) {
         return {
           status: "impact",
-          ...(edit.review?.(base) ?? {
+          ...(edit.review?.(base, preview.wecomDeliveryImpact?.discovery) ?? {
             before: edit.current(base),
             after: edit.after,
           }),
           impact: preview.impact,
+          wecomDeliveryImpact: preview.wecomDeliveryImpact,
+          reviewingWeComDelivery: edit.confirmation === "wecom_delivery",
           confirm: commit,
         };
       }

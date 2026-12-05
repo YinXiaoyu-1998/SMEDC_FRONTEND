@@ -13,6 +13,7 @@ import {
 } from "@/features/workflows/Fields";
 import {
   configurationFor,
+  disabledWeComDelivery,
   firstConfigurationError,
   validateConfiguration,
   type DailyIngestionConfiguration,
@@ -20,16 +21,23 @@ import {
   type ReviewOperationsConfiguration,
   type SourceAccount,
   type WeeklyReportConfiguration,
+  type WeComDiscovery,
   type WorkflowConfiguration,
   type WorkflowStore,
+  wecomDeliveryAvailable,
 } from "@/features/workflows/model";
 import { ReportGroups } from "@/features/workflows/ReportGroups";
 import { ReviewExclusions } from "@/features/workflows/ReviewExclusions";
+import {
+  WeComDeliveryDetails,
+  WeComDeliveryFields,
+} from "@/features/workflows/WeComDelivery";
 import { WorkflowEditDialog } from "@/features/workflows/WorkflowEditDialog";
 import { RecordDetails } from "@/features/workflows/WorkflowRecordList";
 import {
   WorkflowEditError,
   type SubmitWorkflowEdit,
+  type WorkflowEdit,
 } from "@/features/workflows/recordEdits";
 import { useWorkflowText } from "@/features/workflows/text";
 
@@ -51,6 +59,8 @@ export interface ConfigurationSectionProps {
   readonly configured: boolean;
   readonly accounts: readonly SourceAccount[];
   readonly stores: readonly WorkflowStore[];
+  readonly discovery?: WeComDiscovery | null | undefined;
+  readonly refreshCandidates?: (() => Promise<unknown>) | undefined;
   readonly disabled: boolean;
   readonly submitEdit: SubmitWorkflowEdit;
 }
@@ -100,6 +110,8 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   update,
   detail,
   fields,
+  validateDraft,
+  confirmation,
 }: {
   readonly title: string;
   readonly configuration: C;
@@ -108,6 +120,8 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   readonly submitEdit: SubmitWorkflowEdit;
   readonly read: (configuration: C) => T;
   readonly update: (configuration: C, value: T) => C;
+  readonly validateDraft?: (value: T, previous: T) => string | undefined;
+  readonly confirmation?: WorkflowEdit["confirmation"];
   readonly detail: (value: T) => ReactNode;
   readonly fields: (value: T, onChange: (value: T) => void) => ReactNode;
 }) {
@@ -119,10 +133,16 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
     trigger: HTMLElement;
   } | null>(null);
   const current = read(configuration);
-  const invalid =
-    draft === null
-      ? null
-      : configurationError(update(configuration, draft.value));
+  const next = draft === null ? null : update(configuration, draft.value);
+  const invalid = next === null ? null : configurationError(next);
+  const draftError =
+    draft === null ? undefined : validateDraft?.(draft.value, current);
+  const unchanged =
+    draft !== null &&
+    next !== null &&
+    [draft.value, read(next)].some(
+      (value) => stableSerialize(value) === stableSerialize(draft.before),
+    );
   return (
     <section className={styles.subpanel} aria-labelledby={titleId}>
       <div className={records.heading}>
@@ -146,15 +166,13 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
       {draft === null ? null : (
         <WorkflowEditDialog
           title={`${w("recordEdit")} · ${title}`}
-          actionLabel={w("recordSave")}
-          disabled={
-            invalid !== null ||
-            stableSerialize(draft.value) === stableSerialize(draft.before)
-          }
+          actionLabel={w(confirmation === undefined ? "recordSave" : "preview")}
+          disabled={invalid !== null || draftError !== undefined || unchanged}
           onClose={() => setDraft(null)}
           trigger={draft.trigger}
           onSubmit={() =>
             submitEdit({
+              confirmation,
               before: draft.before,
               after: draft.value,
               current: (bundle) =>
@@ -173,6 +191,9 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
           }
         >
           {fields(draft.value, (value) => setDraft({ ...draft, value }))}
+          {draftError === undefined ? null : (
+            <p className={styles.hint}>{w(draftError)}</p>
+          )}
           {invalid === null ? null : (
             <p className={styles.hint}>
               {w(invalid.message)} {invalid.details}
@@ -306,6 +327,9 @@ function MailSettings<
           ]}
         />
       )}
+      confirmation={
+        configuration.type === "weekly-business-report" ? "standard" : undefined
+      }
       fields={(mail, onChange) => (
         <MailFields mail={mail} onChange={onChange} errors={{}} />
       )}
@@ -318,6 +342,8 @@ export function ConfigurationSection({
   configured,
   accounts,
   stores,
+  discovery,
+  refreshCandidates,
   disabled,
   submitEdit,
 }: ConfigurationSectionProps) {
@@ -505,6 +531,37 @@ export function ConfigurationSection({
             submitEdit={submitEdit}
             read={(config) => config.delivery}
             update={(config, delivery) => ({ ...config, delivery })}
+          />
+          <SettingsCard
+            title={w("wecomDelivery")}
+            configuration={configuration}
+            disabled={disabled}
+            blockedReason={blockedReason}
+            submitEdit={submitEdit}
+            confirmation="wecom_delivery"
+            read={(config) => config.wecomDelivery ?? disabledWeComDelivery}
+            update={(config, wecomDelivery) => ({
+              ...config,
+              wecomDelivery: wecomDelivery.enabled
+                ? wecomDelivery
+                : disabledWeComDelivery,
+            })}
+            validateDraft={(delivery, previous) =>
+              wecomDeliveryAvailable(delivery, discovery, previous)
+                ? undefined
+                : "wecomInvalid"
+            }
+            detail={(delivery) => (
+              <WeComDeliveryDetails delivery={delivery} discovery={discovery} />
+            )}
+            fields={(delivery, onChange) => (
+              <WeComDeliveryFields
+                delivery={delivery}
+                discovery={discovery}
+                onChange={onChange}
+                onRefresh={refreshCandidates}
+              />
+            )}
           />
           <p className={styles.hint}>{w("localReport")}</p>
         </>

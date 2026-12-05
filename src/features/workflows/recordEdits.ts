@@ -1,5 +1,9 @@
+import type { WorkflowsPrepareEnterpriseWorkflowChangeResponse } from "@/api/generated/contract";
 import type { WorkflowBundle } from "@/features/workflows/api";
-import type { WorkflowChange } from "@/features/workflows/model";
+import type {
+  WeComDiscovery,
+  WorkflowChange,
+} from "@/features/workflows/model";
 
 export type RecordOperation<T> =
   | { readonly kind: "add"; readonly value: T }
@@ -11,7 +15,11 @@ export interface WorkflowEdit {
   readonly after: unknown;
   readonly current: (bundle: WorkflowBundle) => unknown;
   readonly change: (bundle: WorkflowBundle) => WorkflowChange;
-  readonly review?: (bundle: WorkflowBundle) => {
+  readonly confirmation?: "standard" | "wecom_delivery" | undefined;
+  readonly review?: (
+    bundle: WorkflowBundle,
+    discovery?: WeComDiscovery | null,
+  ) => {
     readonly before: unknown;
     readonly after: unknown;
   };
@@ -24,6 +32,8 @@ export type WorkflowEditResult =
       readonly before: unknown;
       readonly after: unknown;
       readonly impact?: unknown;
+      readonly reviewingWeComDelivery?: boolean;
+      readonly wecomDeliveryImpact?: WorkflowsPrepareEnterpriseWorkflowChangeResponse["wecomDeliveryImpact"];
       readonly confirm: () => Promise<WorkflowEditResult>;
     };
 

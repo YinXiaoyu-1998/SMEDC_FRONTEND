@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+
+import { ActionButton } from "@/ui/ActionButton";
+import {
+  readWorkflowActions,
+  readWorkflowStatus,
+  type WorkflowClient,
+} from "@/features/workflows/api";
+import { ErrorNotice } from "@/features/workflows/ErrorNotice";
+import { WeComDestinationDetails } from "@/features/workflows/WeComDelivery";
+import { RecordDetails } from "@/features/workflows/WorkflowRecordList";
+import { useWorkflowText } from "@/features/workflows/text";
+
+import styles from "@/features/workflows/Page.module.css";
+
+export function WeeklyDeliveryResults({
+  client,
+  workflowId,
+  runId,
+}: {
+  readonly client: WorkflowClient;
+  readonly workflowId: string;
+  readonly runId: string;
+}) {
+  const { w } = useWorkflowText();
+  const [open, setOpen] = useState(false);
+  const results = useInfiniteQuery({
+    queryKey: [
+      "workflows",
+      "delivery-results",
+      client.orgId,
+      workflowId,
+      runId,
+    ],
+    enabled: open,
+    retry: false,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const status = await readWorkflowStatus(client, {
+        workflowId,
+        runId,
+        limit: 100,
+        ...(pageParam === null ? {} : { actionCursor: pageParam }),
+      });
+      const actions = await readWorkflowActions(
+        client,
+        workflowId,
+        status.runActionRefs?.map(({ actionId }) => actionId) ?? [],
+      );
+      return {
+        actions: actions.filter(
+          ({ identity }) =>
+            identity.kind === "email" || identity.kind === "wecom",
+        ),
+        discovery: status.wecomDiscovery,
+        nextCursor: status.nextRunActionCursor ?? null,
+      };
+    },
+    getNextPageParam: (page) => page.nextCursor,
+  });
+  const pages = results.data?.pages ?? [];
+  const actions = new Map(
+    pages.flatMap((page) =>
+      page.actions.map((action) => [action.actionId, action] as const),
+    ),
+  );
+  const discovery = pages[0]?.discovery;
+
+  return (
+    <details
+      className={styles.statusDetails}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{w("weeklyDeliveryResults")}</summary>
+      <ErrorNotice error={results.error} />
+      {open && results.isPending && !results.isError ? (
+        <p role="status">{w("loading")}</p>
+      ) : null}
+      {results.isSuccess && actions.size === 0 && !results.hasNextPage ? (
+        <p className={styles.hint}>{w("weeklyDeliveryResultsEmpty")}</p>
+      ) : null}
+      <div className={styles.stack}>
+        {Array.from(actions.values(), ({ actionId, identity, state }) => (
+          <div className={styles.subpanel} key={actionId}>
+            <strong>
+              {w(identity.kind)} · {w(state)}
+            </strong>
+            {identity.kind === "wecom" ? (
+              <>
+                <WeComDestinationDetails
+                  botId={identity.botId}
+                  targets={[identity.target]}
+                  discovery={discovery}
+                />
+                <RecordDetails
+                  fields={[{ label: w("part"), value: w(identity.part) }]}
+                />
+              </>
+            ) : identity.kind === "email" ? (
+              <RecordDetails
+                fields={[
+                  { label: w("allowedSender"), value: identity.sender },
+                  {
+                    label: w("recipients"),
+                    value: identity.recipients.join("\n"),
+                  },
+                ]}
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
+      {results.hasNextPage ? (
+        <ActionButton
+          label={w("more")}
+          variant="secondary"
+          busy={results.isFetchingNextPage}
+          onRun={() => void results.fetchNextPage()}
+        />
+      ) : null}
+    </details>
+  );
+}
