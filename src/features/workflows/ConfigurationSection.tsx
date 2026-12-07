@@ -37,7 +37,6 @@ import { RecordDetails } from "@/features/workflows/WorkflowRecordList";
 import {
   WorkflowEditError,
   type SubmitWorkflowEdit,
-  type WorkflowEdit,
 } from "@/features/workflows/recordEdits";
 import { useWorkflowText } from "@/features/workflows/text";
 
@@ -102,6 +101,7 @@ function configurationError(
 
 function SettingsCard<C extends WorkflowConfiguration, T>({
   title,
+  description,
   configuration,
   disabled,
   blockedReason,
@@ -111,9 +111,9 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   detail,
   fields,
   validateDraft,
-  confirmation,
 }: {
   readonly title: string;
+  readonly description?: string | undefined;
   readonly configuration: C;
   readonly disabled: boolean;
   readonly blockedReason?: string | undefined;
@@ -121,7 +121,6 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   readonly read: (configuration: C) => T;
   readonly update: (configuration: C, value: T) => C;
   readonly validateDraft?: (value: T, previous: T) => string | undefined;
-  readonly confirmation?: WorkflowEdit["confirmation"];
   readonly detail: (value: T) => ReactNode;
   readonly fields: (value: T, onChange: (value: T) => void) => ReactNode;
 }) {
@@ -159,6 +158,9 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
           }}
         />
       </div>
+      {description === undefined ? null : (
+        <p className={styles.hint}>{description}</p>
+      )}
       {detail(current)}
       {blockedReason === undefined ? null : (
         <p className={styles.hint}>{blockedReason}</p>
@@ -166,13 +168,13 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
       {draft === null ? null : (
         <WorkflowEditDialog
           title={`${w("recordEdit")} · ${title}`}
-          actionLabel={w(confirmation === undefined ? "recordSave" : "preview")}
+          description={description}
+          actionLabel={w("recordSave")}
           disabled={invalid !== null || draftError !== undefined || unchanged}
           onClose={() => setDraft(null)}
           trigger={draft.trigger}
           onSubmit={() =>
             submitEdit({
-              confirmation,
               before: draft.before,
               after: draft.value,
               current: (bundle) =>
@@ -290,6 +292,7 @@ function MailSettings<
   C extends ReviewOperationsConfiguration | WeeklyReportConfiguration,
 >({
   title,
+  description,
   configuration,
   disabled,
   blockedReason,
@@ -298,6 +301,7 @@ function MailSettings<
   update,
 }: {
   readonly title: string;
+  readonly description?: string | undefined;
   readonly configuration: C;
   readonly disabled: boolean;
   readonly blockedReason: string | undefined;
@@ -309,6 +313,7 @@ function MailSettings<
   return (
     <SettingsCard
       title={title}
+      description={description}
       configuration={configuration}
       disabled={disabled}
       blockedReason={blockedReason}
@@ -327,9 +332,6 @@ function MailSettings<
           ]}
         />
       )}
-      confirmation={
-        configuration.type === "weekly-business-report" ? "standard" : undefined
-      }
       fields={(mail, onChange) => (
         <MailFields mail={mail} onChange={onChange} errors={{}} />
       )}
@@ -491,6 +493,7 @@ export function ConfigurationSection({
           />
           <MailSettings
             title={w("draftNotification")}
+            description={w("draftNotificationScope")}
             configuration={configuration}
             disabled={disabled}
             blockedReason={blockedReason}
@@ -538,7 +541,6 @@ export function ConfigurationSection({
             disabled={disabled}
             blockedReason={blockedReason}
             submitEdit={submitEdit}
-            confirmation="wecom_delivery"
             read={(config) => config.wecomDelivery ?? disabledWeComDelivery}
             update={(config, wecomDelivery) => ({
               ...config,

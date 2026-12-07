@@ -31,16 +31,6 @@ export type IntegrationConfiguration =
   WorkflowView["integration"]["configuration"];
 export type WorkflowChange =
   WorkflowsPrepareEnterpriseWorkflowChangeBody["change"];
-export type WorkflowAuthorization = WorkflowView["authorizations"][number];
-export type AuthorizationScope = WorkflowAuthorization["scope"];
-export type AuthorizationAction = AuthorizationScope["kind"];
-export type Dataset = DailyIngestionConfiguration["datasets"][number];
-export const WEEKLY_DOWNLOAD_DATASETS = [
-  "business",
-  "dishes",
-  "in_store_orders",
-] as const;
-export type ReviewChannel = ReviewOperationsConfiguration["channels"][number];
 export type MailConfiguration =
   ReviewOperationsConfiguration["draftNotification"];
 export type WeComDelivery = NonNullable<
@@ -111,10 +101,6 @@ export function wecomDeliveryAvailable(
   );
 }
 
-export type EmailPurpose = Extract<
-  AuthorizationScope,
-  { kind: "email" }
->["purpose"];
 export type WorkflowStore = {
   readonly name: string;
   readonly retired: boolean;
@@ -377,178 +363,6 @@ export function firstConfigurationError(
   return null;
 }
 
-export interface AuthorizationDraft {
-  readonly kind: AuthorizationAction;
-  readonly storeNames: readonly string[];
-  readonly datasets: readonly Dataset[];
-  readonly channels: readonly ReviewChannel[];
-  readonly recipients: readonly string[];
-  readonly allowedSender: string;
-  readonly botId?: string;
-  readonly targets?: readonly WeComTarget[];
-}
-
-export interface AuthorizationDraftErrors {
-  readonly scope?: string;
-  readonly recipients?: string;
-  readonly allowedSender?: string;
-}
-
-export function authorizationActions(
-  type: WorkflowType,
-): readonly AuthorizationAction[] {
-  if (type === "meituan-daily-ingestion") return ["upload"];
-  if (type === "meituan-review-operations") {
-    return ["review_sync", "review_publish", "email"];
-  }
-  return ["download", "email", "wecom"];
-}
-
-export function workflowEmailPurpose(type: WorkflowType): EmailPurpose | null {
-  if (type === "meituan-review-operations") return "review_drafts";
-  if (type === "weekly-business-report") return "weekly_report";
-  return null;
-}
-
-export function defaultAuthorizationDraft(
-  type: WorkflowType,
-): AuthorizationDraft {
-  return {
-    kind: authorizationActions(type)[0] ?? "upload",
-    storeNames: [],
-    datasets: [],
-    channels: [],
-    recipients: [],
-    allowedSender: "",
-  };
-}
-
-export function validateAuthorizationDraft(
-  draft: AuthorizationDraft,
-): AuthorizationDraftErrors {
-  const errors: {
-    scope?: string;
-    recipients?: string;
-    allowedSender?: string;
-  } = {};
-  const mailAction = draft.kind === "email";
-
-  if (draft.storeNames.length === 0) {
-    errors.scope = "scopeIncomplete";
-  } else if (
-    (draft.kind === "upload" || draft.kind === "download") &&
-    draft.datasets.length === 0
-  ) {
-    errors.scope = "scopeIncomplete";
-  } else if (
-    (draft.kind === "review_sync" || draft.kind === "review_publish") &&
-    draft.channels.length === 0
-  ) {
-    errors.scope = "scopeIncomplete";
-  }
-
-  if (
-    draft.kind === "wecom" &&
-    (!draft.botId || draft.targets === undefined || draft.targets.length === 0)
-  ) {
-    errors.scope = "wecomInvalid";
-  }
-
-  if (mailAction) {
-    const normalized = draft.recipients.map((value) => value.toLowerCase());
-    if (
-      draft.recipients.length === 0 ||
-      draft.recipients.length > 20 ||
-      new Set(normalized).size !== normalized.length ||
-      draft.recipients.some((value) => !isValidEmail(value))
-    ) {
-      errors.recipients = "mailInvalid";
-    }
-    if (!isValidEmail(draft.allowedSender)) {
-      errors.allowedSender = "mailInvalid";
-    }
-  }
-
-  return errors;
-}
-
-export function hasAuthorizationErrors(
-  errors: AuthorizationDraftErrors,
-): boolean {
-  return (
-    errors.scope !== undefined ||
-    errors.recipients !== undefined ||
-    errors.allowedSender !== undefined
-  );
-}
-
-export function buildAuthorizationScope(
-  type: WorkflowType,
-  draft: AuthorizationDraft,
-  deliveryVersion: number,
-): AuthorizationScope | null {
-  if (
-    !authorizationActions(type).includes(draft.kind) ||
-    hasAuthorizationErrors(validateAuthorizationDraft(draft))
-  )
-    return null;
-
-  if (draft.kind === "upload") {
-    return {
-      kind: "upload",
-      storeNames: [...draft.storeNames],
-      datasets: [...draft.datasets],
-    };
-  }
-  if (draft.kind === "download") {
-    const datasets = draft.datasets.filter(
-      (dataset): dataset is (typeof WEEKLY_DOWNLOAD_DATASETS)[number] =>
-        WEEKLY_DOWNLOAD_DATASETS.some((candidate) => candidate === dataset),
-    );
-    if (datasets.length === 0) return null;
-    return { kind: "download", storeNames: [...draft.storeNames], datasets };
-  }
-  if (draft.kind === "review_sync") {
-    return {
-      kind: "review_sync",
-      storeNames: [...draft.storeNames],
-      channels: [...draft.channels],
-    };
-  }
-  if (draft.kind === "review_publish") {
-    return {
-      kind: "review_publish",
-      storeNames: [...draft.storeNames],
-      channels: [...draft.channels],
-    };
-  }
-  if (draft.kind === "wecom") {
-    if (draft.botId === undefined || draft.targets === undefined) return null;
-    return {
-      kind: "wecom",
-      storeNames: [...draft.storeNames],
-      botId: draft.botId,
-      targets: [...draft.targets],
-    };
-  }
-  const purpose = workflowEmailPurpose(type);
-  if (purpose === null) return null;
-  return {
-    kind: "email",
-    purpose,
-    storeNames: [...draft.storeNames],
-    recipients: [...draft.recipients],
-    allowedSender: draft.allowedSender,
-    deliveryVersion,
-  };
-}
-
-export function isActiveAuthorization(
-  authorization: WorkflowAuthorization,
-): boolean {
-  return authorization.revokedAt === null;
-}
-
 export function isVersionConflict(error: unknown): boolean {
   return (
     error instanceof WebApiError &&
@@ -563,8 +377,6 @@ export const summarySkippedKeys: ReadonlySet<string> = new Set([
   "executionPolicy",
   "cleanupPolicy",
   "notificationPolicy",
-  "authorizationId",
-  "grantedBy",
   "configurationVersion",
   "controlVersion",
   "sourceHash",

@@ -72,31 +72,6 @@ function openReport(configuration = initialConfiguration) {
     ],
     prepare: async (body) => {
       if (
-        body.change.kind === "authorization" &&
-        body.change.grant.some(({ kind }) => kind === "wecom")
-      ) {
-        const prepared = (await previewResponse(body).json()) as object;
-        return jsonResponse({
-          ...prepared,
-          wecomDeliveryImpact: {
-            before: configuration.wecomDelivery ?? null,
-            after: configuration.wecomDelivery ?? null,
-            discovery: {
-              ...candidates,
-              bots: candidates.bots.map((bot) => ({
-                ...bot,
-                targets: bot.targets.map((target) =>
-                  target.chatId === secondTarget.chatId
-                    ? { ...target, displayName: "财务运营组" }
-                    : target,
-                ),
-              })),
-            },
-            revokedAuthorizationIds: [],
-          },
-        });
-      }
-      if (
         body.change.kind !== "configuration" ||
         body.change.configuration.type !== "weekly-business-report" ||
         body.change.configuration.wecomDelivery === undefined
@@ -117,9 +92,6 @@ function openReport(configuration = initialConfiguration) {
           before: before ?? null,
           after,
           discovery: candidates,
-          revokedAuthorizationIds: before?.enabled
-            ? ["existing-wecom-grant"]
-            : [],
         },
       });
     },
@@ -151,8 +123,8 @@ function savedChanges(api: ReturnType<typeof openReport>) {
   );
 }
 
-async function confirm(dialog: ReturnType<typeof within>) {
-  fireEvent.click(await dialog.findByRole("button", { name: "确认本次变更" }));
+async function save(dialog: ReturnType<typeof within>) {
+  fireEvent.click(dialog.getByRole("button", { name: "保存" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
 
@@ -174,7 +146,7 @@ it("reads legacy email-only settings and saves each delivery channel independent
 
   const wecom = await edit("驾驶舱企业微信交付");
   fireEvent.click(wecom.getByRole("checkbox", { name: /启用企业微信/ }));
-  expect(wecom.getByRole("button", { name: "核对本次变更" })).toBeDisabled();
+  expect(wecom.getByRole("button", { name: "保存" })).toBeDisabled();
   await wecom.findByText("指定电脑 A");
 
   const count = api.calls.filter(({ url }) =>
@@ -200,15 +172,15 @@ it("reads legacy email-only settings and saves each delivery channel independent
   ).not.toBeChecked();
 
   fireEvent.click(wecom.getByRole("checkbox", { name: /启用企业微信/ }));
-  expect(wecom.getByRole("button", { name: "核对本次变更" })).toBeDisabled();
+  expect(wecom.getByRole("button", { name: "保存" })).toBeDisabled();
   fireEvent.click(wecom.getByRole("checkbox", { name: /启用企业微信/ }));
-  fireEvent.click(wecom.getByRole("button", { name: "核对本次变更" }));
+  await save(wecom);
+  expect(savedChanges(api)).toHaveLength(1);
   expect(
-    await wecom.findByText(
-      "财务工作群 · 群聊 · finance-east 财务工作群 · 群聊 · finance-west",
+    screen.getByText(
+      /财务工作群 · 群聊 · finance-east.*财务工作群 · 群聊 · finance-west/,
     ),
   ).toBeVisible();
-  expect(savedChanges(api)).toHaveLength(0);
   expect(preparedChanges(api)[0]?.body).toMatchObject({
     change: {
       configuration: {
@@ -217,30 +189,42 @@ it("reads legacy email-only settings and saves each delivery channel independent
       },
     },
   });
-  await confirm(wecom);
 
   const mail = await edit("驾驶舱邮件交付");
-  fireEvent.click(mail.getByRole("checkbox", { name: /启用邮件/ }));
-  fireEvent.click(mail.getByRole("button", { name: "核对本次变更" }));
-  await confirm(mail);
+  fireEvent.change(mail.getByRole("textbox", { name: "收件人（每行一个）" }), {
+    target: { value: "finance@example.com" },
+  });
+  await save(mail);
+  expect(savedChanges(api)).toHaveLength(2);
   expect(api.state.views[0]?.configuration).toMatchObject({
     delivery: {
-      enabled: false,
+      enabled: true,
       allowedSender: "weekly@example.com",
-      recipients: ["lead@example.com"],
+      recipients: ["finance@example.com"],
     },
     wecomDelivery: selectedDelivery,
   });
 
   const disableWeCom = await edit("驾驶舱企业微信交付");
   fireEvent.click(disableWeCom.getByRole("checkbox", { name: /启用企业微信/ }));
-  fireEvent.click(disableWeCom.getByRole("button", { name: "核对本次变更" }));
-  expect(await disableWeCom.findByText("existing-wecom-grant")).toBeVisible();
-  await confirm(disableWeCom);
+  await save(disableWeCom);
+  expect(savedChanges(api)).toHaveLength(3);
+  expect(api.state.views[0]?.configuration).toMatchObject({
+    delivery: { enabled: true },
+    wecomDelivery: { enabled: false, targets: [] },
+  });
+
+  const disableMail = await edit("驾驶舱邮件交付");
+  fireEvent.click(disableMail.getByRole("checkbox", { name: /启用邮件/ }));
+  await save(disableMail);
+  expect(savedChanges(api)).toHaveLength(4);
   expect(api.state.views[0]?.configuration).toMatchObject({
     delivery: { enabled: false },
     wecomDelivery: { enabled: false, targets: [] },
   });
+  expect(
+    screen.getByText("邮件和企业微信都关闭时，驾驶舱仍会生成并保存在本机。"),
+  ).toBeVisible();
 });
 
 it("keeps unavailable selections visible for removal and requires explicit reselection after changing bots", async () => {
@@ -265,7 +249,7 @@ it("keeps unavailable selections visible for removal and requires explicit resel
   expect(
     dialog.getByRole("checkbox", { name: /old-inbox.*当前不可用/ }),
   ).toBeChecked();
-  expect(dialog.getByRole("button", { name: "核对本次变更" })).toBeEnabled();
+  expect(dialog.getByRole("button", { name: "保存" })).toBeEnabled();
 
   fireEvent.change(dialog.getByRole("combobox", { name: /企业微信机器人/ }), {
     target: { value: "regional-bot" },
@@ -275,11 +259,11 @@ it("keeps unavailable selections visible for removal and requires explicit resel
   ).toBeNull();
   const target = dialog.getByRole("checkbox", { name: "区域负责人 · 群聊" });
   expect(target).not.toBeChecked();
-  expect(dialog.getByRole("button", { name: "核对本次变更" })).toBeDisabled();
+  expect(dialog.getByRole("button", { name: "保存" })).toBeDisabled();
   fireEvent.click(target);
-  fireEvent.click(dialog.getByRole("button", { name: "核对本次变更" }));
+  await save(dialog);
   expect(
-    await dialog.findByText("区域负责人 · 群聊", { selector: "dd" }),
+    await screen.findByText("区域负责人 · 群聊", { selector: "dd" }),
   ).toBeVisible();
   expect(preparedChanges(api)[0]?.body).toMatchObject({
     change: {
@@ -292,56 +276,5 @@ it("keeps unavailable selections visible for removal and requires explicit resel
       },
     },
   });
-  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
-  expect(savedChanges(api)).toHaveLength(0);
-});
-
-it("grants standing authorization for chosen configured conversations after a separate review", async () => {
-  const api = openReport({
-    ...initialConfiguration,
-    wecomDelivery: selectedDelivery,
-  });
-  const section = screen.findByRole("heading", { name: "授权记录" });
-  const heading = await section;
-  const records = heading.closest("section");
-  if (records === null) throw new Error("Missing authorizations section");
-  fireEvent.click(within(records).getByRole("button", { name: "添加" }));
-  const dialog = within(
-    screen.getByRole("dialog", { name: "添加 · 授权记录" }),
-  );
-  fireEvent.change(dialog.getByRole("combobox", { name: /授权动作/ }), {
-    target: { value: "wecom" },
-  });
-  fireEvent.click(dialog.getByRole("checkbox", { name: "门店A" }));
-  expect(
-    dialog.queryByRole("checkbox", { name: "运营负责人 · 单聊" }),
-  ).toBeNull();
-  fireEvent.click(
-    await dialog.findByRole("checkbox", {
-      name: "财务工作群 · 群聊 · finance-west",
-    }),
-  );
-  fireEvent.click(dialog.getByRole("button", { name: "保存" }));
-  expect(
-    await dialog.findByText("财务运营组 · 群聊", { selector: "li span" }),
-  ).toBeVisible();
-  expect(savedChanges(api)).toHaveLength(0);
-  expect(dialog.queryByText(/单独保存持续授权/)).toBeNull();
-  expect(preparedChanges(api)[0]?.body).toMatchObject({
-    change: {
-      kind: "authorization",
-      grant: [
-        {
-          kind: "wecom",
-          botId: "weekly-bot",
-          targets: [secondTarget],
-          storeNames: ["门店A"],
-        },
-      ],
-    },
-  });
-  await confirm(dialog);
-  expect(
-    within(records).getByText("财务工作群 · 群聊 · finance-west"),
-  ).toBeVisible();
+  expect(savedChanges(api)).toHaveLength(1);
 });

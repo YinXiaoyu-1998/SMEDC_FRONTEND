@@ -38,10 +38,8 @@ export function createWorkflowSubmit({
     latest: WorkflowBundle,
   ): WorkflowEditResult => ({
     status: "conflict",
-    ...(edit.review?.(latest) ?? {
-      before: edit.current(latest),
-      after: edit.after,
-    }),
+    before: edit.current(latest),
+    after: edit.after,
     confirm: () => attempt(edit, latest),
   });
 
@@ -84,20 +82,12 @@ export function createWorkflowSubmit({
         }
       };
 
-      if (
-        edit.confirmation !== undefined ||
-        preview.impact?.affectedWorkflows.length ||
-        preview.wecomDeliveryImpact !== undefined
-      ) {
+      if (preview.impact?.affectedWorkflows.length) {
         return {
           status: "impact",
-          ...(edit.review?.(base, preview.wecomDeliveryImpact?.discovery) ?? {
-            before: edit.current(base),
-            after: edit.after,
-          }),
+          before: edit.current(base),
+          after: edit.after,
           impact: preview.impact,
-          wecomDeliveryImpact: preview.wecomDeliveryImpact,
-          reviewingWeComDelivery: edit.confirmation === "wecom_delivery",
           confirm: commit,
         };
       }
