@@ -13,7 +13,7 @@ import {
   statusPage,
   TIMESTAMP,
   previewResponse,
-  sampleAuthorizations,
+  defaultStores,
   viewsWithSources,
   type ApiCall,
 } from "@/features/workflows/testFixtures";
@@ -38,7 +38,6 @@ function bodyOf<T>(call: ApiCall): T {
   return call.body as T;
 }
 
-// 配置区块与持续授权区块都有“处理门店”复选框，测试按区块定位
 function sectionByHeading(name: string): HTMLElement {
   const heading = screen.getByRole("heading", { name });
   const section = heading.closest("section");
@@ -46,7 +45,7 @@ function sectionByHeading(name: string): HTMLElement {
   return section;
 }
 
-const savedNotice = "已保存。配置保存不代表任务已安装或启用。";
+const savedNotice = "已保存。";
 
 function prepareCalls(api: ReturnType<typeof createWorkflowApi>) {
   return api.calls
@@ -581,7 +580,7 @@ describe("自动任务页", () => {
     ).toEqual(["meituan_reviews"]);
   });
 
-  it("浏览器刷新恢复驾驶舱标签页，保留任务专属信息和授权范围", async () => {
+  it("浏览器刷新恢复驾驶舱标签页并显示已保存的任务范围", async () => {
     const api = createWorkflowApi({ views: viewsWithSources() });
     const { router, unmount } = renderDeepLink(api);
     await screen.findByRole("heading", { name: "美团管家来源设置" });
@@ -615,18 +614,9 @@ describe("自动任务页", () => {
     expect(
       screen.getByRole("heading", { name: "驾驶舱邮件交付" }),
     ).toBeInTheDocument();
-    fireEvent.click(
-      within(sectionByHeading("授权记录")).getByRole("button", {
-        name: "添加",
-      }),
-    );
-    const authorization = within(screen.getByRole("dialog"));
     expect(
-      authorization.getByRole("checkbox", { name: "店内订单明细" }),
+      within(sectionByHeading("驾驶舱范围")).getByText("门店A"),
     ).toBeInTheDocument();
-    expect(
-      authorization.queryByRole("checkbox", { name: "平台外卖订单明细" }),
-    ).not.toBeInTheDocument();
   });
 
   it("缩小驾驶舱范围时指出依赖的分组并阻止整条设置提交", async () => {
@@ -685,9 +675,7 @@ describe("自动任务页", () => {
     await screen.findByRole("heading", { name: "核对本次变更" });
     fireEvent.click(screen.getByRole("button", { name: "确认本次变更" }));
 
-    expect(
-      await screen.findByText("已保存。配置保存不代表任务已安装或启用。"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("已保存。")).toBeInTheDocument();
     expect(await screen.findByText("执行状态: 允许执行")).toBeInTheDocument();
 
     const prepareCall = api.calls.find((call) =>
@@ -703,167 +691,145 @@ describe("自动任务页", () => {
     });
   });
 
-  it("在授权列表和撤销确认中按账号 ID 显示姓名", async () => {
-    const [dailyGrant, reportGrant] = sampleAuthorizations();
-    const currentGrant = { ...dailyGrant!, grantedBy: "active-grantor" };
-    const missingGrant = {
-      ...currentGrant,
-      authorizationId: "auth-missing",
-      grantedBy: "missing-grantor",
-    };
-    const formerGrant = {
-      ...reportGrant!,
-      grantedBy: "disabled-grantor",
-      revokedAt: null,
-    };
-    const api = createWorkflowApi({
-      views: viewsWithSources().map((view) => ({
-        ...view,
-        authorizations:
-          view.workflowType === "meituan-daily-ingestion"
-            ? [currentGrant, missingGrant]
-            : view.workflowType === "weekly-business-report"
-              ? [formerGrant]
-              : [],
-      })),
-      accounts: [
-        {
-          userAccountId: "active-grantor",
-          displayName: "谢明",
-          disabled: false,
-        },
-        {
-          userAccountId: "disabled-grantor",
-          displayName: "许珊",
-          disabled: true,
-        },
-      ].map((account) => ({
-        ...account,
-        id: account.userAccountId,
-        orgId: "org-1",
-        email: `${account.userAccountId}@example.com`,
-        role: "admin",
-        clearance: 1,
-        mode: "enabled",
-        authorizationVersion: "1",
-        categories: [],
-        grants: [],
-      })),
-    });
-    renderDeepLink(api);
+  it("采集范围、自动发布白名单和新稿邮件分别保存并可在刷新后回显", async () => {
+    const views = viewsWithSources();
+    const stores = ["门店A", "门店B", "门店C", "门店D"].map((name) => ({
+      ...defaultStores[0]!,
+      name,
+    }));
+    const api = createWorkflowApi({ views, stores });
+    const path = ENTERPRISE_PATH + "?task=meituan-review-operations";
+    const { unmount } = renderDeepLink(api, path);
 
-    expect(await screen.findByText("谢明")).toBeInTheDocument();
-    expect(screen.getByText("姓名不可用")).toBeInTheDocument();
-    expect(screen.queryByText("active-grantor")).not.toBeInTheDocument();
-    expect(screen.queryByText("missing-grantor")).not.toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "撤销授权 下载经营数据 auth-1" }),
-    );
-    const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText("谢明")).toBeInTheDocument();
-    expect(dialog.queryByText("active-grantor")).not.toBeInTheDocument();
-    fireEvent.click(dialog.getByRole("button", { name: "取消" }));
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "撤销授权 下载经营数据 auth-missing",
-      }),
-    );
-    const unresolvedDialog = within(screen.getByRole("dialog"));
-    expect(unresolvedDialog.getByText("姓名不可用")).toBeInTheDocument();
-    expect(
-      unresolvedDialog.queryByText("missing-grantor"),
-    ).not.toBeInTheDocument();
-    fireEvent.click(unresolvedDialog.getByRole("button", { name: "取消" }));
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "企业全景驾驶舱（自然周）" }),
-    );
-    expect(screen.getByText("许珊")).toBeInTheDocument();
-    expect(
-      api.calls.filter((call) => call.url.endsWith("/permissions/accounts")),
-    ).toHaveLength(1);
-  });
-
-  it("在邮件授权列表、撤销确认及冲突核对中隐藏内部字段", async () => {
-    const activeEmail = { ...sampleAuthorizations()[1]!, revokedAt: null };
-    const api = createWorkflowApi({
-      views: viewsWithSources().map((view) =>
-        view.workflowType === "weekly-business-report"
-          ? { ...view, authorizations: [activeEmail] }
-          : view,
-      ),
-      prepare: () =>
-        jsonResponse(
-          {
-            error: { code: "WORKFLOW_VERSION_CONFLICT", message: "conflict" },
-          },
-          409,
-        ),
-    });
-    renderDeepLink(api, ENTERPRISE_PATH + "?task=weekly-business-report");
-
-    const revoke = await screen.findByRole("button", {
-      name: "撤销授权 发送邮件 auth-2",
-    });
-    const internalFields = [
-      "授权时的配置版本",
-      "授权时的控制版本",
-      "本次交付批次",
-      "已授予",
-      "授权时间",
-    ];
-    const row = within(revoke.closest("li")!);
-    for (const label of internalFields) {
-      expect(row.queryByText(label)).not.toBeInTheDocument();
+    async function edit(title: string) {
+      fireEvent.click(
+        await screen.findByRole("button", { name: `编辑 ${title}` }),
+      );
+      return within(screen.getByRole("dialog", { name: `编辑 · ${title}` }));
+    }
+    async function save(form: ReturnType<typeof within>, count: number) {
+      fireEvent.click(form.getByRole("button", { name: "保存" }));
+      await screen.findByText(savedNotice);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(saveCalls(api)).toHaveLength(count);
     }
 
-    fireEvent.click(revoke);
-    const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText("boss@example.com")).toBeVisible();
-    for (const label of internalFields) {
-      expect(dialog.queryByText(label)).not.toBeInTheDocument();
+    const collection = await edit("评价处理范围");
+    for (const name of ["门店B", "门店C", "门店D"]) {
+      fireEvent.click(collection.getByRole("checkbox", { name }));
     }
+    await save(collection, 1);
 
-    fireEvent.click(dialog.getByRole("button", { name: "确认撤销" }));
-    const current = await dialog.findByRole("heading", {
-      name: "服务端最新配置",
-    });
+    const publication = await edit("自动回复发布设置");
+    fireEvent.click(
+      publication.getByRole("checkbox", { name: "允许自动发布回复" }),
+    );
+    expect(publication.getByRole("button", { name: "保存" })).toBeDisabled();
+    for (const name of ["门店A", "门店B"]) {
+      fireEvent.click(publication.getByRole("checkbox", { name }));
+    }
+    await save(publication, 2);
+
+    const mail = await edit("新稿邮件通知");
     expect(
-      within(current.closest("section")!).getByText("boss@example.com"),
+      mail.getByText("开启后，邮件包含所选采集门店和渠道中的新稿。"),
     ).toBeVisible();
-    for (const label of internalFields) {
-      expect(dialog.queryByText(label)).not.toBeInTheDocument();
+    fireEvent.click(mail.getByRole("checkbox", { name: "启用邮件" }));
+    fireEvent.change(mail.getByRole("textbox", { name: "允许的发件邮箱" }), {
+      target: { value: "reviews@example.com" },
+    });
+    fireEvent.change(
+      mail.getByRole("textbox", { name: "收件人（每行一个）" }),
+      {
+        target: { value: "lead@example.com" },
+      },
+    );
+    await save(mail, 3);
+    expect(prepareCalls(api)[2]?.change).toMatchObject({
+      kind: "configuration",
+      configuration: {
+        storeNames: ["门店A", "门店B", "门店C", "门店D"],
+        channels: ["dianping"],
+        publication: { enabled: true, storeNames: ["门店A", "门店B"] },
+        draftNotification: {
+          enabled: true,
+          allowedSender: "reviews@example.com",
+          recipients: ["lead@example.com"],
+        },
+      },
+    });
+
+    unmount();
+    renderDeepLink(api, path);
+    expect(await screen.findByText("lead@example.com")).toBeVisible();
+    const reloaded = await edit("自动回复发布设置");
+    expect(
+      reloaded.getByRole("checkbox", { name: "允许自动发布回复" }),
+    ).toBeChecked();
+    for (const name of ["门店A", "门店B"]) {
+      expect(reloaded.getByRole("checkbox", { name })).toBeChecked();
     }
-    expect(saveCalls(api)).toHaveLength(0);
+    for (const name of ["门店C", "门店D"]) {
+      expect(reloaded.getByRole("checkbox", { name })).not.toBeChecked();
+      fireEvent.click(reloaded.getByRole("checkbox", { name }));
+    }
+    await save(reloaded, 4);
+    expect(prepareCalls(api)[3]?.change).toMatchObject({
+      configuration: {
+        publication: {
+          enabled: true,
+          storeNames: ["门店A", "门店B", "门店C", "门店D"],
+        },
+      },
+    });
+
+    const disablePublication = await edit("自动回复发布设置");
+    fireEvent.click(
+      disablePublication.getByRole("checkbox", { name: "允许自动发布回复" }),
+    );
+    await save(disablePublication, 5);
+    expect(prepareCalls(api)[4]?.change).toMatchObject({
+      configuration: {
+        storeNames: ["门店A", "门店B", "门店C", "门店D"],
+        publication: { enabled: false },
+        draftNotification: { enabled: true, recipients: ["lead@example.com"] },
+      },
+    });
   });
 
-  it("持续授权逐条确认撤销，已撤销授权保持只读", async () => {
+  it("业务设置版本冲突时保留草稿并在明确确认后保存", async () => {
     const api = createWorkflowApi({
-      views: [dailyView({ authorizations: sampleAuthorizations() })],
+      prepare: (request) => {
+        if (request.expectedVersion !== 2) return undefined;
+        api.state.views = [
+          dailyView({
+            version: 3,
+            configuration: dailyConfiguration(["门店B"]),
+          }),
+        ];
+        return jsonResponse(
+          { error: { code: "WORKFLOW_VERSION_CONFLICT", message: "conflict" } },
+          409,
+        );
+      },
     });
     renderDeepLink(api);
-    const revoke = await screen.findByRole("button", {
-      name: "撤销授权 下载经营数据 auth-1",
-    });
-    expect(
-      screen.queryByRole("button", { name: /撤销授权 .*auth-2/ }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(revoke);
-    const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText("auth-1")).toBeInTheDocument();
-    expect(saveCalls(api)).toHaveLength(0);
-    fireEvent.click(dialog.getByRole("button", { name: "确认撤销" }));
-    await screen.findByText(savedNotice);
+    const editor = await openIngestionScope();
+    fireEvent.click(editor.getByRole("checkbox", { name: "门店B" }));
+    fireEvent.click(editor.getByRole("button", { name: "保存" }));
 
-    expect(prepareCalls(api)[0]?.change).toEqual({
-      kind: "authorization",
-      grant: [],
-      revokeAuthorizationIds: ["auth-1"],
-    });
     expect(
-      screen.queryByRole("button", { name: /撤销授权 .*auth-1/ }),
-    ).not.toBeInTheDocument();
+      await editor.findByRole("heading", { name: "服务端最新配置" }),
+    ).toBeVisible();
+    expect(editor.getByRole("heading", { name: "当前页面草稿" })).toBeVisible();
+    expect(saveCalls(api)).toHaveLength(0);
+    fireEvent.click(editor.getByRole("button", { name: "确认本次变更" }));
+
+    await screen.findByText(savedNotice);
+    expect(saveCalls(api)).toMatchObject([{ expectedVersion: 3 }]);
+    expect(api.state.views[0]?.configuration?.storeNames).toEqual([
+      "门店A",
+      "门店B",
+    ]);
   });
 });

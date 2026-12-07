@@ -1,7 +1,6 @@
 import { vi } from "vitest";
 
 import type {
-  PermissionsAccountsListResponse,
   WorkflowsGetEnterpriseWorkflowResponse,
   WorkflowsGetWorkflowStatusResponse,
   WorkflowsListEnterpriseWorkflowsResponse,
@@ -77,7 +76,6 @@ export function dailyView(
     lease: { runId: null, expiresAt: null },
     configuration: dailyConfiguration(),
     integration: integrationRecord(),
-    authorizations: [],
     ...overrides,
   };
 }
@@ -158,40 +156,6 @@ export function viewsWithSources() {
   );
 }
 
-export function sampleAuthorizations(): WorkflowView["authorizations"] {
-  return [
-    {
-      authorizationId: "auth-1",
-      scope: {
-        kind: "download",
-        datasets: ["business"],
-        storeNames: ["门店A"],
-      },
-      configurationVersion: 1,
-      controlVersion: 1,
-      grantedBy: "admin",
-      grantedAt: TIMESTAMP,
-      revokedAt: null,
-    },
-    {
-      authorizationId: "auth-2",
-      scope: {
-        kind: "email",
-        purpose: "weekly_report",
-        storeNames: ["门店A"],
-        recipients: ["boss@example.com"],
-        allowedSender: "robot@example.com",
-        deliveryVersion: 1,
-      },
-      configurationVersion: 1,
-      controlVersion: 1,
-      grantedBy: "admin",
-      grantedAt: TIMESTAMP,
-      revokedAt: TIMESTAMP,
-    },
-  ];
-}
-
 export function listResponse(
   workflows: readonly WorkflowView[],
   needsConfiguration = false,
@@ -221,7 +185,6 @@ export function statusPage(
     lease: { runId: null, expiresAt: null },
     configuration: dailyConfiguration(),
     integration: integrationRecord(),
-    authorizations: [],
     observedAt: TIMESTAMP,
     expectedWindow: { startDate: "2026-01-01", endDate: "2026-01-07" },
     possibleMissedWindow: false,
@@ -268,7 +231,6 @@ export interface WorkflowApiOptions {
     name: string;
     retired: boolean;
   }[];
-  readonly accounts?: readonly PermissionsAccountsListResponse["accounts"][number][];
   readonly views?: readonly WorkflowView[];
   readonly needsConfiguration?: boolean;
   readonly status?: WorkflowsGetWorkflowStatusResponse;
@@ -319,31 +281,10 @@ function applyChange(view: WorkflowView, change: WorkflowChange): WorkflowView {
       },
     };
   }
-  if (change.kind === "control") {
-    return {
-      ...view,
-      controlVersion: view.controlVersion + 1,
-      controlState: change.state,
-    };
-  }
-  const revoked = view.authorizations.map((authorization) =>
-    change.revokeAuthorizationIds.includes(authorization.authorizationId)
-      ? { ...authorization, revokedAt: TIMESTAMP }
-      : authorization,
-  );
-  const grants = change.grant.map((scope, index) => ({
-    authorizationId: `grant-${view.controlVersion}-${index + 1}`,
-    scope,
-    configurationVersion: view.version,
-    controlVersion: view.controlVersion,
-    grantedBy: "admin",
-    grantedAt: TIMESTAMP,
-    revokedAt: null,
-  }));
   return {
     ...view,
     controlVersion: view.controlVersion + 1,
-    authorizations: [...revoked, ...grants],
+    controlState: change.state,
   };
 }
 
@@ -371,9 +312,6 @@ export function createWorkflowApi(options: WorkflowApiOptions = {}) {
           authorizationVersion: "1",
           stores: options.stores ?? defaultStores,
         });
-      }
-      if (method === "GET" && url.endsWith("/permissions/accounts")) {
-        return jsonResponse({ accounts: options.accounts ?? [] });
       }
       if (url.endsWith("/workflows/list_enterprise_workflows")) {
         if (options.listFailure !== undefined) {

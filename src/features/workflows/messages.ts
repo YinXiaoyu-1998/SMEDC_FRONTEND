@@ -52,10 +52,7 @@ export const workflowMessages = {
     "操作未完成，请稍后重试或联系管理员。",
     "The operation could not complete. Retry later or contact your administrator.",
   ],
-  saved: [
-    "已保存。配置保存不代表任务已安装或启用。",
-    "Saved. Saving settings does not install or enable a task.",
-  ],
+  saved: ["已保存。", "Saved."],
   notConfigured: ["尚未配置", "Not configured"],
   empty: ["暂无记录", "No records"],
   noStores: [
@@ -114,10 +111,6 @@ export const workflowMessages = {
   sourceLimitsReached: [
     "来源设置已达到企业级配置上限。",
     "Source settings exceed the enterprise-wide configuration limit.",
-  ],
-  authorizationScopeChanged: [
-    "当前任务允许的授权范围已变更，请按最新范围调整后再保存。",
-    "The allowed authorization scope changed. Update the draft to match the latest task settings.",
   ],
   recordSaveTaskFirst: [
     "请先保存有效的任务设置。",
@@ -182,8 +175,8 @@ export const workflowMessages = {
     "Select at least one review channel.",
   ],
   publicationInvalid: [
-    "发布门店必须是采集门店的明确非空子集。",
-    "Publication requires an explicit nonempty subset of collection stores.",
+    "启用自动发布时，请从采集门店中至少选择一家。",
+    "To enable automatic replies, select at least one collection store.",
   ],
   groupsInvalid: [
     "分组名称不得重复，每组需有门店，同一门店只能属于一组，且必须在处理范围内。",
@@ -209,10 +202,7 @@ export const workflowMessages = {
     "Clean up confirmed files only. Stay quiet on normal results; notify when action is needed.",
   ],
   channels: ["评价采集渠道", "Review collection channels"],
-  publicationEnabled: [
-    "允许自动发布回复（另需持续授权）",
-    "Allow automatic replies (requires separate authorization)",
-  ],
+  publicationEnabled: ["允许自动发布回复", "Allow automatic replies"],
   publicationStores: ["自动回复门店白名单", "Automatic reply store whitelist"],
   brandFacts: ["品牌资料", "Brand facts"],
   tone: ["回复语气", "Reply tone"],
@@ -230,12 +220,13 @@ export const workflowMessages = {
     "Exclude exact source account, store and review identities. Ignored records are never represented as completed actions.",
   ],
   draftNotification: ["新稿邮件通知", "New draft email notification"],
+  draftNotificationScope: [
+    "开启后，邮件包含所选采集门店和渠道中的新稿。",
+    "When enabled, emails include new drafts from the selected collection stores and channels.",
+  ],
   delivery: ["驾驶舱邮件交付", "Cockpit email delivery"],
   wecomDelivery: ["驾驶舱企业微信交付", "Cockpit WeCom delivery"],
-  wecomEnabled: [
-    "启用企业微信（另需持续授权）",
-    "Enable WeCom (requires separate authorization)",
-  ],
+  wecomEnabled: ["启用企业微信", "Enable WeCom"],
   wecomBot: ["企业微信机器人", "WeCom bot"],
   wecomTargets: ["企业微信收件会话", "WeCom conversations"],
   wecomCandidateSource: ["候选来源电脑", "Candidate source computer"],
@@ -262,26 +253,11 @@ export const workflowMessages = {
     "启用企业微信需选择一个可用机器人及其至少一个可用收件会话。",
     "To enable WeCom, select an available bot and at least one of its available conversations.",
   ],
-  wecomReviewHelp: [
-    "请核对机器人和收件会话。启用投递后仍需为该范围单独保存持续授权。",
-    "Review the bot and conversations. After enabling delivery, save a separate standing authorization for this scope.",
-  ],
   single: ["单聊", "Direct chat"],
   wecom: ["发送企业微信驾驶舱", "Send the cockpit via WeCom"],
-  wecomAuthorizationHelp: [
-    "请先在任务设置中启用企业微信并保存机器人及收件会话。",
-    "Enable WeCom and save a bot and conversations in task settings first.",
-  ],
-  wecomAuthorizationsRevoked: [
-    "将撤销的持续授权",
-    "Standing authorizations to revoke",
-  ],
 
   group: ["群聊", "Group chat"],
-  mailEnabled: [
-    "启用邮件（另需持续授权）",
-    "Enable email (requires separate authorization)",
-  ],
+  mailEnabled: ["启用邮件", "Enable email"],
   recipients: ["收件人（每行一个）", "Recipients (one per line)"],
   allowedSender: ["允许的发件邮箱", "Allowed sender email"],
   groups: ["可选门店分组", "Optional store groups"],
@@ -298,20 +274,12 @@ export const workflowMessages = {
   before: ["变更前", "Before"],
   after: ["变更后", "After"],
   confirmHelp: [
-    "请核对门店、来源、发布白名单、收发件人和动作范围。确认只保存本次预览；不会授予普通资料读取权限。",
-    "Review stores, sources, publication whitelist, mail identities and action scope. Confirmation saves only this preview and never grants ordinary data access.",
+    "请核对执行状态及变更原因。",
+    "Review the execution state and the reason for the change.",
   ],
   confirm: ["确认本次变更", "Confirm this change"],
   cancel: ["取消", "Cancel"],
   expires: ["预览有效至", "Preview expires at"],
-  authorizations: ["持续授权", "Standing authorizations"],
-  authorizationHelp: [
-    "业务配置与持续授权分别保存。授权不能替代账号的数据访问权限；外部动作仍由服务端实时检查。",
-    "Settings and standing authorization are saved separately. Authorization does not replace account data access; the server rechecks every external action.",
-  ],
-  grant: ["新增授权", "New authorizations"],
-  revoke: ["撤销选中授权", "Revoke selected authorizations"],
-  action: ["授权动作", "Authorized action"],
   upload: ["采集入库", "Upload collected data"],
   download: ["下载经营数据", "Download business data"],
   review_sync: ["采集评价", "Collect reviews"],
@@ -333,8 +301,8 @@ export const workflowMessages = {
   pause: ["暂停任务", "Pause task"],
   revokeControl: ["撤销执行资格", "Revoke execution"],
   activateHelp: [
-    "允许执行后，请通过智能体完成准备检查、指定执行电脑并启用任务。保存配置不会改动现有任务。",
-    "After allowing execution, use the agent to complete the preparation checks, assign a computer and enable the task. Saving settings does not change existing tasks.",
+    "允许执行后，请通过智能体完成准备检查、指定执行电脑并启用任务。",
+    "After allowing execution, use the agent to complete the preparation checks, assign a computer and enable the task.",
   ],
   activateOrderScopeHelp: [
     "每日采集选择店内订单时，准备就绪、指定电脑并启用安装后，会要求后续新订单上传声明来源口径。暂停或撤销不会取消此要求。",
@@ -452,10 +420,6 @@ export const workflowMessages = {
   kind: ["动作", "Action"],
   state: ["执行状态", "Execution state"],
   name: ["分组名称", "Group name"],
-  scope: ["授权范围", "Authorized scope"],
-  revokedScopes: ["撤销的授权范围", "Scopes to revoke"],
-  grantedAt: ["授权时间", "Granted at"],
-  revokedAt: ["撤销时间", "Revoked at"],
   not_run: ["尚未进行真实运行验证", "Real-run verification not yet performed"],
   dataset: ["数据类型", "Dataset"],
   startDate: ["开始日期", "Start date"],
@@ -498,10 +462,6 @@ export const workflowMessages = {
     "该企业尚未完成自动任务配置。",
     "Task configuration for this enterprise is incomplete.",
   ],
-  scopeIncomplete: [
-    "请选择门店以及数据或渠道范围。",
-    "Select stores and a dataset or channel scope.",
-  ],
   reasonRequired: ["请填写原因。", "Enter a reason."],
   reasonHint: [
     "填写原因后才能选择目标状态。",
@@ -515,21 +475,9 @@ export const workflowMessages = {
     "保存任务设置后才能调整执行状态。",
     "Save task settings before changing execution state.",
   ],
-  authorizationNeedsConfiguration: [
-    "保存任务设置后才能新增授权。",
-    "Save task settings before granting authorization.",
-  ],
   conflictDraftRetained: [
     "草稿已保留，未自动覆盖。",
     "Your draft is retained and was not overwritten.",
-  ],
-  revokeActiveOnly: [
-    "仅仍有效的授权可以选择撤销。",
-    "Only active authorizations can be selected for revocation.",
-  ],
-  noActiveAuthorizations: [
-    "没有可撤销的有效授权。",
-    "No active authorizations to revoke.",
   ],
   statusUnavailable: [
     "该任务尚未保存，无法读取状态。",
@@ -538,8 +486,6 @@ export const workflowMessages = {
   runsEmpty: ["暂无运行记录。", "No runs yet."],
   loadingMore: ["正在加载更多…", "Loading more…"],
   confirmed: ["已确认", "Confirmed"],
-  authorizationRevoked: ["已撤销", "Revoked"],
-  scopeKind: ["授权动作", "Action"],
   workflowSectionIntro: [
     "企业智脑保存业务配置，定时任务由执行电脑上的智能体运行。",
     "SMEDC stores the business settings. The agent on the assigned computer runs the scheduled tasks.",

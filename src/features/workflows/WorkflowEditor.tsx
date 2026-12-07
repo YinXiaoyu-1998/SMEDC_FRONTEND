@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { WorkflowsSaveEnterpriseWorkflowResponse } from "@/api/generated/contract";
 import { appPaths } from "@/app/paths";
 import { AdminIcon } from "@/ui/AdminIcon";
-import { AuthorizationSection } from "@/features/workflows/AuthorizationSection";
 import { ConfigurationSection } from "@/features/workflows/ConfigurationSection";
 import { ControlSection } from "@/features/workflows/ControlSection";
 import { IntegrationSection } from "@/features/workflows/IntegrationSection";
@@ -54,7 +53,6 @@ export interface WorkflowEditorProps {
   readonly enterpriseKey: string;
   readonly enterpriseName: string;
   readonly stores: readonly WorkflowStore[];
-  readonly grantorNames: ReadonlyMap<string, string> | undefined;
   readonly bundle: WorkflowBundle;
   readonly onUpdateBundle: (
     next: WorkflowBundle | ((current: WorkflowBundle) => WorkflowBundle),
@@ -100,7 +98,6 @@ export function WorkflowEditor({
   enterpriseKey,
   enterpriseName,
   stores,
-  grantorNames,
   bundle,
   onUpdateBundle,
 }: WorkflowEditorProps) {
@@ -244,17 +241,6 @@ export function WorkflowEditor({
           disabled={false}
         />
       )}
-
-      <AuthorizationSection
-        key={`authorization:${selected}`}
-        view={view}
-        type={selected}
-        stores={stores}
-        grantorNames={grantorNames}
-        discovery={discovery}
-        submitEdit={submitEdit}
-        disabled={false}
-      />
 
       <WorkflowControls
         key={`controls:${selected}`}
