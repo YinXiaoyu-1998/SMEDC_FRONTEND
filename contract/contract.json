@@ -9795,7 +9795,7 @@
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/workflows/get_enterprise_workflow",
       "auth": "session-write",
-      "summary": "读取单个自动任务的配置、来源、授权与指定主机登记的企微候选",
+      "summary": "读取单个自动任务的配置、来源与指定主机登记的企微候选",
       "request": {
         "params": {
           "type": "object",
@@ -19159,7 +19159,7 @@
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/workflows/prepare_enterprise_workflow_change",
       "auth": "session-write",
-      "summary": "准备配置、来源、授权或控制状态变更并返回确认摘要及企微投递影响",
+      "summary": "准备配置、来源或控制状态变更并返回确认摘要及企微投递影响",
       "request": {
         "params": {
           "type": "object",

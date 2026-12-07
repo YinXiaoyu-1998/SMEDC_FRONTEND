@@ -11432,7 +11432,7 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_CONFLICT",
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
-    summary: "读取单个自动任务的配置、来源、授权与指定主机登记的企微候选",
+    summary: "读取单个自动任务的配置、来源与指定主机登记的企微候选",
   },
   "workflows.getWorkflowStatus": {
     method: "POST",
@@ -11557,7 +11557,7 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_CONFLICT",
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
-    summary: "准备配置、来源、授权或控制状态变更并返回确认摘要及企微投递影响",
+    summary: "准备配置、来源或控制状态变更并返回确认摘要及企微投递影响",
   },
   "workflows.recordWorkflowAction": {
     method: "POST",
