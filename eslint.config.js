@@ -4,6 +4,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import noBrowserStorage from "./eslint-rules/no-browser-storage.js";
+
 export default tseslint.config(
   { ignores: ["dist/", "coverage/"] },
   {
@@ -23,6 +25,26 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.{js,mjs,cjs,jsx,ts,tsx}"],
+    ignores: ["src/**/*.test.*", "src/test/**", "src/i18n/text.ts"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      parser: tseslint.parser,
+      globals: globals.browser,
+    },
+    plugins: {
+      local: {
+        rules: {
+          "no-browser-storage": noBrowserStorage,
+        },
+      },
+    },
+    rules: {
+      "local/no-browser-storage": "error",
     },
   },
   {
