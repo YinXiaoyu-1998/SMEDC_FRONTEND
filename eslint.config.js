@@ -26,6 +26,21 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.*", "src/test/**", "src/i18n/text.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "Identifier[name=/^(localStorage|sessionStorage)$/], MemberExpression[computed=true] > Literal.property[value=/^(localStorage|sessionStorage)$/]",
+          message:
+            "Keep business data in memory. Use the locale functions in src/i18n/text.ts for language preferences.",
+        },
+      ],
+    },
+  },
+  {
     files: ["vite.config.ts"],
     languageOptions: {
       globals: globals.node,
