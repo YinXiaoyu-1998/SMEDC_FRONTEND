@@ -4,6 +4,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import noBrowserStorage from "./eslint-rules/no-browser-storage.js";
+
 export default tseslint.config(
   { ignores: ["dist/", "coverage/"] },
   {
@@ -26,18 +28,23 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{js,mjs,cjs,jsx,ts,tsx}"],
     ignores: ["src/**/*.test.*", "src/test/**", "src/i18n/text.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "Identifier[name=/^(localStorage|sessionStorage)$/], MemberExpression[computed=true] > Literal.property[value=/^(localStorage|sessionStorage)$/]",
-          message:
-            "Keep business data in memory. Use the locale functions in src/i18n/text.ts for language preferences.",
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      parser: tseslint.parser,
+      globals: globals.browser,
+    },
+    plugins: {
+      local: {
+        rules: {
+          "no-browser-storage": noBrowserStorage,
         },
-      ],
+      },
+    },
+    rules: {
+      "local/no-browser-storage": "error",
     },
   },
   {
