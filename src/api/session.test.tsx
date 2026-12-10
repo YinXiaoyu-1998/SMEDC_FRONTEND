@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  login,
+  read,
   sessionQueryKey,
   useLogin,
   useLogout,
@@ -90,6 +92,53 @@ describe("会话模块", () => {
     vi.unstubAllGlobals();
   });
 
+  it("旧服务拒绝共享技能参数时仍可登录和读取会话", async () => {
+    fetchMock.mockImplementation(async (input) =>
+      new URL(String(input), "http://localhost").searchParams.has(
+        "includeOrgSkills",
+      )
+        ? jsonResponse(
+            {
+              error: {
+                code: "WEB_API_INVALID_REQUEST",
+                message: "请求参数无效：query",
+              },
+            },
+            400,
+          )
+        : jsonResponse(sessionPayload),
+    );
+    expect(await login(identity.email, "secret")).toEqual(sessionPayload);
+    expect(await read()).toEqual(sessionPayload);
+    expect(
+      fetchMock.mock.calls.map(([url, init]) => [
+        init?.method,
+        String(url).split("?")[1],
+      ]),
+    ).toEqual([
+      ["POST", "includeInspection=true&includeOrgSkills=true"],
+      ["POST", "includeInspection=true"],
+      ["GET", "includeInspection=true&includeOrgSkills=true"],
+      ["GET", "includeInspection=true"],
+    ]);
+
+    fetchMock.mockClear().mockResolvedValue(
+      jsonResponse(
+        {
+          error: {
+            code: "BROWSER_INVALID_CREDENTIALS",
+            message: "邮箱或密码错误。",
+          },
+        },
+        401,
+      ),
+    );
+    await expect(login(identity.email, "wrong")).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("登录后 useSession 拿到身份，登出后清除", async () => {
     const queryClient = new QueryClient({
       defaultOptions: {
@@ -125,7 +174,7 @@ describe("会话模块", () => {
     const csrfToken = result.current.session.data?.csrfToken ?? "";
     expect(csrfToken).toBe("csrf-token-1");
 
-    // 新客户端显式请求巡检能力；旧后端不返回这些可选字段时仍按旧形状工作
+    // 客户端显式请求新能力，旧后端缺少可选字段时仍按旧形状工作
     const sessionReadsAndLogins = fetchMock.mock.calls.filter(
       ([input, init]) => {
         const url = new URL(String(input), "http://localhost");
@@ -138,13 +187,12 @@ describe("会话模块", () => {
     );
     expect(sessionReadsAndLogins.length).toBeGreaterThan(0);
     for (const [input] of sessionReadsAndLogins) {
-      expect(
-        new URL(String(input), "http://localhost").searchParams.get(
-          "includeInspection",
-        ),
-      ).toBe("true");
+      const { searchParams } = new URL(String(input), "http://localhost");
+      expect(searchParams.get("includeInspection")).toBe("true");
+      expect(searchParams.get("includeOrgSkills")).toBe("true");
     }
     expect(result.current.session.data?.canReadInspections).toBeUndefined();
+    expect(result.current.session.data?.canUseOrgSkills).toBeUndefined();
 
     await act(async () => {
       await result.current.logout.mutateAsync(csrfToken);

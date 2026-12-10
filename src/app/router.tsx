@@ -28,6 +28,7 @@ import { DirectoryPage } from "@/features/directory/Page";
 import { InspectionsPage } from "@/features/inspections/Page";
 import { InspectionTemplatesPage } from "@/features/inspections/TemplatesPage";
 import { LedgerPage } from "@/features/ledger/Page";
+import { OrgSkillsPage } from "@/features/org-skills/Page";
 import { PermissionsPage } from "@/features/permissions/Page";
 import { WorkflowsPage } from "@/features/workflows/Page";
 
@@ -80,6 +81,7 @@ export const routes: RouteObject[] = [
       { path: "inspections", element: <InspectionsPage /> },
       { path: "inspections/templates", element: <InspectionTemplatesPage /> },
       { path: "ledger", element: <LedgerPage /> },
+      { path: "org-skills", element: <OrgSkillsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

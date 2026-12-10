@@ -23,6 +23,7 @@ export const baseMessages = {
   "nav.inspectionSections": ["巡检子导航", "Inspection sections"],
   "nav.inspectionSheets": ["巡检副本", "Inspection sheets"],
   "nav.inspectionTemplates": ["巡检模板", "Inspection templates"],
+  "nav.orgSkills": ["共享技能", "Shared skills"],
   "nav.ledger": ["台账下载中心", "Ledger downloads"],
   "nav.logout": ["退出登录", "Sign out"],
   "nav.logoutFailed": [
