@@ -80,7 +80,7 @@ describe("共享技能", () => {
   });
 
   it("员工可查找和下载两种来源，维护仅限服务端授权的共享条目", async () => {
-    const blob = new Blob(["zip"], { type: "application/zip" });
+    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
     const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:skill");
     const revokeObjectURL = vi.fn();
     const clickAnchor = vi
@@ -98,7 +98,9 @@ describe("共享技能", () => {
     );
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (url === `${skillsUrl}/official-id/download`) {
-        return new Response(blob);
+        return new Response(zipBytes, {
+          headers: { "content-type": "application/zip" },
+        });
       }
       if (url === `${skillsUrl}?q=${encodeURIComponent("无匹配")}`) {
         return jsonResponse({ skills: [] });
@@ -141,7 +143,9 @@ describe("共享技能", () => {
         screen.getByRole("button", { name: "下载 ZIP · purchase-review" }),
       );
       await waitFor(() => expect(clickAnchor).toHaveBeenCalledOnce());
-      expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+      const downloaded = createObjectURL.mock.calls[0]?.[0];
+      expect(downloaded?.type).toBe("application/zip");
+      expect(new Uint8Array(await downloaded!.arrayBuffer())).toEqual(zipBytes);
       await waitFor(
         () => expect(revokeObjectURL).toHaveBeenCalledWith("blob:skill"),
         { timeout: 1500 },
