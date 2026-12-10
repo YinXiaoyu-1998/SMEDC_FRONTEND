@@ -12,6 +12,7 @@ export interface WebApiRouteMeta {
   readonly auth: string;
   readonly errors: readonly string[];
   readonly summary: string;
+  readonly maxFileBytes?: number;
 }
 
 export const webApiPrefix = "/api/web/v1";
@@ -10834,6 +10835,7 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "向指定企业、门店与巡检日暂存一份原始 JPEG 或 PNG 照片",
+    maxFileBytes: 10485760,
   },
   "inspections.sheets.create": {
     method: "POST",
@@ -11143,6 +11145,7 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "上传组织共享 Skill ZIP",
+    maxFileBytes: 50000000,
   },
   "orgSkills.download": {
     method: "GET",
@@ -11209,6 +11212,7 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "替换本人可维护的组织共享包",
+    maxFileBytes: 50000000,
   },
   "passwordSetup.complete": {
     method: "POST",

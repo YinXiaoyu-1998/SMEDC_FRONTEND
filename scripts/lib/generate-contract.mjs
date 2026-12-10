@@ -29,6 +29,7 @@ export interface WebApiRouteMeta {
   readonly auth: string;
   readonly errors: readonly string[];
   readonly summary: string;
+  readonly maxFileBytes?: number;
 }`;
 
 export class ContractError extends Error {
@@ -231,6 +232,9 @@ function renderRouteTable(contract) {
       `errors: ${JSON.stringify(route.errors)}`,
       `summary: ${JSON.stringify(route.summary)}`,
     ];
+    const maxFileBytes = route.transport?.request?.maxFileBytes;
+    if (maxFileBytes !== undefined)
+      fields.push(`maxFileBytes: ${JSON.stringify(maxFileBytes)}`);
     return `${JSON.stringify(route.id)}: {\n${fields.join(",\n")},\n}`;
   });
 

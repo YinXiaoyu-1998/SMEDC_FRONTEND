@@ -44,8 +44,16 @@ const messages = {
   cancel: ["取消", "Cancel"],
   file: ["技能 ZIP", "Skill ZIP"],
   fileHint: [
-    "ZIP 内须包含唯一的 SKILL.md，文件大小上限为 50 MB。",
-    "Include one SKILL.md in the ZIP. The upload limit is 50 MB.",
+    "将 SKILL.md 放在 ZIP 根目录，或放在与技能 name 同名的唯一顶层文件夹中。名称和描述取自 SKILL.md。ZIP 上限为 50 MB。",
+    "Place SKILL.md at the root of the ZIP or in a single folder matching the skill name. The directory uses the name and description in SKILL.md. The ZIP limit is 50 MB.",
+  ],
+  fileTooLarge: [
+    "所选 ZIP 为 {size} 字节，上限为 {limit} 字节。请选择较小的 ZIP。",
+    "This ZIP is {size} bytes. The limit is {limit} bytes. Choose a smaller ZIP.",
+  ],
+  downloadInvalid: [
+    "下载内容未通过完整性校验，请重新下载。",
+    "The download failed its integrity check. Download the ZIP again.",
   ],
   uploaded: [
     "格式校验通过，技能已共享。",
@@ -83,6 +91,7 @@ export function useOrgSkillsText() {
 }
 
 const issueLabels = {
+  ORG_SKILL_DOWNLOAD_VERIFY_FAILED: "downloadInvalid",
   ORG_SKILL_INVALID: "invalid",
   ORG_SKILL_LIMIT: "limit",
   ORG_SKILL_CONFLICT: "conflict",

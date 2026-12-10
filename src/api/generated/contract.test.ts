@@ -38,6 +38,7 @@ const routes = contract.routes as ReadonlyArray<{
   auth: string;
   summary: string;
   errors: readonly string[];
+  transport?: { request?: { maxFileBytes?: number } };
 }>;
 
 describe("生成的契约代码", () => {
@@ -69,12 +70,14 @@ describe("生成的契约代码", () => {
     );
 
     for (const route of routes) {
+      const maxFileBytes = route.transport?.request?.maxFileBytes;
       expect(byId.get(route.id)).toEqual({
         method: route.method,
         path: route.path,
         auth: route.auth,
         errors: route.errors,
         summary: route.summary,
+        ...(maxFileBytes === undefined ? {} : { maxFileBytes }),
       });
     }
     expect(generated.webApiPrefix).toBe(contract.prefix);

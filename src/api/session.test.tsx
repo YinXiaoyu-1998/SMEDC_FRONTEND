@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  login,
+  read,
   sessionQueryKey,
   useLogin,
   useLogout,
@@ -88,6 +90,53 @@ describe("会话模块", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("旧服务拒绝共享技能参数时仍可登录和读取会话", async () => {
+    fetchMock.mockImplementation(async (input) =>
+      new URL(String(input), "http://localhost").searchParams.has(
+        "includeOrgSkills",
+      )
+        ? jsonResponse(
+            {
+              error: {
+                code: "WEB_API_INVALID_REQUEST",
+                message: "请求参数无效：query",
+              },
+            },
+            400,
+          )
+        : jsonResponse(sessionPayload),
+    );
+    expect(await login(identity.email, "secret")).toEqual(sessionPayload);
+    expect(await read()).toEqual(sessionPayload);
+    expect(
+      fetchMock.mock.calls.map(([url, init]) => [
+        init?.method,
+        String(url).split("?")[1],
+      ]),
+    ).toEqual([
+      ["POST", "includeInspection=true&includeOrgSkills=true"],
+      ["POST", "includeInspection=true"],
+      ["GET", "includeInspection=true&includeOrgSkills=true"],
+      ["GET", "includeInspection=true"],
+    ]);
+
+    fetchMock.mockClear().mockResolvedValue(
+      jsonResponse(
+        {
+          error: {
+            code: "BROWSER_INVALID_CREDENTIALS",
+            message: "邮箱或密码错误。",
+          },
+        },
+        401,
+      ),
+    );
+    await expect(login(identity.email, "wrong")).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("登录后 useSession 拿到身份，登出后清除", async () => {

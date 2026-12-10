@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash, webcrypto } from "node:crypto";
 
 import { employeeSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
@@ -81,6 +82,8 @@ describe("共享技能", () => {
 
   it("员工可查找和下载两种来源，维护仅限服务端授权的共享条目", async () => {
     const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+    vi.stubGlobal("crypto", webcrypto);
+    let downloadHash = "0".repeat(64);
     const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:skill");
     const revokeObjectURL = vi.fn();
     const clickAnchor = vi
@@ -99,7 +102,11 @@ describe("共享技能", () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (url === `${skillsUrl}/official-id/download`) {
         return new Response(zipBytes, {
-          headers: { "content-type": "application/zip" },
+          headers: {
+            "content-type": "application/zip",
+            "content-length": String(zipBytes.length),
+            "x-content-sha256": downloadHash,
+          },
         });
       }
       if (url === `${skillsUrl}?q=${encodeURIComponent("无匹配")}`) {
@@ -139,6 +146,14 @@ describe("共享技能", () => {
         screen.getByRole("button", { name: "替换 · stock-check" }),
       ).toBeEnabled();
 
+      fireEvent.click(
+        screen.getByRole("button", { name: "下载 ZIP · purchase-review" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "下载内容未通过完整性校验",
+      );
+      expect(createObjectURL).not.toHaveBeenCalled();
+      downloadHash = createHash("sha256").update(zipBytes).digest("hex");
       fireEvent.click(
         screen.getByRole("button", { name: "下载 ZIP · purchase-review" }),
       );
@@ -195,6 +210,18 @@ describe("共享技能", () => {
     await screen.findByText("本组织还没有共享技能。");
     fireEvent.click(screen.getByRole("button", { name: "上传技能" }));
     expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
+    const oversized = new File([], "大文件.zip");
+    Object.defineProperty(oversized, "size", { value: 50_000_001 });
+    fireEvent.change(screen.getByLabelText("技能 ZIP"), {
+      target: { files: [oversized] },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "50,000,001 字节，上限为 50,000,000 字节",
+    );
+    expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
+    expect(
+      fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
+    ).toBe(false);
     const file = uploadFile("上传并共享");
     const error = await screen.findByRole("alert");
     expect(error).toHaveTextContent("至少有 501 个文件，最多允许 500 个文件");
@@ -246,7 +273,7 @@ describe("共享技能", () => {
     };
     let current = shared;
     let removed = false;
-    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
       if (init?.method === "POST") {
         current = updated;
         return jsonResponse(
@@ -258,10 +285,22 @@ describe("共享技能", () => {
         removed = true;
         return jsonResponse({ removed: true });
       }
-      return jsonResponse({ skills: removed ? [] : [current] });
+      const q =
+        new URL(String(url), "http://localhost").searchParams.get("q") ?? "";
+      return jsonResponse({
+        skills:
+          !removed &&
+          (current.description.includes(q) || current.name.includes(q))
+            ? [current]
+            : [],
+      });
     });
     vi.stubGlobal("fetch", fetchMock);
     showDirectory();
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "库存" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
     const replace = await screen.findByRole("button", {
       name: "替换 · stock-check",
     });
@@ -305,6 +344,8 @@ describe("共享技能", () => {
     expect(new Headers(removeCall?.[1]?.headers).get("x-csrf-token")).toBe(
       session.csrfToken,
     );
+    await screen.findByText("没有找到符合搜索条件的技能。");
+    fireEvent.click(screen.getByRole("button", { name: "清除搜索" }));
     await screen.findByText("本组织还没有共享技能。");
   });
 });

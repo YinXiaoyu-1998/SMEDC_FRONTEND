@@ -14,11 +14,27 @@ import {
 // 查询键只由模块定义，避免调用方各写一份导致失效不一致
 export const sessionQueryKey = ["web-api", "session"] as const;
 
-// 显式请求新能力，页面将缺失能力视为未授权。
-const SESSION_QUERY = {
-  includeInspection: "true",
-  includeOrgSkills: "true",
-} as const;
+const inspectionQuery = { includeInspection: "true" } as const;
+
+async function withSessionCapabilities<T>(
+  request: (
+    query: typeof inspectionQuery & { includeOrgSkills?: "true" },
+  ) => Promise<T>,
+) {
+  try {
+    return await request({ ...inspectionQuery, includeOrgSkills: "true" });
+  } catch (error) {
+    // The previous API rejects this query before invoking either session handler.
+    if (!(
+      error instanceof WebApiError &&
+      error.status === 400 &&
+      error.code === "WEB_API_INVALID_REQUEST" &&
+      error.message === "请求参数无效：query"
+    ))
+      throw error;
+    return request(inspectionQuery);
+  }
+}
 
 export type Session = SessionReadResponse;
 
@@ -30,13 +46,15 @@ export interface LoginCredentials {
 /** 读取当前会话；未登录是正常状态，不向页面抛错。 */
 export async function read(): Promise<Session | null> {
   try {
-    return await requestWebApi(
-      {
-        method: "GET",
-        path: webApiRoutes["session.read"].path,
-        query: SESSION_QUERY,
-      },
-      sessionReadResponseSchema,
+    return await withSessionCapabilities((query) =>
+      requestWebApi(
+        {
+          method: "GET",
+          path: webApiRoutes["session.read"].path,
+          query,
+        },
+        sessionReadResponseSchema,
+      ),
     );
   } catch (error) {
     if (error instanceof WebApiError && error.status === 401) {
@@ -50,14 +68,16 @@ export async function login(
   email: string,
   password: string,
 ): Promise<SessionLoginResponse> {
-  return requestWebApi(
-    {
-      method: "POST",
-      path: webApiRoutes["session.login"].path,
-      query: SESSION_QUERY,
-      body: { email, password },
-    },
-    sessionLoginResponseSchema,
+  return withSessionCapabilities((query) =>
+    requestWebApi(
+      {
+        method: "POST",
+        path: webApiRoutes["session.login"].path,
+        query,
+        body: { email, password },
+      },
+      sessionLoginResponseSchema,
+    ),
   );
 }
 

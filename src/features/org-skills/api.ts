@@ -1,4 +1,8 @@
-import { requestWebApi, requestWebApiResponse } from "@/api/client";
+import {
+  requestWebApi,
+  requestWebApiResponse,
+  WebApiError,
+} from "@/api/client";
 import {
   orgSkillsCreateResponseSchema,
   orgSkillsListResponseSchema,
@@ -9,6 +13,7 @@ import {
 } from "@/api/generated/contract";
 
 export type OrgSkill = OrgSkillsListResponse["skills"][number];
+export const maxSkillZipBytes = webApiRoutes["orgSkills.create"].maxFileBytes;
 
 export function listSkills(q: string, signal?: AbortSignal) {
   return requestWebApi(
@@ -70,5 +75,34 @@ export async function downloadSkill(id: string) {
     },
     "application/zip",
   );
-  return response.blob();
+  const size = Number(response.headers.get("content-length"));
+  const sha256 = response.headers.get("x-content-sha256") ?? "";
+  const invalidDownload = () =>
+    new WebApiError({
+      status: response.status,
+      code: "ORG_SKILL_DOWNLOAD_VERIFY_FAILED",
+      message: "Invalid Skill ZIP download",
+    });
+  if (
+    response.status !== 200 ||
+    response.headers.get("content-type")?.split(";")[0] !== "application/zip" ||
+    !Number.isSafeInteger(size) ||
+    size <= 0 ||
+    size > maxSkillZipBytes ||
+    !/^[0-9a-f]{64}$/.test(sha256)
+  ) {
+    void response.body?.cancel().catch(() => undefined);
+    throw invalidDownload();
+  }
+  // A replacement may have completed since the directory was read. Verify this response's revision.
+  const blob = await response.blob();
+  if (blob.size !== size) throw invalidDownload();
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()),
+  );
+  const hex = Array.from(digest, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hex !== sha256) throw invalidDownload();
+  return blob;
 }

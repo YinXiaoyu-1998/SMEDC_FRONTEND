@@ -17,6 +17,7 @@ import { useConfirmFlow } from "@/ui/useConfirmFlow";
 import {
   downloadSkill,
   listSkills,
+  maxSkillZipBytes,
   removeSkill,
   uploadSkill,
   type OrgSkill,
@@ -71,6 +72,14 @@ function SkillDirectory({ session }: { session: Session }) {
   });
   const refreshSkills = () =>
     void queryClient.invalidateQueries({ queryKey: skillKey });
+  function refreshTarget(skill: OrgSkill) {
+    // Keep the entry visible if its new description no longer matches the original search.
+    if (q !== "") {
+      setSearch(skill.name);
+      setQ(skill.name);
+    }
+    refreshSkills();
+  }
 
   const upload = useMutation({
     mutationFn: ({ zip, mode }: { zip: File; mode: UploadMode }) =>
@@ -85,7 +94,8 @@ function SkillDirectory({ session }: { session: Session }) {
       setNotice(mode.kind === "create" ? "uploaded" : "replaced");
     },
     onError: (error, { mode }) => {
-      if (mode.kind === "replace" && isStaleSkill(error)) refreshSkills();
+      if (mode.kind === "replace" && isStaleSkill(error))
+        refreshTarget(mode.skill);
     },
   });
   const removeFlow = useConfirmFlow({
@@ -95,7 +105,7 @@ function SkillDirectory({ session }: { session: Session }) {
       try {
         await removeSkill(target, session.csrfToken);
       } catch (error) {
-        if (isStaleSkill(error)) refreshSkills();
+        if (isStaleSkill(error)) refreshTarget(target);
         throw error;
       }
     },
@@ -135,6 +145,12 @@ function SkillDirectory({ session }: { session: Session }) {
     uploadMode?.kind === "replace" ? uploadMode.skill : null;
   const staleUpload = replaceTarget !== null && isStaleSkill(upload.error);
   const staleRemoval = isStaleSkill(removeFlow.error);
+  const fileError =
+    file !== null && file.size > maxSkillZipBytes
+      ? label("fileTooLarge")
+          .replace("{size}", file.size.toLocaleString(locale))
+          .replace("{limit}", maxSkillZipBytes.toLocaleString(locale))
+      : undefined;
   const updatedEntry = (previous: OrgSkill) =>
     skills.data?.skills.find(
       (skill) =>
@@ -309,7 +325,7 @@ function SkillDirectory({ session }: { session: Session }) {
           : { subtitle: label("replaceDescription") })}
         returnFocusRef={uploadTrigger}
         submitting={upload.isPending}
-        saveDisabled={file === null || staleUpload}
+        saveDisabled={file === null || fileError !== undefined || staleUpload}
         submitLabel={label(replaceTarget === null ? "uploading" : "replacing")}
         onClose={() => {
           if (!upload.isPending) closeUpload();
@@ -326,7 +342,12 @@ function SkillDirectory({ session }: { session: Session }) {
             dateFormatter={dateFormatter}
           />
         )}
-        <Field label={label("file")} hint={label("fileHint")} required>
+        <Field
+          label={label("file")}
+          hint={label("fileHint")}
+          {...(fileError ? { error: fileError } : {})}
+          required
+        >
           <input
             className={styles.fileInput}
             type="file"
@@ -386,6 +407,7 @@ function TargetSummary({
       </span>
       {latest !== undefined && (
         <>
+          <p className={styles.description}>{skill.description}</p>
           <span>
             {label("latestUpdated")} ·{" "}
             <time dateTime={latest.updatedAt}>
@@ -418,7 +440,9 @@ function SkillError({
             ? errorText(error)
             : label(issue)}
       </p>
-      {issue !== null && error instanceof WebApiError && <p>{error.message}</p>}
+      {issue !== null &&
+        issue !== "downloadInvalid" &&
+        error instanceof WebApiError && <p>{error.message}</p>}
     </div>
   );
 }
