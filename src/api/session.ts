@@ -14,8 +14,11 @@ import {
 // 查询键只由模块定义，避免调用方各写一份导致失效不一致
 export const sessionQueryKey = ["web-api", "session"] as const;
 
-// 新客户端显式请求巡检能力；旧后端没有这些可选字段时，页面按无巡检权限处理
-const SESSION_QUERY = { includeInspection: "true" } as const;
+// 显式请求新能力，页面将缺失能力视为未授权。
+const SESSION_QUERY = {
+  includeInspection: "true",
+  includeOrgSkills: "true",
+} as const;
 
 export type Session = SessionReadResponse;
 

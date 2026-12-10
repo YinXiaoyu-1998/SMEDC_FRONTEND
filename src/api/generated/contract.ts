@@ -1123,6 +1123,12 @@ export const bLedgerCoverageSchema1Schema = z
     ),
   );
 
+export const rOrgSkillsCreateSchema0Schema = z.string().min(1).max(128);
+
+export const rOrgSkillsListSchema0Schema = z.string().min(1).max(128);
+
+export const rOrgSkillsReplaceSchema0Schema = z.string().min(1).max(128);
+
 export const rPermissionsAccountsListSchema0Schema = z.enum(["group", "store"]);
 
 export const rPermissionsAccountsListSchema2Schema = z.string().min(1);
@@ -7455,6 +7461,173 @@ export type LedgerRequestsReadResponse = z.infer<
   typeof ledgerRequestsReadResponseSchema
 >;
 
+export const orgSkillsCreateBodySchema = z.strictObject({});
+
+export type OrgSkillsCreateBody = z.infer<typeof orgSkillsCreateBodySchema>;
+
+export const orgSkillsCreateParamsSchema = z.strictObject({});
+
+export type OrgSkillsCreateParams = z.infer<typeof orgSkillsCreateParamsSchema>;
+
+export const orgSkillsCreateQuerySchema = z.strictObject({});
+
+export type OrgSkillsCreateQuery = z.infer<typeof orgSkillsCreateQuerySchema>;
+
+export const orgSkillsCreateResponseSchema = z.strictObject({
+  skill: z.strictObject({
+    id: rOrgSkillsCreateSchema0Schema,
+    revision: rOrgSkillsCreateSchema0Schema,
+    name: z.string().min(1),
+    description: z.string(),
+    source: z.enum(["organization", "official"]),
+    publisher: z.string(),
+    updatedAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    size: z.number().int().min(0).max(9007199254740991),
+    sha256: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+    canManage: z.boolean(),
+  }),
+});
+
+export type OrgSkillsCreateResponse = z.infer<
+  typeof orgSkillsCreateResponseSchema
+>;
+
+export const orgSkillsDownloadBodySchema = z.strictObject({});
+
+export type OrgSkillsDownloadBody = z.infer<typeof orgSkillsDownloadBodySchema>;
+
+export const orgSkillsDownloadParamsSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+});
+
+export type OrgSkillsDownloadParams = z.infer<
+  typeof orgSkillsDownloadParamsSchema
+>;
+
+export const orgSkillsDownloadQuerySchema = z.strictObject({});
+
+export type OrgSkillsDownloadQuery = z.infer<
+  typeof orgSkillsDownloadQuerySchema
+>;
+
+export const orgSkillsDownloadResponseSchema = z.unknown();
+
+export type OrgSkillsDownloadResponse = z.infer<
+  typeof orgSkillsDownloadResponseSchema
+>;
+
+export const orgSkillsListBodySchema = z.strictObject({});
+
+export type OrgSkillsListBody = z.infer<typeof orgSkillsListBodySchema>;
+
+export const orgSkillsListParamsSchema = z.strictObject({});
+
+export type OrgSkillsListParams = z.infer<typeof orgSkillsListParamsSchema>;
+
+export const orgSkillsListQuerySchema = z.strictObject({
+  q: z.string().max(200).optional(),
+});
+
+export type OrgSkillsListQuery = z.infer<typeof orgSkillsListQuerySchema>;
+
+export const orgSkillsListResponseSchema = z.strictObject({
+  skills: z.array(
+    z.strictObject({
+      id: rOrgSkillsListSchema0Schema,
+      revision: rOrgSkillsListSchema0Schema,
+      name: z.string().min(1),
+      description: z.string(),
+      source: z.enum(["organization", "official"]),
+      publisher: z.string(),
+      updatedAt: z
+        .string()
+        .regex(
+          new RegExp(
+            "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          ),
+        ),
+      size: z.number().int().min(0).max(9007199254740991),
+      sha256: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+      canManage: z.boolean(),
+    }),
+  ),
+});
+
+export type OrgSkillsListResponse = z.infer<typeof orgSkillsListResponseSchema>;
+
+export const orgSkillsRemoveBodySchema = z.strictObject({});
+
+export type OrgSkillsRemoveBody = z.infer<typeof orgSkillsRemoveBodySchema>;
+
+export const orgSkillsRemoveParamsSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+});
+
+export type OrgSkillsRemoveParams = z.infer<typeof orgSkillsRemoveParamsSchema>;
+
+export const orgSkillsRemoveQuerySchema = z.strictObject({
+  revision: z.string().min(1).max(128),
+});
+
+export type OrgSkillsRemoveQuery = z.infer<typeof orgSkillsRemoveQuerySchema>;
+
+export const orgSkillsRemoveResponseSchema = z.strictObject({
+  removed: z.literal(true),
+});
+
+export type OrgSkillsRemoveResponse = z.infer<
+  typeof orgSkillsRemoveResponseSchema
+>;
+
+export const orgSkillsReplaceBodySchema = z.strictObject({});
+
+export type OrgSkillsReplaceBody = z.infer<typeof orgSkillsReplaceBodySchema>;
+
+export const orgSkillsReplaceParamsSchema = z.strictObject({
+  id: z.string().min(1).max(128),
+});
+
+export type OrgSkillsReplaceParams = z.infer<
+  typeof orgSkillsReplaceParamsSchema
+>;
+
+export const orgSkillsReplaceQuerySchema = z.strictObject({
+  revision: z.string().min(1).max(128),
+});
+
+export type OrgSkillsReplaceQuery = z.infer<typeof orgSkillsReplaceQuerySchema>;
+
+export const orgSkillsReplaceResponseSchema = z.strictObject({
+  skill: z.strictObject({
+    id: rOrgSkillsReplaceSchema0Schema,
+    revision: rOrgSkillsReplaceSchema0Schema,
+    name: z.string().min(1),
+    description: z.string(),
+    source: z.enum(["organization", "official"]),
+    publisher: z.string(),
+    updatedAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    size: z.number().int().min(0).max(9007199254740991),
+    sha256: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+    canManage: z.boolean(),
+  }),
+});
+
+export type OrgSkillsReplaceResponse = z.infer<
+  typeof orgSkillsReplaceResponseSchema
+>;
+
 export const passwordSetupCompleteBodySchema = z.strictObject({
   password: z.string(),
   passwordConfirmation: z.string(),
@@ -8664,6 +8837,7 @@ export const registrationCompleteResponseSchema = z.strictObject({
     clearance: z.number().int().min(0).max(3),
   }),
   csrfToken: z.string().min(1),
+  canUseOrgSkills: z.boolean().optional(),
   canManageSettings: z.boolean(),
   canReadInspections: z.boolean().optional(),
   canFillInspections: z.boolean().optional(),
@@ -8818,6 +8992,7 @@ export const sessionLoginParamsSchema = z.strictObject({});
 export type SessionLoginParams = z.infer<typeof sessionLoginParamsSchema>;
 
 export const sessionLoginQuerySchema = z.strictObject({
+  includeOrgSkills: z.enum(["true", "false"]).optional(),
   includeInspection: z.enum(["true", "false"]).optional(),
 });
 
@@ -8834,6 +9009,7 @@ export const sessionLoginResponseSchema = z.strictObject({
     clearance: z.number().int().min(0).max(3),
   }),
   csrfToken: z.string().min(1),
+  canUseOrgSkills: z.boolean().optional(),
   canManageSettings: z.boolean(),
   canReadInspections: z.boolean().optional(),
   canFillInspections: z.boolean().optional(),
@@ -8869,6 +9045,7 @@ export const sessionReadParamsSchema = z.strictObject({});
 export type SessionReadParams = z.infer<typeof sessionReadParamsSchema>;
 
 export const sessionReadQuerySchema = z.strictObject({
+  includeOrgSkills: z.enum(["true", "false"]).optional(),
   includeInspection: z.enum(["true", "false"]).optional(),
 });
 
@@ -8885,6 +9062,7 @@ export const sessionReadResponseSchema = z.strictObject({
     clearance: z.number().int().min(0).max(3),
   }),
   csrfToken: z.string().min(1),
+  canUseOrgSkills: z.boolean().optional(),
   canManageSettings: z.boolean(),
   canReadInspections: z.boolean().optional(),
   canFillInspections: z.boolean().optional(),
@@ -10948,6 +11126,89 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "轮询本人台账 ZIP 任务的进度与分区结果",
+  },
+  "orgSkills.create": {
+    method: "POST",
+    path: "/api/web/v1/org-skills",
+    auth: "session-write",
+    errors: [
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORG_SKILL_CONFLICT",
+      "ORG_SKILL_FORBIDDEN",
+      "ORG_SKILL_INVALID",
+      "ORG_SKILL_LIMIT",
+      "ORG_SKILL_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "上传组织共享 Skill ZIP",
+  },
+  "orgSkills.download": {
+    method: "GET",
+    path: "/api/web/v1/org-skills/:id/download",
+    auth: "session",
+    errors: [
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORG_SKILL_CONFLICT",
+      "ORG_SKILL_FORBIDDEN",
+      "ORG_SKILL_INVALID",
+      "ORG_SKILL_LIMIT",
+      "ORG_SKILL_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "下载当前组织 Skill ZIP",
+  },
+  "orgSkills.list": {
+    method: "GET",
+    path: "/api/web/v1/org-skills",
+    auth: "session",
+    errors: [
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORG_SKILL_CONFLICT",
+      "ORG_SKILL_FORBIDDEN",
+      "ORG_SKILL_INVALID",
+      "ORG_SKILL_LIMIT",
+      "ORG_SKILL_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "搜索本组织已发布的 Skill ZIP",
+  },
+  "orgSkills.remove": {
+    method: "DELETE",
+    path: "/api/web/v1/org-skills/:id",
+    auth: "session-write",
+    errors: [
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORG_SKILL_CONFLICT",
+      "ORG_SKILL_FORBIDDEN",
+      "ORG_SKILL_INVALID",
+      "ORG_SKILL_LIMIT",
+      "ORG_SKILL_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "撤下本人可维护的组织共享包",
+  },
+  "orgSkills.replace": {
+    method: "POST",
+    path: "/api/web/v1/org-skills/:id",
+    auth: "session-write",
+    errors: [
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORG_SKILL_CONFLICT",
+      "ORG_SKILL_FORBIDDEN",
+      "ORG_SKILL_INVALID",
+      "ORG_SKILL_LIMIT",
+      "ORG_SKILL_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "替换本人可维护的组织共享包",
   },
   "passwordSetup.complete": {
     method: "POST",

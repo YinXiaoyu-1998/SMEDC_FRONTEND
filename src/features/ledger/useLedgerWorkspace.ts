@@ -14,7 +14,7 @@ import {
   readLedgerRequest,
   requestLedgerDownloadUrl,
 } from "@/features/ledger/api";
-import { triggerBrowserDownload } from "@/features/ledger/download";
+import { triggerBrowserDownload } from "@/ui/download";
 import {
   errorCodeOf,
   isConflictError,

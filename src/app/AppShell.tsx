@@ -151,6 +151,20 @@ export function AppShell({
                 </NavLink>
               </li>
             ) : null}
+            {session.canUseOrgSkills === true && (
+              <li>
+                <NavLink
+                  to={appPaths.orgSkills}
+                  className={({ isActive }) =>
+                    isActive
+                      ? `${styles.navLink} ${styles.navLinkActive}`
+                      : styles.navLink
+                  }
+                >
+                  {t("nav.orgSkills")}
+                </NavLink>
+              </li>
+            )}
             <li>
               <NavLink
                 to={appPaths.ledger}

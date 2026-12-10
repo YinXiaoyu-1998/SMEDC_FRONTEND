@@ -149,12 +149,45 @@ export async function requestWebApi<T>(
   request: WebApiRequestInit,
   schema?: ZodType<T>,
 ): Promise<T> {
+  const response = await requestWebApiResponse(request);
+  if (response.status === 204) {
+    return undefined as unknown as T;
+  }
+  const payload = await readJsonBody(response);
+  if (payload === UNREADABLE_RESPONSE) {
+    throw new WebApiError({
+      status: response.status,
+      code: INTERNAL_ERROR_CODE,
+      message: "服务器返回了无法解析的响应",
+    });
+  }
+  if (schema === undefined) {
+    return payload as T;
+  }
+
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new WebApiError({
+      status: response.status,
+      code: INVALID_RESPONSE_CODE,
+      message: "服务器响应与接口契约不一致",
+      cause: parsed.error,
+    });
+  }
+  return parsed.data;
+}
+
+/** 用于文件下载等非 JSON 成功响应，仍沿用统一的会话和错误处理。 */
+export async function requestWebApiResponse(
+  request: WebApiRequestInit,
+  accept = "application/json",
+): Promise<Response> {
   const url = `${resolveWebApiUrl(buildPath(request.path, request.params))}${serializeQuery(
     request.query,
   )}`;
 
   const headers = new Headers();
-  headers.set("accept", "application/json");
+  headers.set("accept", accept);
 
   if (request.csrfToken !== undefined && request.method !== "GET") {
     headers.set("x-csrf-token", request.csrfToken);
@@ -187,9 +220,8 @@ export async function requestWebApi<T>(
     });
   }
 
-  const payload = await readJsonBody(response);
-
   if (!response.ok) {
+    const payload = await readJsonBody(response);
     if (response.status === 401 && !request.handleUnauthorizedLocally)
       notify(unauthorizedHandler);
     if (response.status === 403 && !request.handleForbiddenLocally)
@@ -204,30 +236,7 @@ export async function requestWebApi<T>(
     });
   }
 
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
-  if (payload === UNREADABLE_RESPONSE) {
-    throw new WebApiError({
-      status: response.status,
-      code: INTERNAL_ERROR_CODE,
-      message: "服务器返回了无法解析的响应",
-    });
-  }
-  if (schema === undefined) {
-    return payload as T;
-  }
-
-  const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    throw new WebApiError({
-      status: response.status,
-      code: INVALID_RESPONSE_CODE,
-      message: "服务器响应与接口契约不一致",
-      cause: parsed.error,
-    });
-  }
-  return parsed.data;
+  return response;
 }
 
 const UNREADABLE_RESPONSE = Symbol("unreadable-response");

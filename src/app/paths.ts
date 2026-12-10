@@ -4,6 +4,7 @@ export const appPaths = {
   home: "/",
   login: "/login",
   ledger: "/ledger",
+  orgSkills: "/org-skills",
   inspections: "/inspections",
   inspectionTemplates: "/inspections/templates",
   accounts: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/accounts`,
@@ -20,6 +21,7 @@ const internalOrigin = "http://smedc.local";
 const knownPathPatterns: readonly RegExp[] = [
   /^\/$/,
   /^\/ledger$/,
+  /^\/org-skills$/,
   /^\/inspections$/,
   /^\/inspections\/templates$/,
   /^\/admin\/[^/]+\/permissions$/,

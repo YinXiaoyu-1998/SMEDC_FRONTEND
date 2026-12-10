@@ -5837,6 +5837,438 @@
       ]
     },
     {
+      "id": "orgSkills.create",
+      "method": "POST",
+      "path": "/api/web/v1/org-skills",
+      "auth": "session-write",
+      "summary": "上传组织共享 Skill ZIP",
+      "request": {
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/r_orgSkills_create___schema0"
+              },
+              "revision": {
+                "$ref": "#/$defs/r_orgSkills_create___schema0"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "enum": ["organization", "official"]
+              },
+              "publisher": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "canManage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "name",
+              "description",
+              "source",
+              "publisher",
+              "updatedAt",
+              "size",
+              "sha256",
+              "canManage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["skill"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_orgSkills_create___schema0": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORG_SKILL_CONFLICT",
+        "ORG_SKILL_FORBIDDEN",
+        "ORG_SKILL_INVALID",
+        "ORG_SKILL_LIMIT",
+        "ORG_SKILL_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "multipart/form-data",
+          "fileField": "file",
+          "maxFiles": 1,
+          "maxFileBytes": 50000000,
+          "fileContentTypes": [
+            "application/zip",
+            "application/x-zip-compressed",
+            "application/octet-stream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "orgSkills.download",
+      "method": "GET",
+      "path": "/api/web/v1/org-skills/:id/download",
+      "auth": "session",
+      "summary": "下载当前组织 Skill ZIP",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {},
+      "errors": [
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORG_SKILL_CONFLICT",
+        "ORG_SKILL_FORBIDDEN",
+        "ORG_SKILL_INVALID",
+        "ORG_SKILL_LIMIT",
+        "ORG_SKILL_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "response": {
+          "contentTypes": ["application/zip"],
+          "cacheControl": "private, no-store"
+        }
+      }
+    },
+    {
+      "id": "orgSkills.list",
+      "method": "GET",
+      "path": "/api/web/v1/org-skills",
+      "auth": "session",
+      "summary": "搜索本组织已发布的 Skill ZIP",
+      "request": {
+        "query": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/r_orgSkills_list___schema0"
+                },
+                "revision": {
+                  "$ref": "#/$defs/r_orgSkills_list___schema0"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": ["organization", "official"]
+                },
+                "publisher": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "canManage": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "revision",
+                "name",
+                "description",
+                "source",
+                "publisher",
+                "updatedAt",
+                "size",
+                "sha256",
+                "canManage"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["skills"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_orgSkills_list___schema0": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORG_SKILL_CONFLICT",
+        "ORG_SKILL_FORBIDDEN",
+        "ORG_SKILL_INVALID",
+        "ORG_SKILL_LIMIT",
+        "ORG_SKILL_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ]
+    },
+    {
+      "id": "orgSkills.remove",
+      "method": "DELETE",
+      "path": "/api/web/v1/org-skills/:id",
+      "auth": "session-write",
+      "summary": "撤下本人可维护的组织共享包",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": ["revision"],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["removed"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORG_SKILL_CONFLICT",
+        "ORG_SKILL_FORBIDDEN",
+        "ORG_SKILL_INVALID",
+        "ORG_SKILL_LIMIT",
+        "ORG_SKILL_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ]
+    },
+    {
+      "id": "orgSkills.replace",
+      "method": "POST",
+      "path": "/api/web/v1/org-skills/:id",
+      "auth": "session-write",
+      "summary": "替换本人可维护的组织共享包",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": ["revision"],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/r_orgSkills_replace___schema0"
+              },
+              "revision": {
+                "$ref": "#/$defs/r_orgSkills_replace___schema0"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "enum": ["organization", "official"]
+              },
+              "publisher": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "canManage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "name",
+              "description",
+              "source",
+              "publisher",
+              "updatedAt",
+              "size",
+              "sha256",
+              "canManage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["skill"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_orgSkills_replace___schema0": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORG_SKILL_CONFLICT",
+        "ORG_SKILL_FORBIDDEN",
+        "ORG_SKILL_INVALID",
+        "ORG_SKILL_LIMIT",
+        "ORG_SKILL_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "multipart/form-data",
+          "fileField": "file",
+          "maxFiles": 1,
+          "maxFileBytes": 50000000,
+          "fileContentTypes": [
+            "application/zip",
+            "application/x-zip-compressed",
+            "application/octet-stream"
+          ]
+        }
+      }
+    },
+    {
       "id": "passwordSetup.complete",
       "method": "POST",
       "path": "/api/web/v1/password-setup/complete",
@@ -9287,6 +9719,9 @@
             "type": "string",
             "minLength": 1
           },
+          "canUseOrgSkills": {
+            "type": "boolean"
+          },
           "canManageSettings": {
             "type": "boolean"
           },
@@ -9577,6 +10012,10 @@
         "query": {
           "type": "object",
           "properties": {
+            "includeOrgSkills": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
             "includeInspection": {
               "type": "string",
               "enum": ["true", "false"]
@@ -9652,6 +10091,9 @@
             "type": "string",
             "minLength": 1
           },
+          "canUseOrgSkills": {
+            "type": "boolean"
+          },
           "canManageSettings": {
             "type": "boolean"
           },
@@ -9709,6 +10151,10 @@
         "query": {
           "type": "object",
           "properties": {
+            "includeOrgSkills": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
             "includeInspection": {
               "type": "string",
               "enum": ["true", "false"]
@@ -9767,6 +10213,9 @@
           "csrfToken": {
             "type": "string",
             "minLength": 1
+          },
+          "canUseOrgSkills": {
+            "type": "boolean"
           },
           "canManageSettings": {
             "type": "boolean"
