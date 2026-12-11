@@ -8827,23 +8827,28 @@ export type RegistrationCompleteQuery = z.infer<
   typeof registrationCompleteQuerySchema
 >;
 
-export const registrationCompleteResponseSchema = z.strictObject({
-  identity: z.strictObject({
-    userAccountId: z.string().min(1),
-    displayName: z.string().min(1),
-    email: z.string().min(1),
-    orgId: z.string().min(1),
-    organizationName: z.string().min(1),
-    role: z.enum(["admin", "employee"]),
-    clearance: z.number().int().min(0).max(3),
+export const registrationCompleteResponseSchema = z.union([
+  z.strictObject({
+    status: z.literal("pending_activation"),
   }),
-  csrfToken: z.string().min(1),
-  canUseOrgSkills: z.boolean().optional(),
-  canManageSettings: z.boolean(),
-  canReadInspections: z.boolean().optional(),
-  canFillInspections: z.boolean().optional(),
-  canManageInspectionTemplates: z.boolean().optional(),
-});
+  z.strictObject({
+    identity: z.strictObject({
+      userAccountId: z.string().min(1),
+      displayName: z.string().min(1),
+      email: z.string().min(1),
+      orgId: z.string().min(1),
+      organizationName: z.string().min(1),
+      role: z.enum(["admin", "employee"]),
+      clearance: z.number().int().min(0).max(3),
+    }),
+    csrfToken: z.string().min(1),
+    canUseOrgSkills: z.boolean().optional(),
+    canManageSettings: z.boolean(),
+    canReadInspections: z.boolean().optional(),
+    canFillInspections: z.boolean().optional(),
+    canManageInspectionTemplates: z.boolean().optional(),
+  }),
+]);
 
 export type RegistrationCompleteResponse = z.infer<
   typeof registrationCompleteResponseSchema
@@ -10620,6 +10625,7 @@ export const webApiRoutes = {
     path: "/api/web/v1/device-verification/sign-in",
     auth: "anonymous-write",
     errors: [
+      "ACCOUNT_NOT_ACTIVATED",
       "BROWSER_INVALID_CREDENTIALS",
       "BROWSER_SECURITY_CHECK_FAILED",
       "BROWSER_SIGN_IN_REQUIRED",
@@ -11593,7 +11599,7 @@ export const webApiRoutes = {
       "REGISTRATION_VERIFICATION_REQUIRED",
       "WEB_API_INVALID_REQUEST",
     ],
-    summary: "创建已验证邮箱的新企业和首位管理员并登录，需要注册 CSRF 令牌",
+    summary: "创建已验证邮箱的新企业和待激活的首位管理员，需要注册 CSRF 令牌",
   },
   "registration.sendCode": {
     method: "POST",
@@ -11645,6 +11651,7 @@ export const webApiRoutes = {
     path: "/api/web/v1/session",
     auth: "anonymous-write",
     errors: [
+      "ACCOUNT_NOT_ACTIVATED",
       "BROWSER_INVALID_CREDENTIALS",
       "BROWSER_SECURITY_CHECK_FAILED",
       "INTERNAL_ERROR",

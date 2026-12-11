@@ -3,6 +3,7 @@ import type { Session } from "@/api/session";
 export const appPaths = {
   home: "/",
   login: "/login",
+  accountNotActivated: "/account-not-activated",
   ledger: "/ledger",
   orgSkills: "/org-skills",
   inspections: "/inspections",

@@ -2,6 +2,8 @@ import { RegistrationPage } from "@/features/registration/Page";
 import type { RouteObject } from "react-router";
 import { createBrowserRouter } from "react-router";
 
+import { AccountNotActivatedCard } from "@/app/AccountNotActivatedCard";
+import { appPaths } from "@/app/paths";
 import { AuthCardLoading } from "@/app/AuthCard";
 import {
   deviceVerificationPath,
@@ -64,6 +66,11 @@ export const routes: RouteObject[] = [
   {
     path: "/register/verify",
     element: <RegistrationPage verifyPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: appPaths.accountNotActivated,
+    element: <AccountNotActivatedCard />,
     errorElement: <RouteErrorPage />,
   },
   {

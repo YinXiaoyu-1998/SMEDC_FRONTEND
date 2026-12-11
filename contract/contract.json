@@ -322,6 +322,7 @@
         "additionalProperties": false
       },
       "errors": [
+        "ACCOUNT_NOT_ACTIVATED",
         "BROWSER_INVALID_CREDENTIALS",
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
@@ -9643,7 +9644,7 @@
       "method": "POST",
       "path": "/api/web/v1/registration/complete",
       "auth": "anonymous-write",
-      "summary": "创建已验证邮箱的新企业和首位管理员并登录，需要注册 CSRF 令牌",
+      "summary": "创建已验证邮箱的新企业和待激活的首位管理员，需要注册 CSRF 令牌",
       "request": {
         "body": {
           "type": "object",
@@ -9669,74 +9670,89 @@
         }
       },
       "response": {
-        "type": "object",
-        "properties": {
-          "identity": {
+        "anyOf": [
+          {
             "type": "object",
             "properties": {
-              "userAccountId": {
+              "status": {
                 "type": "string",
-                "minLength": 1
-              },
-              "displayName": {
-                "type": "string",
-                "minLength": 1
-              },
-              "email": {
-                "type": "string",
-                "minLength": 1
-              },
-              "orgId": {
-                "type": "string",
-                "minLength": 1
-              },
-              "organizationName": {
-                "type": "string",
-                "minLength": 1
-              },
-              "role": {
-                "type": "string",
-                "enum": ["admin", "employee"]
-              },
-              "clearance": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 3
+                "const": "pending_activation"
               }
             },
-            "required": [
-              "userAccountId",
-              "displayName",
-              "email",
-              "orgId",
-              "organizationName",
-              "role",
-              "clearance"
-            ],
+            "required": ["status"],
             "additionalProperties": false
           },
-          "csrfToken": {
-            "type": "string",
-            "minLength": 1
-          },
-          "canUseOrgSkills": {
-            "type": "boolean"
-          },
-          "canManageSettings": {
-            "type": "boolean"
-          },
-          "canReadInspections": {
-            "type": "boolean"
-          },
-          "canFillInspections": {
-            "type": "boolean"
-          },
-          "canManageInspectionTemplates": {
-            "type": "boolean"
+          {
+            "type": "object",
+            "properties": {
+              "identity": {
+                "type": "object",
+                "properties": {
+                  "userAccountId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "orgId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "organizationName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": ["admin", "employee"]
+                  },
+                  "clearance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "userAccountId",
+                  "displayName",
+                  "email",
+                  "orgId",
+                  "organizationName",
+                  "role",
+                  "clearance"
+                ],
+                "additionalProperties": false
+              },
+              "csrfToken": {
+                "type": "string",
+                "minLength": 1
+              },
+              "canUseOrgSkills": {
+                "type": "boolean"
+              },
+              "canManageSettings": {
+                "type": "boolean"
+              },
+              "canReadInspections": {
+                "type": "boolean"
+              },
+              "canFillInspections": {
+                "type": "boolean"
+              },
+              "canManageInspectionTemplates": {
+                "type": "boolean"
+              }
+            },
+            "required": ["identity", "csrfToken", "canManageSettings"],
+            "additionalProperties": false
           }
-        },
-        "required": ["identity", "csrfToken", "canManageSettings"],
-        "additionalProperties": false
+        ]
       },
       "errors": [
         "BROWSER_SECURITY_CHECK_FAILED",
@@ -10111,6 +10127,7 @@
         "additionalProperties": false
       },
       "errors": [
+        "ACCOUNT_NOT_ACTIVATED",
         "BROWSER_INVALID_CREDENTIALS",
         "BROWSER_SECURITY_CHECK_FAILED",
         "INTERNAL_ERROR",

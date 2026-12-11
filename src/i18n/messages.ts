@@ -56,6 +56,22 @@ export const baseMessages = {
     "密码长度不能超过 128 个字符",
     "Password must be no more than 128 characters.",
   ],
+  "accountActivation.title": [
+    "您的账号尚未激活",
+    "Your account is not activated yet",
+  ],
+  "accountActivation.description": [
+    "账号激活后，请重新登录。",
+    "After your account is activated, sign in again.",
+  ],
+  "accountActivation.contact": [
+    "激活，购买服务及技术支持请联系",
+    "Contact us for activation, purchases, and technical support",
+  ],
+  "accountActivation.phone": ["电话/微信：", "Phone/WeChat: "],
+  "accountActivation.wechat": ["（微信同号）", " (Same number on WeChat)"],
+  "accountActivation.email": ["邮箱：", "Email: "],
+  "accountActivation.login": ["返回登录", "Back to sign in"],
   "pages.content": ["内容区域", "Content"],
   "pages.permissions.title": ["权限设置", "Permissions"],
   "pages.workflows.title": ["自动任务", "Automations"],
