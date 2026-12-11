@@ -112,6 +112,79 @@ describe("登录表单", () => {
     expect(idleSubmit).not.toHaveAttribute("aria-busy");
   });
 
+  it("正确密码但账号尚未激活时展示共享激活卡片", async () => {
+    const fetchMock = vi.fn<FetchFunction>(async () =>
+      jsonResponse(
+        {
+          error: {
+            code: "ACCOUNT_NOT_ACTIVATED",
+            message: "账号尚未激活",
+          },
+        },
+        403,
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = renderApp({
+      session: null,
+      initialEntries: ["/login"],
+    });
+    fillCredentials("pending@example.com", "secret-123");
+    fireEvent.click(screen.getByRole("button", { name: "登录" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "您的账号尚未激活" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("激活后，请重新登录");
+    expect(screen.getByRole("link", { name: "返回登录" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "激活，购买服务及技术支持请联系",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("殷啸宇")).toBeInTheDocument();
+    expect(screen.getByText(/电话\/微信：/)).toBeInTheDocument();
+    expect(screen.getByText(/微信同号/)).toBeInTheDocument();
+    expect(screen.getByText(/邮箱：/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "18514577162" })).toHaveAttribute(
+      "href",
+      "tel:18514577162",
+    );
+    expect(
+      screen.getByRole("link", { name: "consyinxy@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:consyinxy@gmail.com");
+    expect(screen.queryByRole("button", { name: "登录" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const mutedBrand = container.querySelector('[data-tone="muted"]');
+    expect(mutedBrand).not.toBeNull();
+    const brandImage = mutedBrand?.querySelector("img");
+    expect(brandImage).toHaveAttribute("src", "/brand/smedc-seahorse.png");
+    expect(brandImage).toHaveAttribute("alt", "");
+
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(
+      screen.getByRole("heading", {
+        name: "Your account is not activated yet",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to sign in" }),
+    ).toHaveAttribute("href", "/login");
+    expect(
+      screen.getByRole("heading", {
+        name: "Contact us for activation, purchases, and technical support",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Phone\/WeChat:/)).toBeInTheDocument();
+    expect(screen.getByText(/Same number on WeChat/)).toBeInTheDocument();
+    expect(screen.getByText(/Email:/)).toBeInTheDocument();
+  });
+
   it("登录成功后跳转到 next 指定的站内路径", async () => {
     const fetchMock = vi.fn<FetchFunction>(async () =>
       jsonResponse(adminSession),

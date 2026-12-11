@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useNavigate } from "react-router";
 
+import { isAccountNotActivatedError } from "@/app/accountActivation";
+import { appPaths } from "@/app/paths";
 import { AuthCard } from "@/app/AuthCard";
 import { useText } from "@/i18n/useText";
 import { Button } from "@/ui/Button";
@@ -13,6 +15,7 @@ import detailsStyles from "./Details.module.css";
 export function DeviceVerificationPage() {
   const { t } = useText();
   const data = useLoaderData<typeof loadDeviceVerification>();
+  const navigate = useNavigate();
   const [status, setStatus] = useState<"complete" | "expired">();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -49,6 +52,10 @@ export function DeviceVerificationPage() {
       await signInForDevice({ userCode, email, password }, device.csrfToken);
       setStatus("complete");
     } catch (failure) {
+      if (isAccountNotActivatedError(failure)) {
+        navigate(appPaths.accountNotActivated, { replace: true });
+        return;
+      }
       const code = authErrorCode(failure);
       if (
         code === "DEVICE_VERIFICATION_EXPIRED" ||

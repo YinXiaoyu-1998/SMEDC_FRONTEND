@@ -1,0 +1,32 @@
+.description {
+  color: var(--color-text-muted);
+}
+
+.contact {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.contactTitle {
+  font-size: var(--font-size-md);
+}
+
+.contactName {
+  font-weight: 600;
+}
+
+.contactLine {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.wechatNote {
+  white-space: nowrap;
+}
+
+.login {
+  justify-self: start;
+  font-weight: 600;
+}

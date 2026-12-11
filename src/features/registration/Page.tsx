@@ -185,6 +185,10 @@ export function RegistrationPage({ verifyPage }: { verifyPage: boolean }) {
         },
         session.csrfToken,
       );
+      if ("status" in account) {
+        navigate(appPaths.accountNotActivated, { replace: true });
+        return;
+      }
       queries.setQueryData(sessionQueryKey, account);
       navigate(appPaths.permissions(account.identity.orgId), { replace: true });
     } catch (failure) {

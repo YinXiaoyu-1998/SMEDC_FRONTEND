@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Brand } from "@/app/Brand";
+import { Brand, type BrandTone } from "@/app/Brand";
 import { LanguageSwitch } from "@/app/LanguageSwitch";
 import { useText } from "@/i18n/useText";
 
@@ -9,12 +9,14 @@ import styles from "./LoginPage.module.css";
 interface AuthCardProps {
   readonly title: string;
   readonly titleId?: string;
+  readonly brandTone?: BrandTone;
   readonly children: ReactNode;
 }
 
 export function AuthCard({
   title,
   titleId = "auth-title",
+  brandTone = "default",
   children,
 }: AuthCardProps) {
   return (
@@ -22,7 +24,7 @@ export function AuthCard({
       <section className={styles.card} aria-labelledby={titleId}>
         <div className={styles.topRow}>
           <span className={styles.brand}>
-            <Brand />
+            <Brand tone={brandTone} />
           </span>
           <LanguageSwitch />
         </div>

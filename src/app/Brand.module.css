@@ -9,3 +9,12 @@
   display: block;
   flex: none;
 }
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.muted img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}

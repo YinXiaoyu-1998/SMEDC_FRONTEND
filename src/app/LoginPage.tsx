@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { useLogin, useSession } from "@/api/session";
+import { isAccountNotActivatedError } from "@/app/accountActivation";
 import { useAuthFeedback } from "@/app/authFeedback";
 import { LoadingSkeleton } from "@/app/LoadingSkeleton";
 import { AuthCard } from "@/app/AuthCard";
@@ -81,8 +82,12 @@ export function LoginPage() {
       navigate(resolveLoginTarget(session, searchParams.get("next")), {
         replace: true,
       });
-    } catch {
+    } catch (failure) {
       setAttempting(false);
+      if (isAccountNotActivatedError(failure)) {
+        navigate(appPaths.accountNotActivated, { replace: true });
+        return;
+      }
       setFormError("login.error.generic");
     }
   };

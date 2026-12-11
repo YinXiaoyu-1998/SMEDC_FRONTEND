@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { sessionQueryKey } from "@/api/session";
 import { adminSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
@@ -62,6 +63,55 @@ it("已验证邮箱的本人创建首管后进入新组织权限页", async () =
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/admin/org-1/permissions"),
   );
+});
+
+it("注册完成返回待激活时展示共享激活卡片且不建立会话", async () => {
+  const email = "owner@example.com";
+  const request = vi.fn(async (input: RequestInfo | URL) => {
+    const path = String(input);
+    if (path.endsWith("/registration/session"))
+      return jsonResponse({
+        status: "verified",
+        email,
+        captcha: { prefix: "synthetic", sceneId: "registration-scene" },
+        csrfToken: "csrf-value",
+      });
+    if (path.endsWith("/registration/complete"))
+      return jsonResponse({ status: "pending_activation" });
+    return jsonResponse(adminSession);
+  });
+  vi.stubGlobal("fetch", request);
+  const { router, queryClient } = renderApp({
+    session: null,
+    initialEntries: ["/register/verify"],
+  });
+  expect(await screen.findByText(email)).toBeInTheDocument();
+  for (const [label, value] of [
+    ["组织名称", "晨光餐饮"],
+    ["本人显示名", "林经理"],
+    ["密码", "testonly-strong-one"],
+  ] as const) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "创建企业" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "您的账号尚未激活" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "返回登录" })).toHaveAttribute(
+    "href",
+    "/login",
+  );
+  expect(router.state.location.pathname).toBe("/account-not-activated");
+  expect(queryClient.getQueryData(sessionQueryKey)).toBeNull();
+  expect(
+    request.mock.calls.map(
+      ([input]) => new URL(String(input), "http://localhost").pathname,
+    ),
+  ).toEqual([
+    "/api/web/v1/registration/session",
+    "/api/web/v1/registration/complete",
+  ]);
 });
 
 it("邮箱在运维并发开户后引导登录，不能再提交首管开户", async () => {
