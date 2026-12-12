@@ -83,3 +83,14 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent);
+}
+:where(button, a, input, select, textarea, summary) {
+  scroll-margin-block: var(--space-3);
+}
+:where(th, td, p, h1, h2, h3, label) {
+  overflow-wrap: anywhere;
+}

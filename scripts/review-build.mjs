@@ -23,7 +23,7 @@ await build({
   build: { outDir: out, rollupOptions: { input: "review.html" } },
 });
 exportKit(join(out, "kit"));
-copyFileSync("public/brand/smedc-seahorse.png", join(out, "kit/original.png"));
+copyFileSync("design/source-seahorse.png", join(out, "kit/original.png"));
 mkdirSync(join(out, "brand"), { recursive: true });
 copyFileSync(
   join(out, "kit/seahorse.png"),
@@ -32,7 +32,6 @@ copyFileSync(
 const data = {
   version: theme.version,
   reports: [],
-  agent: false,
   extras: false,
   landing: false,
   pdf: false,
@@ -131,26 +130,6 @@ if (workspace) {
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
-  }
-  const ui = join(root, "SMEDC_AGENT/packages/client/ui-primitives/src");
-  // Compile the actual client button against its alias API in a temporary build only.
-  const scratch = mkdtempSync(resolve("node_modules/brand-fixture-"));
-  try {
-    for (const name of ["Button.tsx", "Button.module.css"])
-      copyFileSync(join(ui, name), join(scratch, name));
-    writeFileSync(join(scratch, "index.html"), read("design/agent.html"));
-    writeFileSync(join(scratch, "main.jsx"), read("design/agent.jsx"));
-    await build({
-      root: scratch,
-      configFile: false,
-      publicDir: false,
-      base: "./",
-      esbuild: { jsx: "automatic" },
-      build: { outDir: join(out, "agent"), emptyOutDir: true },
-    });
-    data.agent = true;
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
   }
 }
 writeFileSync(join(out, "samples.json"), JSON.stringify(data, null, 2));

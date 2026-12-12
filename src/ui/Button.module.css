@@ -3,7 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 2.5rem;
+  min-height: var(--control-height);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -39,6 +41,17 @@
   background: var(--color-surface-muted);
 }
 
+.danger {
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border-color: currentColor;
+}
+.danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+.button:active:not(:disabled) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .ghost {
   background: transparent;
   color: var(--color-text);
@@ -46,30 +59,6 @@
 
 .ghost:hover:not(:disabled) {
   background: var(--color-surface-muted);
-}
-
-.spinner {
-  width: 1em;
-  height: 1em;
-  flex: none;
-  border: 2px solid currentcolor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 700ms linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none !important;
-    border-right-color: currentcolor;
-    opacity: 0.6;
-  }
 }
 
 .button > span:last-child {

@@ -79,8 +79,8 @@ const pages = [
     "Product previews",
     MonitorSmartphone,
     Surfaces,
-    "对比登录、授权、Agent、邮件和打印样张。",
-    "Compare sign-in, permissions, Agent, mail and print samples.",
+    "对比登录页、官网和交付样张。",
+    "Compare the sign-in page, website and sample deliverables.",
   ],
   [
     "reports",

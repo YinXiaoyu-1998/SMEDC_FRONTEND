@@ -8,7 +8,7 @@
 
 - `npm run brand:export` 从现有海马和主题生成独立的 `dist-review/kit`，包含透明 PNG、方形图标、颜色和组件变量以及 SHA-256 清单。
 - `npm run review:build` 生成独立评审页，默认使用内存中的模拟数据，和业务站点的 `npm run build` 分开。
-- `npm run review:build -- /path/to/workspace` 同时读取受信任的配套仓与 Agent 仓。工作区需包含 `smedc-companion-skills` 和 `SMEDC_AGENT`，并已安装经营分析脚本的 Python 依赖。构建仅运行三个模拟样本的分析及生成命令，复制 Agent 的按钮源码和样式至临时构建目录。它不操作真实业务，不依赖线上服务。
+- `npm run review:build -- /path/to/workspace` 从受信任工作区的 `smedc-companion-skills` 读取经营分析模拟样本，生成周报、月报和诊断报告。只需该配套仓及其 Python 依赖。构建不操作真实业务，不依赖线上服务。
 - 构建后执行 `npm run review:serve`，在本机打开 [评审页](http://127.0.0.1:4382/review.html)。页面由本地 HTTP 服务提供，独立下载的报告可离线打开。仅在受信任的本地环境使用评审生成器。
 
 可选第二个参数为本机模拟样张目录。按成对的新版和原版文件准备，原版在扩展名前附加 `-original`。包括 mail、ledger、cost 的 HTML，review 和 cost 的 XLSX 及同名目录内的 preview-1.png 和 costs.png，以及 ledger.xlsx。可再提供一对 ledger PDF、原版台账工作簿和静态官网 landing.html。只使用脱敏、无可用登录链接的本地模拟输出。评审清单只存在当前页面内存，离开前可导出 JSON。人工结论和工作底稿不纳入生产站点。

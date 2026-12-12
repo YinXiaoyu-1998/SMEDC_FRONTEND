@@ -69,17 +69,14 @@
   line-height: var(--line-height-tight);
 }
 
-.badge,
-.official {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
+.badge {
+  composes: badge from "../../ui/Surface.module.css";
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
 }
 
 .official {
+  composes: badge from "../../ui/Surface.module.css";
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
 }
@@ -138,8 +135,8 @@
 }
 
 .notice {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .error {

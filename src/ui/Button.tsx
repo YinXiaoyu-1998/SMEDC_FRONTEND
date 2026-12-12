@@ -1,8 +1,9 @@
+import indicator from "./Spinner.module.css";
 import type { ButtonHTMLAttributes } from "react";
 
 import styles from "./Button.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly variant?: ButtonVariant;
@@ -32,7 +33,7 @@ export function Button({
     >
       {busy ? (
         <span
-          className={styles.spinner}
+          className={indicator.spinner}
           data-testid="button-spinner"
           aria-hidden="true"
         />

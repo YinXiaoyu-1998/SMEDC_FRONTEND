@@ -17,7 +17,7 @@
   color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgb(15 23 42 / 18%);
+  box-shadow: var(--floating-shadow);
 }
 
 .skipLink:focus {
@@ -96,7 +96,7 @@
 .identity {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .logoutError {
@@ -172,7 +172,7 @@
 .consoleShell > .main {
   max-width: 1340px;
   min-width: 0;
-  padding: 37px 42px 56px;
+  padding: var(--space-6) clamp(24px, 3vw, 42px) var(--space-8);
 }
 
 .consoleShell .identity {
@@ -189,7 +189,8 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding: 28px 16px 18px;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4);
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -198,7 +199,7 @@
   display: flex;
   align-items: center;
   padding: 0 9px;
-  margin-bottom: 40px;
+  margin-bottom: var(--space-6);
   color: var(--color-text);
   font-size: var(--font-size-lg);
   font-weight: 750;

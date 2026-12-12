@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import type { ReactNode } from "react";
 
 import { Brand, type BrandTone } from "@/app/Brand";
@@ -41,7 +42,7 @@ export function AuthCardLoading({ titleKey }: { titleKey: string }) {
   const { t } = useText();
   return (
     <AuthCard title={t(titleKey)}>
-      <p role="status">{t("app.loading")}</p>
+      <LoadingStatus>{t("app.loading")}</LoadingStatus>
     </AuthCard>
   );
 }

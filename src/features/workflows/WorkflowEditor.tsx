@@ -303,6 +303,7 @@ function WorkflowControls({
           title={w("preview")}
           description={w("confirmHelp")}
           actionLabel={w("confirm")}
+          destructive={edit.state === "revoked"}
           trigger={edit.trigger}
           onClose={() => setEdit(null)}
           onSaved={() => setReason("")}

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -275,7 +276,9 @@ export function TemplateEntry({
                     </select>
                   </Field>
                 </div>
-                {directory.isPending && <p role="status">{t("loading")}</p>}
+                {directory.isPending && (
+                  <LoadingStatus>{t("loading")}</LoadingStatus>
+                )}
                 {directoryDenied ? (
                   <p role="alert">
                     {t(isEmployee ? "employeeDenied" : "departmentDenied")}

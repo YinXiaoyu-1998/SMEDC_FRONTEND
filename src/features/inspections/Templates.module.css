@@ -164,7 +164,7 @@
   pointer-events: none;
   border-color: var(--color-accent);
   background: var(--color-surface);
-  box-shadow: 0 10px 26px rgb(23 32 51 / 18%);
+  box-shadow: var(--floating-shadow);
   will-change: transform;
 }
 

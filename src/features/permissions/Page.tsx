@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -96,9 +97,7 @@ function PermissionsContent({
       <>
         <PageHeader />
         <PageSection title={t("permissions.tabs.categories")}>
-          <p role="status" className={styles.status}>
-            {t("permissions.loading")}
-          </p>
+          <LoadingStatus>{t("permissions.loading")}</LoadingStatus>
         </PageSection>
       </>
     );

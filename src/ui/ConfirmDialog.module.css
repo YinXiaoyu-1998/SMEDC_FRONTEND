@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgb(15 23 42 / 45%);
+  background: var(--overlay);
 }
 
 .content {
@@ -21,6 +21,8 @@
   background: var(--color-surface);
   color: var(--color-text);
   transform: translate(-50%, -50%);
+  box-shadow: var(--dialog-shadow);
+  overflow-wrap: anywhere;
 }
 
 .title {

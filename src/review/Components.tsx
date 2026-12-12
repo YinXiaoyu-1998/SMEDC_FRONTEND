@@ -128,8 +128,7 @@ export function Actions() {
             </Button>
           ) : (
             <ActionButton
-              variant="secondary"
-              className="destructive"
+              variant="danger"
               icon={<Trash2 />}
               label={t("删除任务", "Delete task")}
               onRun={() => void flow.request()}
@@ -137,7 +136,7 @@ export function Actions() {
           )}
         </div>
         <ConfirmDialog
-          className="riskDialog"
+          destructive
           flow={flow}
           title={t("删除周一经营周报？", "Delete the Monday report?")}
           description={t(
