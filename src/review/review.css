@@ -761,11 +761,6 @@ iframe {
 .auth main section img {
   object-fit: contain;
 }
-.agent {
-  height: 290px;
-  background: var(--soft);
-  margin-bottom: 12px;
-}
 .paper {
   height: 540px;
 }

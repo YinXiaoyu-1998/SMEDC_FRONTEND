@@ -59,14 +59,10 @@ export function css() {
       ),
     );
   });
-  const aliases = Object.fromEntries(
-    Object.entries(theme.agent).map(([k, v]) => [k, "var(--" + v + ")"]),
-  );
   return (
     rules.join("") +
     cssBlock(":root", {
       ...theme.metrics,
-      ...aliases,
       "brand-orange": theme.brand.orange,
       "brand-amber": theme.brand.amber,
     }) +

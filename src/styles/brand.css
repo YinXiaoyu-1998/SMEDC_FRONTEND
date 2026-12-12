@@ -73,15 +73,6 @@
     sans-serif;
   --font-family-mono: "SFMono-Regular", Consolas, monospace;
   --panel-shadow: 0 2px 4px #2c211008;
-  --dsw-alias-button-primary-fill: var(--color-accent);
-  --dsw-alias-button-primary-hover: var(--color-accent-strong);
-  --dsw-alias-label-primary-foreground: var(--color-accent-contrast);
-  --dsw-alias-label-primary: var(--color-text);
-  --dsw-alias-border-l3: var(--color-input-border);
-  --dsw-alias-interactive-bg-hover: var(--color-surface-muted);
-  --dsw-alias-interactive-bg-active: var(--color-accent-soft);
-  --dsw-radius-md: var(--radius-md);
-  --dsw-radius-sm: var(--radius-sm);
   --brand-orange: #fc5e16;
   --brand-amber: #ffb433;
 }

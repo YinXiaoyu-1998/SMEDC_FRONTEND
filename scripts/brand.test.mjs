@@ -27,9 +27,8 @@ it("checks contrast and keeps the exported roles separate from chart tokens", ()
     Object.keys(theme.roles.light).sort(),
   );
   expect(sheet).not.toContain("--px-");
-  expect(sheet).toContain(
-    "--dsw-alias-button-primary-fill: var(--color-accent)",
-  );
-  for (const role of Object.values(theme.agent))
-    expect(sheet).toContain("--" + role + ":");
+  for (const colors of Object.values(theme.roles)) {
+    for (const [role, value] of Object.entries(colors))
+      expect(sheet).toContain("--color-" + role + ": " + value + ";");
+  }
 });
