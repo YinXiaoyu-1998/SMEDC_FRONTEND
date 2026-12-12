@@ -1,0 +1,65 @@
+/* A narrow shell override. Never overwrite --px-green, --px-ink or chart aliases. */
+body.px-has-sidebar {
+  --px-sidebar-bg: var(--review-ink);
+  background: #faf8f4;
+}
+#px-app .px-sidebar-logo {
+  background: #fff6ed;
+}
+#px-app #px-sidebar-links a[aria-current="page"] {
+  background: var(--review-accent);
+  color: white;
+}
+#px-app #px-sidebar-links a:hover,
+#px-app #px-sidebar-toggle:hover {
+  background: #64412d;
+}
+#px-app .dash-title h1 {
+  color: var(--review-ink);
+}
+#px-app .dash-panel,
+#px-app .px-kpis-six {
+  border-color: #e5e4df;
+  border-radius: 12px;
+}
+/* The six links share one surface, including when the grid wraps. */
+#px-app .px-kpis-six {
+  gap: 0;
+  background: white;
+}
+#px-app .px-kpis-six > .px-kpi {
+  border-radius: 0;
+}
+#px-app .px-kpis-six > .px-kpi:hover,
+#px-app .px-kpis-six > .px-kpi:focus-visible {
+  background: var(--review-soft);
+}
+#px-app .dash-verdict {
+  background: #fff6ed;
+  border-left-color: #fc5e16;
+}
+#px-app .px-mobile-header {
+  background: #fff6ed;
+  color: var(--review-ink);
+}
+body:has(.shell .topbar) {
+  background: #faf8f4;
+}
+.shell .eyebrow {
+  color: var(--review-accent);
+}
+.shell .topbar {
+  background: #fffaf6;
+  border-bottom-color: #f0d4c2;
+}
+.shell .brand-mark {
+  background: transparent url("data:image/png;base64,@@MARK@@") center / contain
+    no-repeat;
+  box-shadow: none;
+}
+.shell .pill-button.active,
+.shell .nav a:hover {
+  color: #a73206;
+  background: var(--review-soft);
+  border-color: #ffc399;
+}
