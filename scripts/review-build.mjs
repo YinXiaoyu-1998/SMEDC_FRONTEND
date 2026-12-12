@@ -23,7 +23,7 @@ await build({
   build: { outDir: out, rollupOptions: { input: "review.html" } },
 });
 exportKit(join(out, "kit"));
-copyFileSync("public/brand/smedc-seahorse.png", join(out, "kit/original.png"));
+copyFileSync("design/source-seahorse.png", join(out, "kit/original.png"));
 mkdirSync(join(out, "brand"), { recursive: true });
 copyFileSync(
   join(out, "kit/seahorse.png"),

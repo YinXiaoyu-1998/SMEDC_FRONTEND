@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,7 +101,7 @@ export function WorkflowsPage() {
   if (!enabled) {
     content = null;
   } else if (enterprisesQuery.isPending) {
-    content = <p role="status">{w("loading")}</p>;
+    content = <LoadingStatus>{w("loading")}</LoadingStatus>;
   } else if (enterprisesQuery.isError) {
     content = (
       <LoadFailure
@@ -125,7 +126,7 @@ export function WorkflowsPage() {
       </div>
     );
   } else if (storesQuery.isPending) {
-    content = <p role="status">{w("loading")}</p>;
+    content = <LoadingStatus>{w("loading")}</LoadingStatus>;
   } else if (storesQuery.isError) {
     content = (
       <LoadFailure
@@ -134,7 +135,7 @@ export function WorkflowsPage() {
       />
     );
   } else if (bundleQuery.isPending) {
-    content = <p role="status">{w("loading")}</p>;
+    content = <LoadingStatus>{w("loading")}</LoadingStatus>;
   } else if (bundleQuery.isError) {
     content = (
       <LoadFailure

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -150,7 +151,9 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
 
   return (
     <PageSection title={w("status")}>
-      {statusQuery.isPending ? <p role="status">{w("loading")}</p> : null}
+      {statusQuery.isPending ? (
+        <LoadingStatus>{w("loading")}</LoadingStatus>
+      ) : null}
       <ErrorNotice error={statusQuery.error} />
 
       {status === undefined ? null : (

@@ -4,7 +4,7 @@ import { it, expect } from "vitest";
 import { css, mark, theme } from "./brand.mjs";
 
 it("keeps every alpha value in the original silhouette and only warms chromatic pixels", () => {
-  const source = PNG.sync.read(readFileSync("public/brand/smedc-seahorse.png"));
+  const source = PNG.sync.read(readFileSync("design/source-seahorse.png"));
   const next = PNG.sync.read(mark());
   expect([next.width, next.height]).toEqual([source.width, source.height]);
   let changed = 0,
