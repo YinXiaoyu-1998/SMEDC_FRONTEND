@@ -18,11 +18,20 @@ body.px-has-sidebar {
   color: var(--review-ink);
 }
 #px-app .dash-panel,
-#px-app .px-kpi {
+#px-app .px-kpis-six {
   border-color: #e5e4df;
   border-radius: 12px;
 }
-#px-app .px-kpi:hover {
+/* The six links share one surface, including when the grid wraps. */
+#px-app .px-kpis-six {
+  gap: 0;
+  background: white;
+}
+#px-app .px-kpis-six > .px-kpi {
+  border-radius: 0;
+}
+#px-app .px-kpis-six > .px-kpi:hover,
+#px-app .px-kpis-six > .px-kpi:focus-visible {
   background: var(--review-soft);
 }
 #px-app .dash-verdict {
