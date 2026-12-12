@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 import noBrowserStorage from "./eslint-rules/no-browser-storage.js";
 
 export default tseslint.config(
-  { ignores: ["dist/", "coverage/"] },
+  { ignores: ["dist/", "dist-review/", "coverage/"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
