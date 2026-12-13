@@ -19,7 +19,7 @@ export interface FieldProps {
   readonly optionalLabel?: string;
   readonly id?: string;
   readonly children: ReactNode;
-  readonly className?: string;
+  readonly className?: string | undefined;
 }
 
 /**
