@@ -1,8 +1,7 @@
 # 企业智脑网页前端
 
-- 浏览器通过同源 `/api/web/v1` 访问服务端。以当前会话能力决定展示入口，旧会话缺少能力时按无权限处理。用户身份和授权由后端核验。
-- 会话凭据由后端 `__Host-` HttpOnly Cookie 维护。业务脚本不得持久化身份、密码、令牌或草稿（包括 IndexedDB 与 JS 可读 Cookie）；业务脚本只允许按 `src/i18n/text.ts` 的约定持久化语言偏好。前端存储限制只减少泄露面，不构成完整安全边界。
-- 契约变更先进入 SME_DATA_CENTER 的 `packages/web-api-contract`，再运行 `npm run contract:sync -- --ref <后端提交>`。本地交付门禁用 `npm run verify`。
-- 界面语言用企业智脑或 SMEDC，业务专名原样显示。复用认证卡片、CSS Modules 和现有样式变量。旧设备授权及密码链接继续可用。
-- 草稿只驻留内存。版本冲突时让用户比较后确认；取消确认不提交。提交前核对有效改动和前置条件，请求中保留按钮文案及左侧进度提示。
-- 发布需要单独授权，操作见 [部署手册](deploy/README.md)。
+- 只经同源 `/api/web/v1` 访问服务端。按当前会话能力展示入口，旧会话缺能力视为无权限。后端核验身份与授权，以 `__Host-` HttpOnly Cookie 管理凭据。
+- 草稿仅驻内存。业务脚本只可按 `src/i18n/text.ts` 持久化语言偏好。禁止持久化身份、密码、令牌或草稿，包括 IndexedDB、JS 可读 Cookie。前端限制仅减少泄露面。
+- 契约变更先改 SME_DATA_CENTER 的 `packages/web-api-contract`，再跑 `npm run contract:sync -- --ref <后端提交>`。本地交付须过 `npm run verify`。发布另需授权，见[部署手册](deploy/README.md)。
+- 界面用企业智脑或 SMEDC，业务专名原样显示。复用认证卡片、CSS Modules 和现有样式变量。兼容旧设备授权和密码链接。
+- 提交前核对有效改动及前置条件。版本冲突先让用户比较确认，取消不提交。请求中保留按钮文案及左侧进度提示。
