@@ -43,7 +43,7 @@ export function ControlSection({
   const targets: readonly {
     readonly state: ControlState;
     readonly label: string;
-    readonly variant: "primary" | "secondary";
+    readonly variant: "primary" | "secondary" | "danger";
   }[] = [
     {
       state: "active",
@@ -58,7 +58,7 @@ export function ControlSection({
     {
       state: "revoked",
       label: w("revokeControl"),
-      variant: "secondary",
+      variant: "danger",
     },
   ];
 
@@ -99,7 +99,6 @@ export function ControlSection({
               key={target.state}
               label={target.label}
               variant={target.variant}
-              className={target.state === "revoked" ? styles.danger : undefined}
               disabled={unavailable}
               {...(disabledReason === undefined
                 ? {}

@@ -246,6 +246,7 @@ export function AccountsSection() {
         flow={discardFlow}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />
@@ -535,7 +536,7 @@ function AccountPanel({
                       />
                       <ActionButton
                         label={t("permissions.remove")}
-                        variant="ghost"
+                        variant="danger"
                         className={styles.dangerAction}
                         disabled={save.saving}
                         onRun={() => {
@@ -608,6 +609,7 @@ function AccountPanel({
       <PermissionConfirmDialog
         flow={removeFlow}
         title={t("permissions.grantRemoveConfirm")}
+        destructive
         confirmLabel={t("permissions.remove")}
         cancelLabel={t("permissions.cancel")}
       />
@@ -615,6 +617,7 @@ function AccountPanel({
         flow={discardFlow}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />

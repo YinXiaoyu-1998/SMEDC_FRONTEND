@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -75,7 +76,7 @@ export function WeeklyDeliveryResults({
       <summary>{w("weeklyDeliveryResults")}</summary>
       <ErrorNotice error={results.error} />
       {open && results.isPending && !results.isError ? (
-        <p role="status">{w("loading")}</p>
+        <LoadingStatus>{w("loading")}</LoadingStatus>
       ) : null}
       {results.isSuccess && actions.size === 0 && !results.hasNextPage ? (
         <p className={styles.hint}>{w("weeklyDeliveryResultsEmpty")}</p>

@@ -255,6 +255,7 @@ export function InspectionAccountPanel({
         flow={discard}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />

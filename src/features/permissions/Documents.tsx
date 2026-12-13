@@ -348,6 +348,7 @@ export function DocumentsSection({ active }: { readonly active: boolean }) {
         flow={discardFlow}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />
@@ -629,7 +630,7 @@ function DocumentPanel({
                     />
                     <ActionButton
                       label={t("permissions.remove")}
-                      variant="ghost"
+                      variant="danger"
                       disabled={save.saving}
                       onRun={() => {
                         requestRemoveScope(scopeDraft.id);
@@ -731,6 +732,7 @@ function DocumentPanel({
       <PermissionConfirmDialog
         flow={removeFlow}
         title={t("permissions.removeScope")}
+        destructive
         confirmLabel={t("permissions.remove")}
         cancelLabel={t("permissions.cancel")}
       />
@@ -738,6 +740,7 @@ function DocumentPanel({
         flow={discardFlow}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />

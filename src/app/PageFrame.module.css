@@ -45,7 +45,7 @@
   place-items: center;
   width: 51px;
   height: 51px;
-  border: 1px solid #e4defb;
+  border: 1px solid var(--accent-border);
   border-radius: 14px;
   background: var(--color-accent-soft);
   color: var(--color-accent);

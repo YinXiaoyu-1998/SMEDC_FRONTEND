@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -343,7 +344,7 @@ export function SheetEditor({
       {blocked ? (
         <p role="alert">{t("blocked")}</p>
       ) : remote.isPending ? (
-        <p role="status">{t("loading")}</p>
+        <LoadingStatus>{t("loading")}</LoadingStatus>
       ) : !sheet || !isSameScope ? (
         <div className={styles.row}>
           <p role="alert">

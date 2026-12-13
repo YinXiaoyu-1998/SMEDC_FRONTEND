@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -217,7 +218,7 @@ function ScopePicker({
       )}
       {enterpriseList.isPending ||
       (enterpriseKey !== "" && storeList.isPending) ? (
-        <p role="status">{t("loading")}</p>
+        <LoadingStatus>{t("loading")}</LoadingStatus>
       ) : allowedStore && scope.success ? (
         <InspectionDay
           key={JSON.stringify(scope.data)}
@@ -339,7 +340,7 @@ function InspectionDay({
       </div>
     );
   }
-  if (dayList.isPending) return <p role="status">{t("loading")}</p>;
+  if (dayList.isPending) return <LoadingStatus>{t("loading")}</LoadingStatus>;
   if (selected && !isAccessError(dayList.error))
     return (
       <SheetEditor

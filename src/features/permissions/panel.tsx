@@ -189,6 +189,7 @@ export function PermissionConfirmDialog<Prepared extends PreparedConfirmation>({
   flow,
   title,
   confirmLabel,
+  destructive = false,
   cancelLabel,
   returnFocusRef,
   error,
@@ -196,6 +197,7 @@ export function PermissionConfirmDialog<Prepared extends PreparedConfirmation>({
   readonly flow: ConfirmFlow<Prepared>;
   readonly title: string;
   readonly confirmLabel: string;
+  readonly destructive?: boolean;
   readonly cancelLabel: string;
   readonly returnFocusRef?: RefObject<HTMLElement | null>;
   readonly error?: unknown;
@@ -208,6 +210,7 @@ export function PermissionConfirmDialog<Prepared extends PreparedConfirmation>({
       title={title}
       description={confirmation?.subject ?? ""}
       confirmLabel={confirmLabel}
+      destructive={destructive}
       cancelLabel={cancelLabel}
       {...(returnFocusRef === undefined ? {} : { returnFocusRef })}
       {...(error === undefined ? {} : { error })}
@@ -265,6 +268,7 @@ export function ConfirmAction({
         flow={flow}
         title={title}
         confirmLabel={confirmLabel}
+        destructive={variant === "danger"}
         cancelLabel={t("permissions.cancel")}
       />
     </>

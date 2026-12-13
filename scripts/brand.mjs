@@ -59,14 +59,10 @@ export function css() {
       ),
     );
   });
-  const aliases = Object.fromEntries(
-    Object.entries(theme.agent).map(([k, v]) => [k, "var(--" + v + ")"]),
-  );
   return (
     rules.join("") +
     cssBlock(":root", {
       ...theme.metrics,
-      ...aliases,
       "brand-orange": theme.brand.orange,
       "brand-amber": theme.brand.amber,
     }) +
@@ -75,7 +71,7 @@ export function css() {
 }
 // Hue-independent gradient map. Preserve the source alpha mask and neutral details.
 export function mark() {
-  const raw = readFileSync(resolve(root, "public/brand/smedc-seahorse.png"));
+  const raw = readFileSync(resolve(root, "design/source-seahorse.png"));
   const image = PNG.sync.read(raw);
   const stops = theme.brand.mark.map(rgb);
   const d = image.data;

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -232,7 +233,7 @@ export function RegistrationPage({ verifyPage }: { verifyPage: boolean }) {
           {t(error)}
         </p>
       )}
-      {!session && !error && <p role="status">{t("app.loading")}</p>}
+      {!session && !error && <LoadingStatus>{t("app.loading")}</LoadingStatus>}
       {session && !verifyPage && (
         <>
           {session.status !== "start" && (

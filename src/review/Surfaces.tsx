@@ -9,7 +9,6 @@ import { Choice, Panel } from "./shared";
 type Samples = {
   landing?: boolean;
   pdf?: boolean;
-  agent: boolean;
   reports: { kind: string }[];
   extras: boolean;
 };
@@ -19,7 +18,7 @@ function useSamples() {
     void fetch("./samples.json")
       .then((r) => r.json())
       .then(load)
-      .catch(() => load({ agent: false, reports: [], extras: false }));
+      .catch(() => load({ reports: [], extras: false }));
   }, []);
   return samples;
 }
@@ -124,59 +123,34 @@ function Attachments({ pdf }: { pdf: boolean }) {
     </Panel>
   );
 }
-export function Surfaces({ dark }: { dark: boolean }) {
+export function Surfaces() {
   const t = useLabel(),
     samples = useSamples(),
     [signed, sign] = useState(false);
   return (
     <>
-      <div className="duo">
-        <Panel title={t("管理台 · 登录", "Console · sign-in")}>
-          <div className="auth">
-            <AuthCard title={t("登录企业智脑", "Sign in")}>
-              <Field label={t("模拟账号", "Demo account")}>
-                <input value="demo@example.invalid" readOnly />
-              </Field>
-              <Button onClick={() => sign(!signed)}>
-                {signed
-                  ? t("退出模拟登录", "Sign out")
-                  : t("模拟登录", "Sign in locally")}
-              </Button>
-              {signed && (
-                <p role="status">
-                  {t(
-                    "已进入示例餐饮管理有限公司",
-                    "Signed into the demo workspace",
-                  )}
-                </p>
-              )}
-            </AuthCard>
-          </div>
-        </Panel>
-        <Panel title={t("Agent · 操作确认", "Agent · permission")}>
-          {samples?.agent ? (
-            <>
-              <iframe
-                title="Agent"
-                src={"./agent/index.html#" + (dark ? "dark" : "light")}
-                key={String(dark)}
-                className="agent"
-              />
-              <p className="hint">
+      <Panel title={t("管理台 · 登录", "Console · sign-in")}>
+        <div className="auth">
+          <AuthCard title={t("登录企业智脑", "Sign in")}>
+            <Field label={t("模拟账号", "Demo account")}>
+              <input value="demo@example.invalid" readOnly />
+            </Field>
+            <Button onClick={() => sign(!signed)}>
+              {signed
+                ? t("退出模拟登录", "Sign out")
+                : t("模拟登录", "Sign in locally")}
+            </Button>
+            {signed && (
+              <p role="status">
                 {t(
-                  "调用 Agent 客户端的原生按钮，使用同一份主题。",
-                  "The Agent button uses the same theme aliases.",
+                  "已进入示例餐饮管理有限公司",
+                  "Signed into the demo workspace",
                 )}
               </p>
-            </>
-          ) : (
-            t(
-              "构建时指定工作区可加载 Agent 样例。",
-              "Build with the workspace to include the Agent sample.",
-            )
-          )}
-        </Panel>
-      </div>
+            )}
+          </AuthCard>
+        </div>
+      </Panel>
       {samples?.extras && <Attachments pdf={Boolean(samples.pdf)} />}
       {samples?.landing && (
         <Panel

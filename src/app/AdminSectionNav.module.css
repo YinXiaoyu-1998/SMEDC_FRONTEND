@@ -9,12 +9,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 43px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   text-decoration: none;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 

@@ -27,9 +27,9 @@
   padding: 16px 20px;
   margin-bottom: 25px;
   overflow: hidden;
-  border: 1px solid #e1dbfa;
+  border: 1px solid var(--accent-border);
   border-radius: 13px;
-  background: linear-gradient(105deg, #eeebfc, #f6f3ff 68%, #ebe5fe);
+  background: var(--banner-bg);
 }
 
 .bannerBody {
@@ -99,7 +99,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #1c173a50;
+  background: var(--overlay);
 }
 
 .panel {
@@ -110,7 +110,7 @@
   max-height: 100dvh;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: 0 22px 80px rgb(23 32 51 / 25%);
+  box-shadow: var(--dialog-shadow);
 }
 
 .panelDrawer {
@@ -527,7 +527,7 @@
   min-width: 0;
   min-height: 39px;
   padding: 8px 10px;
-  border: 1px solid #dddfeb;
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -584,7 +584,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: 0 8px 24px rgb(23 32 51 / 10%);
+  box-shadow: var(--floating-shadow);
 }
 
 .multiSelectOptions {
@@ -637,7 +637,7 @@
   max-width: 100%;
   min-height: 36px;
   padding-inline: 11px;
-  border: 1px solid #e0e2ec;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -774,7 +774,7 @@
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-accent-strong);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  box-shadow: var(--panel-shadow);
 }
 
 .segmentedOption:focus-visible {
@@ -820,7 +820,7 @@
 .pageIcon {
   width: 51px;
   height: 51px;
-  border: 1px solid #e4defb;
+  border: 1px solid var(--accent-border);
   border-radius: 14px;
   font-size: 1.4375rem;
 }
@@ -828,9 +828,9 @@
 .bannerIcon {
   width: 42px;
   height: 42px;
-  border: 1px solid #e5dffa;
+  border: 1px solid var(--accent-border);
   border-radius: 11px;
-  background: #ffffff99;
+  background: var(--color-surface);
   font-size: 1.25rem;
 }
 
@@ -842,7 +842,7 @@
   top: -82px;
   width: 245px;
   height: 245px;
-  border: 1px solid #c4b7f66b;
+  border: 1px solid var(--accent-border);
   border-radius: 37%;
   transform: rotate(33deg);
   pointer-events: none;
@@ -908,7 +908,7 @@
 }
 
 .searchField:focus-within {
-  border-color: #a69be9;
+  border-color: var(--color-accent);
   box-shadow: var(--focus-ring);
 }
 
@@ -923,7 +923,7 @@
 
 .catalogTable thead th {
   padding: 10px 14px;
-  background: #f8f8fc;
+  background: var(--color-surface-muted);
   font-size: var(--font-size-xs);
 }
 
@@ -942,7 +942,7 @@
 }
 
 .catalogTable tbody tr:hover {
-  background: #fcfbff;
+  background: var(--color-hover);
 }
 
 .rowName strong {
@@ -959,21 +959,6 @@
   font-size: 0.9375rem;
 }
 
-.catalogTable tr:nth-child(4n + 2) .rowIcon {
-  background: #e8f6f2;
-  color: #167064;
-}
-
-.catalogTable tr:nth-child(4n + 3) .rowIcon {
-  background: #fbf1e7;
-  color: #8e572d;
-}
-
-.catalogTable tr:nth-child(4n + 4) .rowIcon {
-  background: #eaf1fd;
-  color: #3764b1;
-}
-
 .rowDescription {
   display: block;
   margin-top: 2px;
@@ -982,16 +967,9 @@
 }
 
 .activeStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: #e9f7ef;
-  color: #19704f;
-  font-size: 0.6875rem;
-  font-weight: 650;
-  white-space: nowrap;
+  composes: badge from "../../ui/Surface.module.css";
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .activeStatus::before {
@@ -1035,7 +1013,7 @@
 
 .archiveCard > .retiredDisclosure:hover,
 .archiveCard > summary:hover {
-  background: #faf9ff;
+  background: var(--color-hover);
 }
 
 .archiveIcon {
@@ -1067,7 +1045,7 @@
   min-width: 0;
   min-height: 39px;
   padding: 8px 10px;
-  border: 1px solid #dddfeb;
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -1095,12 +1073,12 @@
 .objectRow {
   padding: 11px 12px;
   border-radius: 9px;
-  box-shadow: 0 1px 2px #22203f05;
+  box-shadow: var(--panel-shadow);
 }
 
 .delta {
-  border-color: #e6e2f7;
-  background: #faf9ff;
+  border-color: var(--accent-border);
+  background: var(--color-hover);
 }
 
 @media (max-width: 48rem) {

@@ -18,6 +18,7 @@ export function WorkflowEditDialog({
   title,
   description,
   actionLabel,
+  destructive = false,
   disabled = false,
   onClose,
   onSaved,
@@ -29,6 +30,7 @@ export function WorkflowEditDialog({
   readonly title: string;
   readonly description?: ReactNode;
   readonly actionLabel: string;
+  readonly destructive?: boolean;
   readonly disabled?: boolean;
   readonly onClose: () => void;
   readonly onSaved?: () => void;
@@ -157,6 +159,7 @@ export function WorkflowEditDialog({
                 </Button>
               )}
               <Button
+                variant={destructive ? "danger" : "primary"}
                 type="submit"
                 disabled={review === null && disabled}
                 busy={busy}

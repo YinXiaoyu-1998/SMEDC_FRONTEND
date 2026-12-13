@@ -52,11 +52,7 @@
 }
 
 .catalog {
-  padding: clamp(0.875rem, 2vw, 1.3125rem);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--admin-card-shadow);
+  composes: card from "../../ui/Surface.module.css";
 }
 
 .scopeHint {
@@ -113,7 +109,7 @@
 }
 
 .table tbody tr:hover {
-  background: #fcfbff;
+  background: var(--color-hover);
 }
 
 .table th:last-child,
@@ -143,19 +139,16 @@
   color: var(--color-accent-strong);
 }
 
-.activeBadge,
+.activeBadge {
+  composes: badge from "../../ui/Surface.module.css";
+}
 .inactiveBadge {
-  display: inline-block;
-  padding: 0.125rem 0.4375rem;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  white-space: nowrap;
+  composes: badge from "../../ui/Surface.module.css";
 }
 
 .activeBadge {
-  background: #e9f7ef;
-  color: #19704f;
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .inactiveBadge {

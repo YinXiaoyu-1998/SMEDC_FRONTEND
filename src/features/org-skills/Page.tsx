@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -218,9 +219,7 @@ function SkillDirectory({ session }: { session: Session }) {
         )}
         <SkillError error={download.error} />
         {skills.isPending ? (
-          <p className={styles.empty} role="status">
-            {label("loading")}
-          </p>
+          <LoadingStatus>{label("loading")}</LoadingStatus>
         ) : skills.isError ? (
           <div className={styles.empty}>
             <SkillError error={skills.error} />
@@ -297,7 +296,7 @@ function SkillDirectory({ session }: { session: Session }) {
                         {label("replace")}
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="danger"
                         disabled={skills.isFetching}
                         aria-label={`${label("remove")} · ${skill.name}`}
                         onClick={() => {
@@ -366,6 +365,7 @@ function SkillDirectory({ session }: { session: Session }) {
         flow={removeFlow}
         title={label("removeTitle")}
         description={label("removeDescription")}
+        destructive
         confirmLabel={label("removing")}
         confirmDisabled={staleRemoval}
         cancelLabel={label("cancel")}

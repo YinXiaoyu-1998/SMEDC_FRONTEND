@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import {
   useInfiniteQuery,
   useQuery,
@@ -153,7 +154,9 @@ export function InspectionTemplatesPage() {
         <p>{labels("unavailable")}</p>
       ) : (
         <div className={styles.stack}>
-          {context.isPending ? <p role="status">{labels("loading")}</p> : null}
+          {context.isPending ? (
+            <LoadingStatus>{labels("loading")}</LoadingStatus>
+          ) : null}
           <InlineError error={context.error} />
           {context.isError ? (
             <ActionButton
@@ -229,7 +232,7 @@ export function InspectionTemplatesPage() {
                 />
               ) : null}
               {templates.isPending ? (
-                <p role="status">{labels("loading")}</p>
+                <LoadingStatus>{labels("loading")}</LoadingStatus>
               ) : null}
               {templates.isSuccess &&
               templates.data.pages.every((page) => page.items.length === 0) ? (
@@ -247,7 +250,7 @@ export function InspectionTemplatesPage() {
             />
           ) : null}
           {opened && !opened.isNew && details.isPending ? (
-            <p role="status">{labels("loading")}</p>
+            <LoadingStatus>{labels("loading")}</LoadingStatus>
           ) : null}
           <InlineError error={details.error ?? actionError} />
           {actionError ? (
@@ -294,6 +297,7 @@ export function InspectionTemplatesPage() {
       <ConfirmDialog
         flow={discard}
         title={labels("discard")}
+        destructive
         confirmLabel={labels("discardAction")}
         cancelLabel={labels("cancel")}
       />

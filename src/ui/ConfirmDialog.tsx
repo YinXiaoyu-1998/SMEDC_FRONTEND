@@ -14,6 +14,7 @@ export interface ConfirmDialogProps<Prepared> {
   readonly description?: string;
   readonly confirmLabel: string;
   readonly confirmDisabled?: boolean;
+  readonly destructive?: boolean;
   readonly cancelLabel: string;
   readonly children?: ReactNode;
   readonly className?: string | undefined;
@@ -28,6 +29,7 @@ export function ConfirmDialog<Prepared>({
   description,
   confirmLabel,
   confirmDisabled,
+  destructive = false,
   cancelLabel,
   children,
   className,
@@ -84,6 +86,7 @@ export function ConfirmDialog<Prepared>({
             />
             <ActionButton
               label={confirmLabel}
+              variant={destructive ? "danger" : "primary"}
               disabled={confirmDisabled === true}
               busy={flow.isSubmitting}
               onRun={() => void flow.confirm()}

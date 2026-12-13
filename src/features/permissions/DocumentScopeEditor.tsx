@@ -287,6 +287,7 @@ export function DocumentScopeEditor({
         flow={discardFlow}
         title={t("permissions.discardTitle")}
         description={t("permissions.discardDescription")}
+        destructive
         confirmLabel={t("permissions.discardChanges")}
         cancelLabel={t("permissions.discard.keep")}
       />

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useEffect, useRef } from "react";
 import type { FormEvent } from "react";
 
@@ -48,9 +49,7 @@ export function LedgerPage() {
   if (contextQuery.isPending) {
     return (
       <PageFrame title={t("pages.ledger.title")}>
-        <p role="status" className={styles.muted}>
-          {t("ledger.loading")}
-        </p>
+        <LoadingStatus>{t("ledger.loading")}</LoadingStatus>
       </PageFrame>
     );
   }
@@ -247,7 +246,7 @@ function LedgerWorkspaceView({
                 {workspace.coverageLoading ? (
                   <tr>
                     <td className={styles.statusCell} colSpan={6}>
-                      <span role="status">{t("ledger.querying")}</span>
+                      <LoadingStatus>{t("ledger.querying")}</LoadingStatus>
                     </td>
                   </tr>
                 ) : workspace.rows.length === 0 ? (
@@ -454,9 +453,7 @@ function LedgerWorkspaceView({
               ) : (
                 <div className={styles.frameWrapper}>
                   {workspace.previewReady ? null : (
-                    <p className={styles.muted} role="status">
-                      {t("ledger.preview.loading")}
-                    </p>
+                    <LoadingStatus>{t("ledger.preview.loading")}</LoadingStatus>
                   )}
                   <iframe
                     key={workspace.preview.nonce}

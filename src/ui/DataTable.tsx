@@ -1,3 +1,4 @@
+import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -156,9 +157,9 @@ export function DataTable<Row>({
               <tr>
                 <td className={styles.statusCell} colSpan={columnCount}>
                   {loading ? (
-                    <span role="status">
+                    <LoadingStatus>
                       {loadingLabel ?? t("ui.table.loading")}
-                    </span>
+                    </LoadingStatus>
                   ) : (
                     <span>{emptyLabel ?? t("ui.table.empty")}</span>
                   )}

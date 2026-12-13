@@ -107,16 +107,5 @@
     "panel-padding": "16px",
     "space-3": "8px",
     "space-4": "12px"
-  },
-  "agent": {
-    "dsw-alias-button-primary-fill": "color-accent",
-    "dsw-alias-button-primary-hover": "color-accent-strong",
-    "dsw-alias-label-primary-foreground": "color-accent-contrast",
-    "dsw-alias-label-primary": "color-text",
-    "dsw-alias-border-l3": "color-input-border",
-    "dsw-alias-interactive-bg-hover": "color-surface-muted",
-    "dsw-alias-interactive-bg-active": "color-accent-soft",
-    "dsw-radius-md": "radius-md",
-    "dsw-radius-sm": "radius-sm"
   }
 }

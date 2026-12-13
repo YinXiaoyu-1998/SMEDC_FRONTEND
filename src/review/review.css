@@ -724,49 +724,10 @@ input[type="checkbox"] {
 .notice button {
   margin-left: auto;
 }
-.panel button.destructive,
-.riskDialog button:last-child {
-  color: var(--color-danger);
-  border: 1px solid currentColor;
-  background: var(--surface);
-}
-.panel button.destructive:hover:not(:disabled),
-.riskDialog button:last-child:hover:not(:disabled) {
-  background: var(--color-danger-soft);
-}
 .panel button[aria-busy],
 .panel button:not([class]),
 .panel button[type="submit"] {
   min-height: var(--control-height);
-}
-.panel table[aria-busy="true"] [role="status"] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-}
-.panel table[aria-busy="true"] [role="status"]::before {
-  content: "";
-  width: var(--icon-size);
-  height: var(--icon-size);
-  flex: none;
-  border: 2px solid var(--accent);
-  border-right-color: transparent;
-  border-radius: 50%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .panel table[aria-busy="true"] [role="status"]::before {
-    animation: table-spin 700ms linear infinite;
-  }
-}
-@keyframes table-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-.tableSummary {
-  margin: 18px 0 10px;
 }
 .search {
   width: min(100%, 240px);
@@ -799,11 +760,6 @@ iframe {
 }
 .auth main section img {
   object-fit: contain;
-}
-.agent {
-  height: 290px;
-  background: var(--soft);
-  margin-bottom: 12px;
 }
 .paper {
   height: 540px;
@@ -1116,10 +1072,7 @@ dialog section {
 [data-density="compact"] .content {
   gap: 16px;
 }
-:root[data-scheme="dark"] .panel button.destructive,
-:root[data-scheme="dark"] .riskDialog button:last-child {
-  color: var(--color-danger);
-}
+
 .panel .role small {
   line-height: 1.55;
 }
