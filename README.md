@@ -13,6 +13,10 @@ flowchart LR
     API --> Auth[校验会话、组织与业务权限]
 ```
 
+## 界面开发入口
+
+改页面先看[设计规范](DESIGN.md)，再按[组件选用手册](src/ui/README.md)找现成实现。想看按钮、表格、确认和冲突的真实状态，按[评审页说明](design/README.md)运行本地示例。
+
 ## 目录约定
 
 | 路径            | 责任                                                                 |
@@ -96,13 +100,4 @@ npm run dev                        # http://localhost:5173
 
 ## 质量门禁
 
-提交前请依次跑通下列命令，CI（`.github/workflows/quality.yml`）在每次 push 与 PR 上执行相同步骤。
-
-```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run contract:sync -- --check
-```
+提交前运行 `npm run verify`。它和 [CI](.github/workflows/quality.yml) 使用相同入口，依次校验品牌生成物、格式、lint、类型、测试、构建和本地契约。视觉与操作体验按[设计规范](DESIGN.md)在浏览器中核对。
