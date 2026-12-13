@@ -167,7 +167,7 @@ export function InspectionTemplatesPage() {
             />
           ) : null}
           {enterprises.length > 0 ? (
-            <div className={styles.toolbar}>
+            <div className={styles.filters}>
               <Field label={labels("enterprise")}>
                 <select
                   value={enterpriseKey}

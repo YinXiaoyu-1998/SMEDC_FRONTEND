@@ -17,6 +17,15 @@
   gap: var(--space-4);
 }
 
+.filters {
+  composes: filters from "./InspectionFrame.module.css";
+}
+
+.filters > button {
+  justify-self: start;
+  align-self: end;
+}
+
 .toolbar,
 .list,
 .facts {

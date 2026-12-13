@@ -1039,7 +1039,6 @@
 }
 
 .panelBody input:not([type="checkbox"], [type="radio"]),
-.panelBody select,
 .panelBody textarea {
   width: 100%;
   min-width: 0;

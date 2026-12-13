@@ -631,8 +631,10 @@ export function DirectoryPage() {
   return (
     <PageFrame title={L(["企业资料", "Enterprise directory"])} icon="building">
       <div className={styles.stack}>
-        <label className={styles.field}>
-          {L(["当前业务企业", "Current enterprise"])}
+        <Field
+          className={styles.enterprise}
+          label={L(["当前业务企业", "Current enterprise"])}
+        >
           <select
             value={enterprise}
             onChange={(e) => {
@@ -649,7 +651,7 @@ export function DirectoryPage() {
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         {enterprises.isError && (
           <p role="alert" className={styles.error}>
             {L(["无法读取业务企业", "Unable to load enterprises"])}

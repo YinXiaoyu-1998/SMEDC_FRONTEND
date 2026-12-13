@@ -9,7 +9,6 @@ import { appPaths, resolveInspectionPath } from "@/app/paths";
 import { Brand } from "@/app/Brand";
 import { useText } from "@/i18n/useText";
 import theme from "@/styles/AdminTheme.module.css";
-import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
 
 import styles from "./AppShell.module.css";
@@ -53,56 +52,19 @@ export function AppShell({
     ? (permissionsMatch ?? directoryMatch ?? workflowsMatch ?? accountsMatch)
         ?.params.orgId
     : undefined;
-  const consolePage =
-    accountsMatch !== null
-      ? "nav.accounts"
-      : directoryMatch !== null
-        ? "nav.directory"
-        : workflowsMatch !== null
-          ? "nav.workflows"
-          : "nav.permissions";
   const managementPath = appPaths.permissions(session.identity.orgId);
   const inspectionPath = resolveInspectionPath(session);
 
   return (
-    <div
-      className={
-        consoleOrg === undefined
-          ? styles.shell
-          : `${styles.shell} ${styles.consoleShell} ${theme.theme}`
-      }
-    >
+    <div className={styles.shell}>
       <a className={styles.skipLink} href="#main-content">
         {t("app.skipToContent")}
       </a>
 
-      {consoleOrg === undefined ? null : (
-        <aside className={styles.consoleSidebar}>
-          <Link className={styles.consoleBrand} to={appPaths.home}>
-            <Brand />
-          </Link>
-          <AdminSectionNav orgId={consoleOrg} />
-          <div className={styles.consoleOrganization}>
-            <span className={styles.avatar} aria-hidden="true">
-              {Array.from(session.identity.organizationName)[0]}
-            </span>
-            <strong>{session.identity.organizationName}</strong>
-          </div>
-        </aside>
-      )}
-
       <header className={styles.header}>
-        {consoleOrg === undefined ? (
-          <Link className={styles.brand} to={appPaths.home}>
-            <Brand />
-          </Link>
-        ) : (
-          <div className={styles.consoleBreadcrumb}>
-            <span>{t("nav.management")}</span>
-            <AdminIcon name="chevron" />
-            <strong>{t(consolePage)}</strong>
-          </div>
-        )}
+        <Link className={styles.brand} to={appPaths.home}>
+          <Brand />
+        </Link>
 
         <button
           type="button"
@@ -120,7 +82,7 @@ export function AppShell({
           aria-label={t("nav.primary")}
         >
           <ul className={styles.navList}>
-            {session.canManageSettings && consoleOrg === undefined ? (
+            {session.canManageSettings ? (
               <li>
                 <Link
                   to={managementPath}
@@ -184,19 +146,7 @@ export function AppShell({
           <LanguageSwitch />
           <span className={styles.identity}>
             <span className="visually-hidden">{t("session.identity")}</span>
-            {consoleOrg === undefined ? (
-              <>
-                {session.identity.organizationName} ·{" "}
-                {session.identity.displayName}
-              </>
-            ) : (
-              <>
-                <span className={styles.avatar} aria-hidden="true">
-                  {Array.from(session.identity.displayName)[0]}
-                </span>
-                {session.identity.displayName}
-              </>
-            )}
+            {session.identity.organizationName} · {session.identity.displayName}
           </span>
           <Button
             variant="secondary"
@@ -214,9 +164,22 @@ export function AppShell({
         </p>
       ) : null}
 
-      <main id="main-content" tabIndex={-1} className={styles.main}>
-        {children}
-      </main>
+      <div
+        className={
+          consoleOrg === undefined
+            ? styles.content
+            : `${styles.consoleShell} ${theme.theme}`
+        }
+      >
+        {consoleOrg !== undefined && (
+          <aside className={styles.consoleSidebar}>
+            <AdminSectionNav orgId={consoleOrg} />
+          </aside>
+        )}
+        <main id="main-content" tabIndex={-1} className={styles.main}>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

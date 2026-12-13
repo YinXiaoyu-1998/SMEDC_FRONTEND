@@ -23,7 +23,6 @@
   font-size: var(--font-size-sm);
 }
 
-.filters,
 .columns,
 .sheetHeader {
   display: grid;
@@ -32,9 +31,7 @@
 }
 
 .filters {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  composes: filters from "./InspectionFrame.module.css";
 }
 
 .filters > div {
@@ -42,23 +39,6 @@
   justify-items: stretch;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.filters :is(select, input[type="date"]),
-.targetPicker select {
-  width: 100%;
-  min-width: 0;
-  height: 2.5rem;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.filters select:disabled,
-.targetPicker select:disabled {
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
 }
 
 .columns,
@@ -221,7 +201,6 @@
 }
 
 @media (max-width: 42rem) {
-  .filters,
   .columns,
   .sheetHeader {
     grid-template-columns: minmax(0, 1fr);

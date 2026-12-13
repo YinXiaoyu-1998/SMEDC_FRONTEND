@@ -1,5 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -118,6 +124,50 @@ describe("主导航", () => {
       "/ledger",
     );
     expect(screen.getByText("示例企业 · 张三")).toBeInTheDocument();
+  });
+
+  it("进入管理设置后保留品牌、主导航和账号信息，侧栏只切换管理子页", async () => {
+    renderApp({
+      session: {
+        ...adminSession,
+        canReadInspections: true,
+        canUseOrgSkills: true,
+      },
+      initialEntries: ["/inspections"],
+    });
+
+    const primary = screen.getByRole("navigation", { name: "主导航" });
+    const header = primary.closest("header");
+    if (!header) throw new Error("主导航应位于顶栏中");
+    const links = within(primary).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "管理设置",
+      "巡检",
+      "共享技能",
+      "台账下载中心",
+    ]);
+    const management = within(primary).getByRole("link", { name: "管理设置" });
+    fireEvent.click(management);
+    const sections = await screen.findByRole("navigation", {
+      name: "管理设置",
+    });
+    expect(header).not.toContainElement(sections);
+    const directory = within(sections).getByRole("link", { name: "企业资料" });
+    fireEvent.click(directory);
+    await waitFor(() =>
+      expect(directory).toHaveAttribute("aria-current", "page"),
+    );
+
+    expect(screen.getByRole("navigation", { name: "主导航" })).toBe(primary);
+    expect(
+      within(header).getByRole("link", { name: "企业智脑" }),
+    ).toHaveAttribute("href", "/");
+    expect(within(header).getByText("示例企业 · 张三")).toBeInTheDocument();
+    expect(within(primary).getAllByRole("link")).toEqual(links);
+    expect(management).toHaveAttribute("aria-current", "page");
+    expect(
+      within(primary).getByRole("link", { name: "巡检" }),
+    ).not.toHaveAttribute("aria-current");
   });
 
   it("员工只看到台账下载中心", () => {
