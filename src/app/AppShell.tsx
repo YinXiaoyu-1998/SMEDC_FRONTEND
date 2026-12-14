@@ -5,8 +5,14 @@ import { Link, NavLink, useLocation, useMatch } from "react-router";
 import type { Session } from "@/api/session";
 import { AdminSectionNav } from "@/app/AdminSectionNav";
 import { LanguageSwitch } from "@/app/LanguageSwitch";
-import { appPaths, resolveInspectionPath } from "@/app/paths";
+import {
+  appPaths,
+  isInspectionSectionPath,
+  isSupplyChainSectionPath,
+  resolveInspectionPath,
+} from "@/app/paths";
 import { Brand } from "@/app/Brand";
+import { OperationsSectionNav, SupplyChainSectionNav } from "@/app/SectionNav";
 import { useText } from "@/i18n/useText";
 import theme from "@/styles/AdminTheme.module.css";
 import { Button } from "@/ui/Button";
@@ -20,6 +26,11 @@ interface AppShellProps {
   readonly logoutPending: boolean;
   readonly logoutFailed: boolean;
 }
+
+type ConsoleSection =
+  | { readonly kind: "admin"; readonly orgId: string }
+  | { readonly kind: "operations"; readonly inspectionPath: string }
+  | { readonly kind: "supplyChain" };
 
 export function AppShell({
   session,
@@ -44,6 +55,8 @@ export function AppShell({
   }, [menuOpen]);
 
   const isAdminSection = location.pathname.startsWith("/admin/");
+  const isInspectionSection = isInspectionSectionPath(location.pathname);
+  const isSupplyChainSection = isSupplyChainSectionPath(location.pathname);
   const permissionsMatch = useMatch("/admin/:orgId/permissions");
   const directoryMatch = useMatch("/admin/:orgId/directory");
   const workflowsMatch = useMatch("/admin/:orgId/workflows/:enterpriseKey?");
@@ -54,6 +67,19 @@ export function AppShell({
     : undefined;
   const managementPath = appPaths.permissions(session.identity.orgId);
   const inspectionPath = resolveInspectionPath(session);
+
+  // 一级入口不变，二级导航随所属业务段显示：管理设置、企业经营、供应链共用同一套侧栏
+  const consoleSection: ConsoleSection | null =
+    consoleOrg !== undefined
+      ? { kind: "admin", orgId: consoleOrg }
+      : inspectionPath !== null && isInspectionSection
+        ? { kind: "operations", inspectionPath }
+        : isSupplyChainSection
+          ? { kind: "supplyChain" }
+          : null;
+
+  const navLinkClass = (active: boolean) =>
+    active ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink;
 
   return (
     <div className={styles.shell}>
@@ -86,11 +112,7 @@ export function AppShell({
               <li>
                 <Link
                   to={managementPath}
-                  className={
-                    isAdminSection
-                      ? `${styles.navLink} ${styles.navLinkActive}`
-                      : styles.navLink
-                  }
+                  className={navLinkClass(isAdminSection)}
                   {...(isAdminSection
                     ? { "aria-current": "page" as const }
                     : {})}
@@ -101,43 +123,37 @@ export function AppShell({
             ) : null}
             {inspectionPath !== null ? (
               <li>
-                <NavLink
+                <Link
                   to={inspectionPath}
-                  className={({ isActive }) =>
-                    isActive
-                      ? `${styles.navLink} ${styles.navLinkActive}`
-                      : styles.navLink
-                  }
+                  className={navLinkClass(isInspectionSection)}
+                  {...(isInspectionSection
+                    ? { "aria-current": "page" as const }
+                    : {})}
                 >
-                  {t("nav.inspections")}
-                </NavLink>
+                  {t("nav.operations")}
+                </Link>
               </li>
             ) : null}
             {session.canUseOrgSkills === true && (
               <li>
                 <NavLink
                   to={appPaths.orgSkills}
-                  className={({ isActive }) =>
-                    isActive
-                      ? `${styles.navLink} ${styles.navLinkActive}`
-                      : styles.navLink
-                  }
+                  className={({ isActive }) => navLinkClass(isActive)}
                 >
                   {t("nav.orgSkills")}
                 </NavLink>
               </li>
             )}
             <li>
-              <NavLink
+              <Link
                 to={appPaths.ledger}
-                className={({ isActive }) =>
-                  isActive
-                    ? `${styles.navLink} ${styles.navLinkActive}`
-                    : styles.navLink
-                }
+                className={navLinkClass(isSupplyChainSection)}
+                {...(isSupplyChainSection
+                  ? { "aria-current": "page" as const }
+                  : {})}
               >
-                {t("nav.ledger")}
-              </NavLink>
+                {t("nav.supplyChain")}
+              </Link>
             </li>
           </ul>
         </nav>
@@ -166,14 +182,26 @@ export function AppShell({
 
       <div
         className={
-          consoleOrg === undefined
+          consoleSection === null
             ? styles.content
-            : `${styles.consoleShell} ${theme.theme}`
+            : // 管理设置沿用既有紧凑排版；企业与供应链段只复用侧栏框架，
+              // 页面密度保持原有水平，避免无关的整体字号变化
+              consoleSection.kind === "admin"
+              ? `${styles.consoleShell} ${theme.theme}`
+              : styles.consoleShell
         }
       >
-        {consoleOrg !== undefined && (
+        {consoleSection === null ? null : (
           <aside className={styles.consoleSidebar}>
-            <AdminSectionNav orgId={consoleOrg} />
+            {consoleSection.kind === "admin" ? (
+              <AdminSectionNav orgId={consoleSection.orgId} />
+            ) : consoleSection.kind === "operations" ? (
+              <OperationsSectionNav
+                inspectionPath={consoleSection.inspectionPath}
+              />
+            ) : (
+              <SupplyChainSectionNav />
+            )}
           </aside>
         )}
         <main id="main-content" tabIndex={-1} className={styles.main}>

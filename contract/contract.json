@@ -10257,6 +10257,190 @@
       ]
     },
     {
+      "id": "shelfLife.list",
+      "method": "GET",
+      "path": "/api/web/v1/shelf-life",
+      "auth": "session",
+      "summary": "按物品名搜索当前组织的保质期目录",
+      "request": {
+        "query": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "shelfLife": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                }
+              },
+              "required": ["itemName", "shelfLife"],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        },
+        "required": ["items", "nextCursor", "canManage"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "WEB_API_INVALID_REQUEST"
+      ]
+    },
+    {
+      "id": "shelfLife.save",
+      "method": "POST",
+      "path": "/api/web/v1/shelf-life",
+      "auth": "session-write",
+      "summary": "管理员按原值批量新增、修改或删除保质期，同步最近30天台账并安排受影响的PDF更新",
+      "request": {
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "changes": {
+              "minItems": 1,
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/b_shelfLife_save___schema0"
+              }
+            }
+          },
+          "required": ["changes"],
+          "additionalProperties": false,
+          "$defs": {
+            "b_shelfLife_save___schema0": {
+              "type": "object",
+              "properties": {
+                "itemName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "expected": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/b_shelfLife_save___schema1"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "shelfLife": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/b_shelfLife_save___schema1"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["itemName", "expected", "shelfLife"],
+              "additionalProperties": false
+            },
+            "b_shelfLife_save___schema1": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "inserted": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          },
+          "updated": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          },
+          "deleted": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          },
+          "unchanged": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          },
+          "updatedRows": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          },
+          "affectedPartitions": {
+            "$ref": "#/$defs/r_shelfLife_save___schema0"
+          }
+        },
+        "required": [
+          "inserted",
+          "updated",
+          "deleted",
+          "unchanged",
+          "updatedRows",
+          "affectedPartitions"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "r_shelfLife_save___schema0": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "SHELF_LIFE_CONFLICT",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 4194304
+        }
+      }
+    },
+    {
       "id": "workflows.getEnterpriseWorkflow",
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/workflows/get_enterprise_workflow",

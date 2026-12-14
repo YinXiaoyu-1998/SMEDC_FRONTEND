@@ -4,14 +4,27 @@ import { useText } from "@/i18n/useText";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useConfirmFlow } from "./useConfirmFlow";
 
+export interface DiscardLabels {
+  readonly title: string;
+  readonly description: string;
+  readonly keep: string;
+  readonly discard: string;
+}
+
+/**
+ * 未保存改动的离开保护：拦截站内跳转与关窗前刷新。
+ * 抽屉和整页草稿共用；默认文案面向抽屉，整页可通过 labels 覆盖。
+ */
 export function useDrawerExit({
   dirty,
   busy,
   onDiscard,
+  labels,
 }: {
   dirty: boolean;
   busy: boolean;
   onDiscard: () => void;
+  labels?: DiscardLabels;
 }) {
   const { t } = useText();
   const blocker = useBlocker(dirty || busy);
@@ -63,10 +76,10 @@ export function useDrawerExit({
             if (blocker.state === "blocked") blocker.reset();
           },
         }}
-        title={t("permissions.discardTitle")}
-        description={t("permissions.discardDescription")}
-        cancelLabel={t("permissions.discard.keep")}
-        confirmLabel={t("permissions.discardChanges")}
+        title={labels?.title ?? t("permissions.discardTitle")}
+        description={labels?.description ?? t("permissions.discardDescription")}
+        cancelLabel={labels?.keep ?? t("permissions.discard.keep")}
+        confirmLabel={labels?.discard ?? t("permissions.discardChanges")}
       />
     ),
   };

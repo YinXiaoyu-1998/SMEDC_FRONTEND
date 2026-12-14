@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
-import { formatMessage } from "./messages";
+
 import styles from "./Page.module.css";
 
 interface StorePickerProps {

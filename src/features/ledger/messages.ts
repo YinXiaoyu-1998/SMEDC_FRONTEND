@@ -304,14 +304,3 @@ export const ledgerMessages = {
     "Select available ledgers first.",
   ],
 } as const satisfies TextDictionary;
-
-/** 用 {name} 占位符填充文案；缺失值保留占位符，避免静默丢字段。 */
-export function formatMessage(
-  template: string,
-  values: Readonly<Record<string, string | number>>,
-): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = values[name];
-    return value === undefined ? match : String(value);
-  });
-}

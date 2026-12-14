@@ -5,6 +5,7 @@ export const appPaths = {
   login: "/login",
   accountNotActivated: "/account-not-activated",
   ledger: "/ledger",
+  shelfLife: "/shelf-life",
   orgSkills: "/org-skills",
   inspections: "/inspections",
   inspectionTemplates: "/inspections/templates",
@@ -22,6 +23,7 @@ const internalOrigin = "http://smedc.local";
 const knownPathPatterns: readonly RegExp[] = [
   /^\/$/,
   /^\/ledger$/,
+  /^\/shelf-life$/,
   /^\/org-skills$/,
   /^\/inspections$/,
   /^\/inspections\/templates$/,
@@ -85,6 +87,20 @@ export function resolveInspectionPath(session: Session): string | null {
   return canMaintainInspectionTemplates(session)
     ? appPaths.inspectionTemplates
     : null;
+}
+
+/** 企业经营（原巡检入口）与供应链各自的侧栏区域，供 AppShell 判断当前高亮。 */
+export function isInspectionSectionPath(pathname: string): boolean {
+  pathname = normalizePath(pathname);
+  return (
+    pathname === appPaths.inspections ||
+    pathname === appPaths.inspectionTemplates
+  );
+}
+
+export function isSupplyChainSectionPath(pathname: string): boolean {
+  pathname = normalizePath(pathname);
+  return pathname === appPaths.ledger || pathname === appPaths.shelfLife;
 }
 
 export function resolveHomePath(session: Session): string {

@@ -47,6 +47,20 @@ describe("会话守卫", () => {
     ).toBeInTheDocument();
   });
 
+  it("未登录访问保质期深链时跳到登录页并保留 next", async () => {
+    const { router } = renderApp({
+      session: null,
+      initialEntries: ["/shelf-life?q=egg"],
+    });
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/login");
+    });
+    expect(new URLSearchParams(router.state.location.search).get("next")).toBe(
+      "/shelf-life?q=egg",
+    );
+  });
+
   it("已登录访问登录页时跳回首页", async () => {
     const { router } = renderApp({
       session: adminSession,
@@ -112,18 +126,29 @@ describe("会话守卫", () => {
 });
 
 describe("主导航", () => {
-  it("管理员看到管理设置与台账下载中心", () => {
+  it("管理员看到管理设置与供应链入口", () => {
     renderApp({ session: adminSession, initialEntries: ["/ledger"] });
 
     expect(screen.getByRole("link", { name: "管理设置" })).toHaveAttribute(
       "href",
       "/admin/org-1/permissions",
     );
-    expect(screen.getByRole("link", { name: "台账下载中心" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "供应链" })).toHaveAttribute(
       "href",
       "/ledger",
     );
     expect(screen.getByText("示例企业 · 张三")).toBeInTheDocument();
+    const sidebar = within(
+      screen.getByRole("navigation", { name: "供应链子导航" }),
+    );
+    expect(sidebar.getByRole("link", { name: "台账下载中心" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(sidebar.getByRole("link", { name: "保质期管理" })).toHaveAttribute(
+      "href",
+      "/shelf-life",
+    );
   });
 
   it("进入管理设置后保留品牌、主导航和账号信息，侧栏只切换管理子页", async () => {
@@ -142,9 +167,9 @@ describe("主导航", () => {
     const links = within(primary).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "管理设置",
-      "巡检",
+      "企业经营",
       "共享技能",
-      "台账下载中心",
+      "供应链",
     ]);
     const management = within(primary).getByRole("link", { name: "管理设置" });
     fireEvent.click(management);
@@ -166,20 +191,66 @@ describe("主导航", () => {
     expect(within(primary).getAllByRole("link")).toEqual(links);
     expect(management).toHaveAttribute("aria-current", "page");
     expect(
-      within(primary).getByRole("link", { name: "巡检" }),
+      within(primary).getByRole("link", { name: "企业经营" }),
     ).not.toHaveAttribute("aria-current");
   });
 
-  it("员工只看到台账下载中心", () => {
+  it("员工只看到供应链入口", () => {
     renderApp({ session: employeeSession, initialEntries: ["/ledger"] });
 
     expect(
       screen.queryByRole("link", { name: "管理设置" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "台账下载中心" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "供应链" })).toHaveAttribute(
       "href",
       "/ledger",
     );
+    expect(screen.getByRole("link", { name: "供应链" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("供应链侧栏在台账与保质期间切换并保留顶栏", async () => {
+    const fetchMock = vi.fn<FetchFunction>(async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/web/v1/shelf-life") {
+        return jsonResponse({ items: [], nextCursor: null, canManage: false });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { router } = renderApp({
+      session: employeeSession,
+      initialEntries: ["/ledger"],
+    });
+    const primary = within(screen.getByRole("navigation", { name: "主导航" }));
+    const sidebar = () =>
+      within(screen.getByRole("navigation", { name: "供应链子导航" }));
+
+    fireEvent.click(sidebar().getByRole("link", { name: "保质期管理" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/shelf-life");
+    });
+    expect(primary.getByRole("link", { name: "供应链" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(sidebar().getByRole("link", { name: "保质期管理" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      sidebar().getByRole("link", { name: "台账下载中心" }),
+    ).not.toHaveAttribute("aria-current");
+    expect(
+      await screen.findByRole("heading", { name: "保质期管理" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "主导航" }),
+    ).toBeInTheDocument();
   });
 
   it("移动端导航按钮可切换展开状态", () => {

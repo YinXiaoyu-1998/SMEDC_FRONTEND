@@ -2,6 +2,7 @@ import { browserAuthMessages } from "@/features/browser-auth/messages";
 import { registrationMessages } from "@/features/registration/messages";
 import { ledgerMessages } from "@/features/ledger/messages";
 import { permissionsMessages } from "@/features/permissions/messages";
+import { shelfLifeMessages } from "@/features/shelf-life/messages";
 import type { TextDictionary } from "@/i18n/text";
 
 // 这里只放跨业务复用的通用 UI 文案；业务文案由各 feature 通过 mergeText 合并进字典
@@ -19,12 +20,17 @@ export const baseMessages = {
   "nav.directory": ["企业资料", "Enterprise directory"],
   "nav.workflows": ["自动任务", "Automations"],
   "nav.accounts": ["账号管理", "Account management"],
-  "nav.inspections": ["巡检", "Inspections"],
   "nav.inspectionSections": ["巡检子导航", "Inspection sections"],
   "nav.inspectionSheets": ["巡检副本", "Inspection sheets"],
   "nav.inspectionTemplates": ["巡检模板", "Inspection templates"],
+  "nav.operations": ["企业经营", "Operations"],
+  "nav.operationsSections": ["企业经营子导航", "Operations sections"],
+  "nav.storeInspections": ["门店巡检", "Store inspections"],
   "nav.orgSkills": ["共享技能", "Shared skills"],
   "nav.ledger": ["台账下载中心", "Ledger downloads"],
+  "nav.supplyChain": ["供应链", "Supply chain"],
+  "nav.supplyChainSections": ["供应链子导航", "Supply chain sections"],
+  "nav.shelfLife": ["保质期管理", "Shelf life"],
   "nav.logout": ["退出登录", "Sign out"],
   "nav.logoutFailed": [
     "退出失败，请重试",
@@ -76,7 +82,8 @@ export const baseMessages = {
   "pages.permissions.title": ["权限设置", "Permissions"],
   "pages.workflows.title": ["自动任务", "Automations"],
   "pages.ledger.title": ["台账下载中心", "Ledger downloads"],
-  "pages.inspections.title": ["巡检", "Inspections"],
+  "pages.shelfLife.title": ["保质期管理", "Shelf life"],
+  "pages.inspections.title": ["门店巡检", "Store inspections"],
   "pages.inspectionTemplates.title": ["巡检模板", "Inspection templates"],
   "errors.notFound.title": ["页面不存在", "Page not found"],
   "errors.notFound.description": [
@@ -162,4 +169,6 @@ export const baseMessages = {
   ...ledgerMessages,
   // 权限设置页的业务文案由 feature 自带的元组补充
   ...permissionsMessages,
+  // 保质期管理页的业务文案由 feature 自带的元组补充
+  ...shelfLifeMessages,
 } as const satisfies TextDictionary;
