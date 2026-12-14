@@ -195,6 +195,22 @@ describe("保质期草稿校验", () => {
     expect(validateDraft(deleted, known).valid).toBe(true);
   });
 
+  it("长中文品名按实际请求字节数校验", () => {
+    let draft = emptyDraft();
+    for (let i = 0; i < 450; i++)
+      draft = editShelfLife(
+        draft,
+        "品".repeat(500) + i,
+        "月".repeat(255),
+        "天".repeat(255),
+      );
+    expect(validateDraft(draft, known)).toMatchObject({
+      tooMany: false,
+      tooLarge: true,
+      valid: false,
+    });
+  });
+
   it("一次最多保存 500 项", () => {
     let draft = emptyDraft();
     for (let index = 0; index < 501; index += 1) {

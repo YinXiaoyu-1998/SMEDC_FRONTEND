@@ -27,8 +27,17 @@ import { PageSection } from "@/ui/PageSection";
 import styles from "./Page.module.css";
 
 export function ShelfLifePage() {
+  const identity = useSession().data?.identity;
+  return identity ? (
+    <CatalogEditor
+      key={JSON.stringify([identity.orgId, identity.userAccountId])}
+      organization={identity.organizationName}
+    />
+  ) : null;
+}
+
+function CatalogEditor({ organization }: { readonly organization: string }) {
   const { t } = useText();
-  const session = useSession().data;
   const workspace = useShelfLifeWorkspace();
   const searchId = useId();
 
@@ -36,13 +45,6 @@ export function ShelfLifePage() {
     event.preventDefault();
     workspace.submitSearch();
   };
-
-  const scope =
-    session === null || session === undefined
-      ? null
-      : formatMessage(t("shelfLife.scope"), {
-          org: session.identity.organizationName,
-        });
 
   return (
     <PageFrame
@@ -57,7 +59,7 @@ export function ShelfLifePage() {
           />
         ) : undefined
       }
-      {...(scope === null ? {} : { subtitle: scope })}
+      subtitle={formatMessage(t("shelfLife.scope"), { org: organization })}
     >
       <div className={styles.stack}>
         {workspace.canManage && workspace.draft.additions.length > 0 ? (
@@ -451,6 +453,11 @@ function DraftSection({ workspace }: { readonly workspace: Workspace }) {
         <p className={styles.note}>{t("shelfLife.history.note")}</p>
       )}
 
+      {workspace.validation.tooLarge && !workspace.validation.tooMany && (
+        <p className={styles.error} role="alert">
+          {t("shelfLife.save.disabled.tooLarge")}
+        </p>
+      )}
       {workspace.validation.tooMany ? (
         <p className={styles.error} role="alert">
           {t("shelfLife.save.disabled.tooMany")}

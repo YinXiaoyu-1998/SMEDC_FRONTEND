@@ -211,6 +211,7 @@ export interface DraftValidation {
   /** 新增行 id → 字段错误 */
   readonly additionIssues: ReadonlyMap<string, AdditionIssue>;
   readonly tooMany: boolean;
+  readonly tooLarge: boolean;
   readonly valid: boolean;
 }
 
@@ -258,13 +259,22 @@ export function validateDraft(
 
   const changes = draftChanges(draft);
   const tooMany = changes.length > SHELF_LIFE_MAX_CHANGES;
+  // Match the app proxy's JSON body limit without splitting an atomic save.
+  const tooLarge =
+    !tooMany &&
+    new TextEncoder().encode(JSON.stringify({ changes })).length > 1024 * 1024;
 
   return {
     changes,
     editIssues,
     additionIssues,
     tooMany,
-    valid: !tooMany && editIssues.size === 0 && additionIssues.size === 0,
+    tooLarge,
+    valid:
+      !tooLarge &&
+      !tooMany &&
+      editIssues.size === 0 &&
+      additionIssues.size === 0,
   };
 }
 

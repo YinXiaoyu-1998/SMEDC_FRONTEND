@@ -100,6 +100,10 @@ export const shelfLifeMessages = {
     "请先修正标出的内容",
     "Fix the highlighted fields first",
   ],
+  "shelfLife.save.disabled.tooLarge": [
+    "本次修改超过 1 MiB，请减少修改项后再保存。",
+    "These changes exceed 1 MiB. Reduce the batch before saving.",
+  ],
   "shelfLife.save.disabled.tooMany": [
     "一次最多保存 500 项，请减少修改",
     "Save at most 500 changes at a time",

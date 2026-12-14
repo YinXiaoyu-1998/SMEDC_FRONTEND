@@ -345,6 +345,7 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     if (conflict !== null) return "shelfLife.save.disabled.conflict";
     if (changes.length === 0) return "shelfLife.save.disabled.empty";
     if (validation.tooMany) return "shelfLife.save.disabled.tooMany";
+    if (validation.tooLarge) return "shelfLife.save.disabled.tooLarge";
     if (!validation.valid) return "shelfLife.save.disabled.invalid";
     return null;
   }, [changes.length, conflict, validation]);
