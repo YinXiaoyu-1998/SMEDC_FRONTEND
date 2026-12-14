@@ -6,7 +6,7 @@ import type { LedgerContextResponse } from "@/api/generated/contract";
 import { PageFrame } from "@/app/PageFrame";
 import { ledgerPdfUrl } from "@/features/ledger/api";
 import { ledgerErrorKey } from "@/features/ledger/errors";
-import { formatMessage } from "@/features/ledger/messages";
+import { formatMessage } from "@/i18n/text";
 import {
   formatBytes,
   hasKnownSize,

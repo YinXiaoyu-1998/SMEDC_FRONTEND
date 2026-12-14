@@ -36,13 +36,13 @@ afterEach(() => {
 });
 
 describe("巡检导航与路由", () => {
-  it("有看卷权限的员工看到巡检入口", () => {
+  it("有看卷权限的员工看到企业经营入口", () => {
     renderApp({
       session: inspectionViewerSession,
       initialEntries: ["/ledger"],
     });
 
-    expect(screen.getByRole("link", { name: "巡检" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "企业经营" })).toHaveAttribute(
       "href",
       "/inspections",
     );
@@ -54,13 +54,13 @@ describe("巡检导航与路由", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("可填写的员工同样只看到巡检入口", () => {
+  it("可填写的员工同样只看到企业经营入口", () => {
     renderApp({
       session: inspectingEmployeeSession,
       initialEntries: ["/ledger"],
     });
 
-    expect(screen.getByRole("link", { name: "巡检" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "企业经营" })).toHaveAttribute(
       "href",
       "/inspections",
     );
@@ -78,7 +78,16 @@ describe("巡检导航与路由", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/inspections");
     });
-    expect(screen.getByRole("heading", { name: "巡检" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "门店巡检" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "企业经营" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      screen.getByRole("navigation", { name: "企业经营子导航" }),
+    ).toBeInTheDocument();
   });
 
   it("仅模板维护账号从统一巡检入口进入模板页", async () => {
@@ -88,7 +97,7 @@ describe("巡检导航与路由", () => {
     });
 
     const primary = within(screen.getByRole("navigation", { name: "主导航" }));
-    const entry = primary.getByRole("link", { name: "巡检" });
+    const entry = primary.getByRole("link", { name: "企业经营" });
     expect(entry).toHaveAttribute("href", "/inspections/templates");
     expect(primary.queryByRole("link", { name: "巡检模板" })).toBeNull();
     expect(primary.queryByRole("link", { name: "管理设置" })).toBeNull();
@@ -97,6 +106,18 @@ describe("巡检导航与路由", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/inspections/templates");
     });
+    expect(entry).toHaveAttribute("aria-current", "page");
+    const sidebar = within(
+      screen.getByRole("navigation", { name: "企业经营子导航" }),
+    );
+    expect(sidebar.getByRole("link", { name: "门店巡检" })).toHaveAttribute(
+      "href",
+      "/inspections/templates",
+    );
+    expect(sidebar.getByRole("link", { name: "门店巡检" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     const sections = within(
       screen.getByRole("navigation", { name: "巡检子导航" }),
     );
@@ -125,10 +146,15 @@ describe("巡检导航与路由", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/inspections/templates");
     });
-    expect(primary.getByRole("link", { name: "巡检" })).toHaveAttribute(
+    expect(primary.getByRole("link", { name: "企业经营" })).toHaveAttribute(
       "aria-current",
       "page",
     );
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "企业经营子导航" }),
+      ).getByRole("link", { name: "门店巡检" }),
+    ).toHaveAttribute("aria-current", "page");
     expect(sections().getByRole("link", { name: "巡检模板" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -162,7 +188,7 @@ describe("巡检导航与路由", () => {
       expect(employeeView.router.state.location.pathname).toBe("/ledger");
     });
     expect(
-      screen.queryByRole("link", { name: "巡检" }),
+      screen.queryByRole("link", { name: "企业经营" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "巡检模板" }),
@@ -180,30 +206,35 @@ describe("巡检导航与路由", () => {
       );
     });
     expect(
-      screen.queryByRole("link", { name: "巡检" }),
+      screen.queryByRole("link", { name: "企业经营" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "巡检模板" }),
     ).not.toBeInTheDocument();
   });
 
-  it("巡检入口使用中英双语标签", () => {
+  it("企业经营入口使用中英双语标签", () => {
     renderApp({
       session: inspectionLeadSession,
       initialEntries: ["/inspections"],
     });
 
-    expect(screen.getByRole("heading", { name: "巡检" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "门店巡检" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "English" }));
 
     expect(
-      screen.getByRole("heading", { name: "Inspections" }),
+      screen.getByRole("heading", { name: "Store inspections" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Inspections" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Operations" })).toHaveAttribute(
       "href",
       "/inspections",
     );
+    expect(
+      screen.getByRole("link", { name: "Store inspections" }),
+    ).toHaveAttribute("href", "/inspections");
     expect(
       screen.getByRole("link", { name: "Inspection templates" }),
     ).toHaveAttribute("href", "/inspections/templates");

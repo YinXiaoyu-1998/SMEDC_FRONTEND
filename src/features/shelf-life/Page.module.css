@@ -1,0 +1,182 @@
+.stack {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.searchActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hint {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.errorBlock {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  color: var(--color-danger);
+}
+
+.error {
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+}
+
+.itemCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badge {
+  composes: badge from "../../ui/Surface.module.css";
+}
+
+.pendingBadge {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.valueText {
+  display: inline-block;
+  min-width: 8rem;
+}
+
+.rowActions {
+  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.changeList {
+  display: grid;
+}
+
+.changeItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.changeText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.issue {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.note {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.notice {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.result {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.conflict {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 42rem) {
+  .search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .searchActions {
+    justify-content: flex-start;
+  }
+}
+
+.dock {
+  position: sticky;
+  bottom: var(--space-2);
+  z-index: 2;
+  max-height: 45dvh;
+  overflow: auto;
+  box-shadow: var(--floating-shadow);
+  gap: var(--space-2);
+}
+.dock summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-accent-strong);
+  font-size: var(--font-size-sm);
+}
+.dock .note {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: var(--font-size-sm);
+}
+input.changed {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.stack :is(input, button) {
+  scroll-margin-bottom: 15rem;
+}
+.itemCell,
+.changeText,
+.valueText {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 42rem) {
+  .dock {
+    padding: var(--space-3);
+  }
+  .itemCell {
+    min-width: 4rem;
+  }
+}

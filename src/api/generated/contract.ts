@@ -1369,6 +1369,20 @@ export const rRegistrationSessionSchema1Schema = z.string().min(1).max(320);
 
 export const rRegistrationSessionSchema2Schema = z.string().min(1);
 
+export const bShelfLifeSaveSchema1Schema = z.string().min(1).max(255);
+
+export const bShelfLifeSaveSchema0Schema = z.strictObject({
+  itemName: z.string().min(1).max(512),
+  expected: z.union([bShelfLifeSaveSchema1Schema, z.null()]),
+  shelfLife: z.union([bShelfLifeSaveSchema1Schema, z.null()]),
+});
+
+export const rShelfLifeSaveSchema0Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
 export const rWorkflowsGetEnterpriseWorkflowSchema0Schema = z
   .string()
   .min(1)
@@ -9077,6 +9091,59 @@ export const sessionReadResponseSchema = z.strictObject({
 
 export type SessionReadResponse = z.infer<typeof sessionReadResponseSchema>;
 
+export const shelfLifeListBodySchema = z.strictObject({});
+
+export type ShelfLifeListBody = z.infer<typeof shelfLifeListBodySchema>;
+
+export const shelfLifeListParamsSchema = z.strictObject({});
+
+export type ShelfLifeListParams = z.infer<typeof shelfLifeListParamsSchema>;
+
+export const shelfLifeListQuerySchema = z.strictObject({
+  q: z.string().max(512).optional(),
+  cursor: z.string().min(1).max(4096).optional(),
+});
+
+export type ShelfLifeListQuery = z.infer<typeof shelfLifeListQuerySchema>;
+
+export const shelfLifeListResponseSchema = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      itemName: z.string().min(1).max(512),
+      shelfLife: z.string().min(1).max(255),
+    }),
+  ),
+  nextCursor: z.union([z.string(), z.null()]),
+  canManage: z.boolean(),
+});
+
+export type ShelfLifeListResponse = z.infer<typeof shelfLifeListResponseSchema>;
+
+export const shelfLifeSaveBodySchema = z.strictObject({
+  changes: z.array(bShelfLifeSaveSchema0Schema).min(1).max(500),
+});
+
+export type ShelfLifeSaveBody = z.infer<typeof shelfLifeSaveBodySchema>;
+
+export const shelfLifeSaveParamsSchema = z.strictObject({});
+
+export type ShelfLifeSaveParams = z.infer<typeof shelfLifeSaveParamsSchema>;
+
+export const shelfLifeSaveQuerySchema = z.strictObject({});
+
+export type ShelfLifeSaveQuery = z.infer<typeof shelfLifeSaveQuerySchema>;
+
+export const shelfLifeSaveResponseSchema = z.strictObject({
+  inserted: rShelfLifeSaveSchema0Schema,
+  updated: rShelfLifeSaveSchema0Schema,
+  deleted: rShelfLifeSaveSchema0Schema,
+  unchanged: rShelfLifeSaveSchema0Schema,
+  updatedRows: rShelfLifeSaveSchema0Schema,
+  affectedPartitions: rShelfLifeSaveSchema0Schema,
+});
+
+export type ShelfLifeSaveResponse = z.infer<typeof shelfLifeSaveResponseSchema>;
+
 export const workflowsGetEnterpriseWorkflowBodySchema = z.strictObject({
   enterpriseKey: z.string().min(1).max(128),
   workflowType: z.enum([
@@ -11680,6 +11747,33 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "读取当前网页会话的身份、CSRF 令牌与管理设置权限",
+  },
+  "shelfLife.list": {
+    method: "GET",
+    path: "/api/web/v1/shelf-life",
+    auth: "session",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "按物品名搜索当前组织的保质期目录",
+  },
+  "shelfLife.save": {
+    method: "POST",
+    path: "/api/web/v1/shelf-life",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "SHELF_LIFE_CONFLICT",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary:
+      "管理员按原值批量新增、修改或删除保质期，同步最近30天台账并安排受影响的PDF更新",
   },
   "workflows.getEnterpriseWorkflow": {
     method: "POST",

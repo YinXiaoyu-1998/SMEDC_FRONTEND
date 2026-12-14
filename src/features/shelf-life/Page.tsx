@@ -1,0 +1,572 @@
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
+
+import { useSession } from "@/api/session";
+import { PageFrame } from "@/app/PageFrame";
+import { shelfLifeErrorKey } from "@/features/shelf-life/errors";
+import {
+  SHELF_LIFE_NAME_MAX,
+  SHELF_LIFE_VALUE_MAX,
+  type ConflictEntry,
+  type ShelfLifeAddition,
+  type ShelfLifeChange,
+  type ShelfLifeItem,
+} from "@/features/shelf-life/draft";
+import { useShelfLifeWorkspace } from "@/features/shelf-life/useShelfLifeWorkspace";
+import { formatMessage } from "@/i18n/text";
+import { useText } from "@/i18n/useText";
+import { ActionButton } from "@/ui/ActionButton";
+import { AdminIcon } from "@/ui/AdminIcon";
+import { Button } from "@/ui/Button";
+import { ConflictPanel } from "@/ui/ConflictPanel";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import { DataTable } from "@/ui/DataTable";
+import { Field } from "@/ui/Field";
+import { PageSection } from "@/ui/PageSection";
+
+import styles from "./Page.module.css";
+
+export function ShelfLifePage() {
+  const { t } = useText();
+  const session = useSession().data;
+  const workspace = useShelfLifeWorkspace();
+  const searchId = useId();
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    workspace.submitSearch();
+  };
+
+  const scope =
+    session === null || session === undefined
+      ? null
+      : formatMessage(t("shelfLife.scope"), {
+          org: session.identity.organizationName,
+        });
+
+  return (
+    <PageFrame
+      title={t("pages.shelfLife.title")}
+      actions={
+        workspace.canManage ? (
+          <ActionButton
+            label={t("shelfLife.add.action")}
+            icon={<AdminIcon name="plus" />}
+            disabled={workspace.locked}
+            onRun={workspace.addRow}
+          />
+        ) : undefined
+      }
+      {...(scope === null ? {} : { subtitle: scope })}
+    >
+      <div className={styles.stack}>
+        {workspace.canManage && workspace.draft.additions.length > 0 ? (
+          <AdditionsSection workspace={workspace} />
+        ) : null}
+        <PageSection title={t("shelfLife.filters.title")}>
+          <form
+            className={styles.search}
+            role="search"
+            aria-label={t("shelfLife.filters.title")}
+            onSubmit={handleSearch}
+            noValidate
+          >
+            <Field label={t("shelfLife.search.label")} id={searchId}>
+              <input
+                id={searchId}
+                value={workspace.searchInput}
+                onChange={(event) =>
+                  workspace.setSearchInput(event.currentTarget.value)
+                }
+                placeholder={t("shelfLife.search.placeholder")}
+                maxLength={SHELF_LIFE_NAME_MAX}
+                autoComplete="off"
+              />
+            </Field>
+            <div className={styles.searchActions}>
+              <Button type="submit" busy={workspace.listLoading}>
+                {t("shelfLife.search.action")}
+              </Button>
+              {workspace.query === "" && workspace.searchInput === "" ? null : (
+                <Button variant="secondary" onClick={workspace.clearSearch}>
+                  {t("shelfLife.search.clear")}
+                </Button>
+              )}
+            </div>
+          </form>
+          {workspace.hasChanges ? (
+            <p className={styles.hint}>{t("shelfLife.draft.kept")}</p>
+          ) : null}
+        </PageSection>
+
+        <PageSection
+          title={t("shelfLife.list.title")}
+          {...(workspace.listLoading || workspace.listError !== null
+            ? {}
+            : {
+                description: formatMessage(t("shelfLife.list.description"), {
+                  count: workspace.items.length,
+                }),
+              })}
+        >
+          {workspace.listError !== null ? (
+            <div className={styles.errorBlock} role="alert">
+              <p>{t("shelfLife.loadFailed")}</p>
+              <p>{t(shelfLifeErrorKey(workspace.listError))}</p>
+              <ActionButton
+                label={t("shelfLife.retry")}
+                variant="secondary"
+                busy={workspace.listFetching}
+                onRun={workspace.retryList}
+              />
+            </div>
+          ) : (
+            <DataTable
+              label={t("shelfLife.list.title")}
+              loading={workspace.listLoading}
+              loadingLabel={t("shelfLife.loading")}
+              emptyLabel={
+                workspace.query === ""
+                  ? t("shelfLife.empty")
+                  : t("shelfLife.emptySearch")
+              }
+              rows={workspace.items}
+              getRowId={(row) => row.itemName}
+              columns={buildListColumns(workspace, t)}
+              pagination={{
+                previousCursor:
+                  workspace.page > 1 ? String(workspace.page - 1) : null,
+                nextCursor: workspace.nextCursor,
+                onPrevious: workspace.goPrevious,
+                onNext: workspace.goNext,
+                summary: formatMessage(t("shelfLife.page"), {
+                  page: workspace.page,
+                }),
+              }}
+            />
+          )}
+          {workspace.listError === null && !workspace.listLoading ? (
+            workspace.canManage ? null : (
+              <p className={styles.hint}>{t("shelfLife.list.readOnly")}</p>
+            )
+          ) : null}
+        </PageSection>
+
+        {workspace.canManage || workspace.hasChanges ? (
+          <DraftSection workspace={workspace} />
+        ) : null}
+      </div>
+
+      <ConfirmDialog
+        flow={workspace.deleteFlow}
+        title={t("shelfLife.delete.title")}
+        destructive
+        confirmLabel={t("shelfLife.delete.confirm")}
+        cancelLabel={t("shelfLife.delete.cancel")}
+        error={null}
+      >
+        {workspace.deleteFlow.prepared === null ? null : (
+          <p>
+            {formatMessage(t("shelfLife.delete.description"), {
+              item: workspace.deleteFlow.prepared.itemName,
+            })}
+          </p>
+        )}
+      </ConfirmDialog>
+      {workspace.exitConfirmation}
+    </PageFrame>
+  );
+}
+
+type Workspace = ReturnType<typeof useShelfLifeWorkspace>;
+
+function buildListColumns(workspace: Workspace, t: (key: string) => string) {
+  const columns = [
+    {
+      id: "item",
+      header: t("shelfLife.column.item"),
+      cell: (row: ShelfLifeItem) => {
+        const deleted = workspace.draft.deletions.has(row.itemName);
+        return (
+          <div className={styles.itemCell}>
+            <span>{row.itemName}</span>
+            {deleted ? (
+              <span className={`${styles.badge} ${styles.pendingBadge}`}>
+                {t("shelfLife.pendingDelete")}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      id: "shelfLife",
+      header: t("shelfLife.column.shelfLife"),
+      cell: (row: ShelfLifeItem) => {
+        const edit = workspace.draft.edits.get(row.itemName);
+        const deleted = workspace.draft.deletions.has(row.itemName);
+        const value = edit?.shelfLife ?? row.shelfLife;
+        if (!workspace.canManage || deleted) {
+          return <span className={styles.valueText}>{value}</span>;
+        }
+
+        const issue = workspace.validation.editIssues.get(row.itemName);
+        return (
+          <Field
+            label={formatMessage(t("shelfLife.editLabel"), {
+              item: row.itemName,
+            })}
+            hideLabel
+            {...(issue === undefined ? {} : { error: t(issue) })}
+          >
+            <input
+              className={edit ? styles.changed : undefined}
+              value={value}
+              maxLength={SHELF_LIFE_VALUE_MAX}
+              disabled={workspace.locked}
+              onChange={(event) =>
+                workspace.edit(
+                  row.itemName,
+                  edit?.expected ?? row.shelfLife,
+                  event.currentTarget.value,
+                )
+              }
+            />
+          </Field>
+        );
+      },
+    },
+  ];
+
+  if (!workspace.canManage) return columns;
+
+  return [
+    ...columns,
+    {
+      id: "actions",
+      header: t("shelfLife.column.actions"),
+      cell: (row: ShelfLifeItem) => {
+        const deleted = workspace.draft.deletions.has(row.itemName);
+        // 同一个按钮在删除与撤销之间切换，确认框关闭后焦点能回到原位置
+        return (
+          <div className={styles.rowActions}>
+            <ActionButton
+              label={t(deleted ? "shelfLife.undoDelete" : "shelfLife.delete")}
+              variant="secondary"
+              disabled={workspace.locked}
+              onRun={
+                deleted
+                  ? () => workspace.undoDelete(row.itemName)
+                  : () => workspace.requestDelete(row)
+              }
+            />
+          </div>
+        );
+      },
+    },
+  ];
+}
+
+function AdditionsSection({ workspace }: { readonly workspace: Workspace }) {
+  const { t } = useText();
+  const additions = workspace.draft.additions;
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  const markVisited = (key: string) =>
+    setVisited((previous) => new Set(previous).add(key));
+  const indexOf = new Map(
+    additions.map((addition, index) => [addition.id, index + 1] as const),
+  );
+
+  const columns = [
+    {
+      id: "itemName",
+      header: t("shelfLife.column.item"),
+      cell: (row: ShelfLifeAddition) => {
+        const index = indexOf.get(row.id) ?? 0;
+        const issue = workspace.validation.additionIssues.get(row.id);
+        return (
+          <Field
+            label={formatMessage(t("shelfLife.add.nameLabel"), { index })}
+            hideLabel
+            {...(issue?.name === undefined ||
+            (!row.itemName && !visited.has(row.id))
+              ? {}
+              : { error: t(issue.name) })}
+          >
+            <input
+              autoFocus={index === additions.length}
+              onBlur={() => markVisited(row.id)}
+              placeholder={t("shelfLife.column.item")}
+              value={row.itemName}
+              maxLength={SHELF_LIFE_NAME_MAX}
+              disabled={workspace.locked}
+              onChange={(event) =>
+                workspace.updateAddition(row.id, {
+                  itemName: event.currentTarget.value,
+                })
+              }
+            />
+          </Field>
+        );
+      },
+    },
+    {
+      id: "shelfLife",
+      header: t("shelfLife.column.shelfLife"),
+      cell: (row: ShelfLifeAddition) => {
+        const index = indexOf.get(row.id) ?? 0;
+        const issue = workspace.validation.additionIssues.get(row.id);
+        return (
+          <Field
+            label={formatMessage(t("shelfLife.add.valueLabel"), { index })}
+            hideLabel
+            {...(issue?.shelfLife === undefined ||
+            (!row.shelfLife && !visited.has(row.id + "-life"))
+              ? {}
+              : { error: t(issue.shelfLife) })}
+          >
+            <input
+              onBlur={() => markVisited(row.id + "-life")}
+              placeholder={t("shelfLife.example")}
+              value={row.shelfLife}
+              maxLength={SHELF_LIFE_VALUE_MAX}
+              disabled={workspace.locked}
+              onChange={(event) =>
+                workspace.updateAddition(row.id, {
+                  shelfLife: event.currentTarget.value,
+                })
+              }
+            />
+          </Field>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: t("shelfLife.column.actions"),
+      cell: (row: ShelfLifeAddition) => {
+        const index = indexOf.get(row.id) ?? 0;
+        const label = formatMessage(t("shelfLife.add.removeLabel"), { index });
+        return (
+          <div className={styles.rowActions}>
+            <ActionButton
+              label={t("shelfLife.add.remove")}
+              aria-label={label}
+              variant="secondary"
+              disabled={workspace.locked}
+              onRun={() => workspace.removeAddition(row.id)}
+            />
+          </div>
+        );
+      },
+    },
+  ];
+
+  return (
+    <PageSection
+      title={t("shelfLife.add.title")}
+      description={t("shelfLife.add.description")}
+    >
+      <DataTable
+        label={t("shelfLife.add.title")}
+        rows={additions}
+        getRowId={(row) => row.id}
+        columns={columns}
+      />
+    </PageSection>
+  );
+}
+
+function DraftSection({ workspace }: { readonly workspace: Workspace }) {
+  const { t } = useText();
+  const result = workspace.saveResult;
+  // 当前页已显示字段错误时不再在清单里重复一遍
+  const namesOnPage = new Set(workspace.items.map((item) => item.itemName));
+
+  return (
+    <PageSection
+      className={workspace.hasChanges || result ? styles.dock! : ""}
+      actions={
+        <div className={styles.actions}>
+          <ActionButton
+            label={t("shelfLife.save")}
+            busy={workspace.saving}
+            disabled={!workspace.canSave || !workspace.canManage}
+            {...(workspace.saveDisabledReason === null
+              ? {}
+              : { disabledReason: t(workspace.saveDisabledReason) })}
+            onRun={workspace.save}
+          />
+          <ActionButton
+            label={t("shelfLife.cancel")}
+            variant="secondary"
+            disabled={!workspace.hasChanges || workspace.saving}
+            onRun={workspace.requestCancel}
+          />
+        </div>
+      }
+      title={result ? t("shelfLife.savedTitle") : t("shelfLife.draft.title")}
+      description={
+        result
+          ? ""
+          : formatMessage(t("shelfLife.draft.summary"), {
+              added: workspace.counts.added,
+              updated: workspace.counts.updated,
+              removed: workspace.counts.removed,
+            })
+      }
+    >
+      {workspace.hasChanges ? (
+        <details>
+          <summary>{t("shelfLife.review")}</summary>
+          <ul className={styles.changeList}>
+            {workspace.changes.map((change, index) => (
+              <li
+                className={styles.changeItem}
+                key={`${index}:${change.expected === null ? "insert" : change.shelfLife === null ? "delete" : "update"}:${change.itemName}`}
+              >
+                <div className={styles.changeText}>
+                  <span>{describeChange(t, change)}</span>
+                  {change.expected === null ||
+                  change.shelfLife === null ||
+                  namesOnPage.has(change.itemName)
+                    ? null
+                    : editIssue(t, workspace, change)}
+                </div>
+                <ActionButton
+                  label={t("shelfLife.draft.undo")}
+                  variant="ghost"
+                  disabled={workspace.locked}
+                  onRun={() => workspace.undoChange(change)}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : result === null ? (
+        <p className={styles.muted}>{t("shelfLife.draft.empty")}</p>
+      ) : null}
+
+      {workspace.hasChanges && (
+        <p className={styles.note}>{t("shelfLife.history.note")}</p>
+      )}
+
+      {workspace.validation.tooMany ? (
+        <p className={styles.error} role="alert">
+          {t("shelfLife.save.disabled.tooMany")}
+        </p>
+      ) : null}
+      {workspace.notice === null ? null : (
+        <p className={styles.notice} role="status">
+          {t(workspace.notice)}
+        </p>
+      )}
+      {workspace.saveErrorKey === null ? null : (
+        <p className={styles.error} role="alert">
+          {t(workspace.saveErrorKey)}
+        </p>
+      )}
+      {workspace.conflictErrorKey === null ? null : (
+        <p className={styles.error} role="alert">
+          {t(workspace.conflictErrorKey)}
+        </p>
+      )}
+      {workspace.conflictChecking ? (
+        <p className={styles.notice} role="status">
+          {t("shelfLife.conflict.checking")}
+        </p>
+      ) : null}
+
+      {result === null ? null : (
+        <div className={styles.result} role="status">
+          <p>
+            {formatMessage(t("shelfLife.saved"), {
+              inserted: result.inserted,
+              updated: result.updated,
+              deleted: result.deleted,
+              unchanged: result.unchanged,
+            })}
+          </p>
+          <p>
+            {formatMessage(t("shelfLife.savedHistory"), {
+              rows: result.updatedRows,
+              partitions: result.affectedPartitions,
+            })}
+          </p>
+        </div>
+      )}
+
+      {workspace.conflict === null ? null : (
+        <div className={styles.conflict}>
+          <ConflictPanel
+            description={t("shelfLife.conflict.description")}
+            fields={workspace.conflict.entries.map((entry) => ({
+              key: entry.itemName,
+              label: entry.itemName,
+              serverValue:
+                entry.serverValue === null
+                  ? t("shelfLife.conflict.missing")
+                  : entry.serverValue,
+              draftValue: describeConflictDraft(t, entry),
+            }))}
+            onReload={workspace.reloadConflict}
+            onResubmit={workspace.resubmitConflict}
+            reloading={workspace.reloading}
+            resubmitting={workspace.resubmitting}
+            disabled={workspace.saving || workspace.conflictChecking}
+          />
+        </div>
+      )}
+    </PageSection>
+  );
+}
+
+function describeChange(t: (key: string) => string, change: ShelfLifeChange) {
+  if (change.expected === null) {
+    return formatMessage(t("shelfLife.draft.insert"), {
+      item: change.itemName,
+      to: change.shelfLife ?? "",
+    });
+  }
+  if (change.shelfLife === null) {
+    return formatMessage(t("shelfLife.draft.delete"), {
+      item: change.itemName,
+      from: change.expected,
+    });
+  }
+  return formatMessage(t("shelfLife.draft.update"), {
+    item: change.itemName,
+    from: change.expected,
+    to: change.shelfLife,
+  });
+}
+
+function editIssue(
+  t: (key: string) => string,
+  workspace: Workspace,
+  change: ShelfLifeChange,
+) {
+  const issue = workspace.validation.editIssues.get(change.itemName);
+  return issue === undefined ? null : (
+    <span className={styles.issue}>{t(issue)}</span>
+  );
+}
+
+function describeConflictDraft(
+  t: (key: string) => string,
+  entry: ConflictEntry,
+) {
+  if (entry.kind === "delete") {
+    return formatMessage(t("shelfLife.conflict.delete"), {
+      from: entry.expected ?? "",
+    });
+  }
+  return formatMessage(
+    t(
+      entry.kind === "insert"
+        ? "shelfLife.conflict.insert"
+        : "shelfLife.conflict.update",
+    ),
+    { to: entry.draftValue ?? "" },
+  );
+}

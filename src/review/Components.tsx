@@ -233,6 +233,15 @@ export function Forms() {
                 placeholder={t("输入模拟姓名", "Demo name")}
               />
             </Field>
+            <div>
+              <p>{t("保质期（表格内编辑）", "Shelf life (inline editing)")}</p>
+              <Field
+                label={t("面粉的保质期", "Shelf life for flour")}
+                hideLabel
+              >
+                <input defaultValue={t("6个月", "6 months")} />
+              </Field>
+            </div>
             <Field label={t("门店范围", "Store")}>
               <select value={store} onChange={(e) => setStore(e.target.value)}>
                 <option>示例一店</option>

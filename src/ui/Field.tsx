@@ -17,6 +17,8 @@ export interface FieldProps {
   readonly error?: string;
   readonly required?: boolean;
   readonly optionalLabel?: string;
+  /** 行内编辑的表格单元格里用：标签只给读屏，视觉上依赖列标题。 */
+  readonly hideLabel?: boolean;
   readonly id?: string;
   readonly children: ReactNode;
   readonly className?: string | undefined;
@@ -32,6 +34,7 @@ export function Field({
   error,
   required = false,
   optionalLabel,
+  hideLabel = false,
   id,
   children,
   className,
@@ -62,7 +65,10 @@ export function Field({
 
   return (
     <div className={classes}>
-      <label className={styles.label} htmlFor={controlId}>
+      <label
+        className={hideLabel ? `${styles.label} visually-hidden` : styles.label}
+        htmlFor={controlId}
+      >
         {label}
         <FieldMarker required={required} optionalLabel={optionalLabel} />
       </label>

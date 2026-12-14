@@ -1,0 +1,85 @@
+import type { ReactNode } from "react";
+import { NavLink } from "react-router";
+
+import { AdminIcon } from "@/ui/AdminIcon";
+import { appPaths } from "@/app/paths";
+import { useText } from "@/i18n/useText";
+
+import styles from "./SectionNav.module.css";
+
+export interface SectionNavItem {
+  readonly to: string;
+  readonly label: string;
+  readonly icon: ReactNode;
+}
+
+/**
+ * 管理设置、企业经营和供应链共用同一条侧栏：选中项用浅底加深色文字，
+ * 窄屏改为可换行的横向导航。各业务段只决定条目，不重写视觉。
+ */
+export function SectionNav({
+  label,
+  items,
+}: {
+  readonly label: string;
+  readonly items: readonly SectionNavItem[];
+}) {
+  const linkClassName = ({ isActive }: { readonly isActive: boolean }) =>
+    isActive ? `${styles.link} ${styles.active}` : styles.link;
+
+  return (
+    <nav className={styles.nav} aria-label={label}>
+      {items.map((item) => (
+        <NavLink key={item.to} to={item.to} className={linkClassName}>
+          {item.icon}
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** 企业经营：门店巡检沿用原有巡检入口、页签和权限，旧路径保持不变。 */
+export function OperationsSectionNav({
+  inspectionPath,
+}: {
+  readonly inspectionPath: string;
+}) {
+  const { t } = useText();
+
+  return (
+    <SectionNav
+      label={t("nav.operationsSections")}
+      items={[
+        {
+          to: inspectionPath,
+          label: t("nav.storeInspections"),
+          icon: <AdminIcon name="store" />,
+        },
+      ]}
+    />
+  );
+}
+
+/** 供应链：台账下载中心为默认页，保质期管理对所有已登录员工可读。 */
+export function SupplyChainSectionNav() {
+  const { t } = useText();
+
+  return (
+    <SectionNav
+      label={t("nav.supplyChainSections")}
+      items={[
+        {
+          to: appPaths.ledger,
+          label: t("nav.ledger"),
+          icon: <AdminIcon name="archive" />,
+        },
+        {
+          to: appPaths.shelfLife,
+          label: t("nav.shelfLife"),
+          icon: <AdminIcon name="journal" />,
+        },
+      ]}
+    />
+  );
+}

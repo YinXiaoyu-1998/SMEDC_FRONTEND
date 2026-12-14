@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLoginPath, resolveHomePath, sanitizeNextPath } from "@/app/paths";
+import {
+  buildLoginPath,
+  isInspectionSectionPath,
+  isSupplyChainSectionPath,
+  resolveHomePath,
+  sanitizeNextPath,
+} from "@/app/paths";
 import {
   adminSession,
   employeeSession,
@@ -32,6 +38,9 @@ describe("next 参数校验", () => {
     expect(sanitizeNextPath("/inspections/templates/")).toBe(
       "/inspections/templates",
     );
+    expect(sanitizeNextPath("/shelf-life")).toBe("/shelf-life");
+    expect(sanitizeNextPath("/shelf-life?q=egg")).toBe("/shelf-life?q=egg");
+    expect(sanitizeNextPath("/shelf-life/")).toBe("/shelf-life");
   });
 
   it("拒绝站外与未知路径", () => {
@@ -45,12 +54,27 @@ describe("next 参数校验", () => {
     expect(sanitizeNextPath("javascript:alert(1)")).toBeNull();
     expect(sanitizeNextPath("/admin/x/workflows/ent/extra")).toBeNull();
     expect(sanitizeNextPath("/inspections/unknown")).toBeNull();
+    expect(sanitizeNextPath("/shelf-life/unknown")).toBeNull();
   });
 
   it("把当前路径编码进登录地址", () => {
     expect(buildLoginPath("/admin/org-1/workflows")).toBe(
       "/login?next=%2Fadmin%2Forg-1%2Fworkflows",
     );
+  });
+});
+
+describe("业务段判断", () => {
+  it("企业经营只包含巡检旧路径", () => {
+    expect(isInspectionSectionPath("/inspections")).toBe(true);
+    expect(isInspectionSectionPath("/inspections/templates")).toBe(true);
+    expect(isInspectionSectionPath("/ledger")).toBe(false);
+  });
+
+  it("供应链包含台账下载中心与保质期管理", () => {
+    expect(isSupplyChainSectionPath("/ledger")).toBe(true);
+    expect(isSupplyChainSectionPath("/shelf-life")).toBe(true);
+    expect(isSupplyChainSectionPath("/inspections")).toBe(false);
   });
 });
 
