@@ -439,6 +439,7 @@ export function ConfigurationSection({
           />
           <SettingsCard
             title={w("publication")}
+            description={w("publicationScope")}
             configuration={configuration}
             disabled={disabled}
             blockedReason={blockedReason}

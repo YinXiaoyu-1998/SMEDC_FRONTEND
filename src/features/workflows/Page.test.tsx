@@ -720,9 +720,10 @@ describe("自动任务页", () => {
     }
     await save(collection, 1);
 
-    const publication = await edit("自动回复发布设置");
+    const publication = await edit("自动回复设置");
+    expect(publication.getByText(/所有采集门店的评价都会入库/)).toBeVisible();
     fireEvent.click(
-      publication.getByRole("checkbox", { name: "允许自动发布回复" }),
+      publication.getByRole("checkbox", { name: "启用自动回复" }),
     );
     expect(publication.getByRole("button", { name: "保存" })).toBeDisabled();
     for (const name of ["门店A", "门店B"]) {
@@ -732,7 +733,9 @@ describe("自动任务页", () => {
 
     const mail = await edit("新稿邮件通知");
     expect(
-      mail.getByText("开启后，邮件包含所选采集门店和渠道中的新稿。"),
+      mail.getByText(
+        "邮件只包含自动回复白名单内的新稿。关闭自动回复后不发邮件。",
+      ),
     ).toBeVisible();
     fireEvent.click(mail.getByRole("checkbox", { name: "启用邮件" }));
     fireEvent.change(mail.getByRole("textbox", { name: "允许的发件邮箱" }), {
@@ -762,9 +765,9 @@ describe("自动任务页", () => {
     unmount();
     renderDeepLink(api, path);
     expect(await screen.findByText("lead@example.com")).toBeVisible();
-    const reloaded = await edit("自动回复发布设置");
+    const reloaded = await edit("自动回复设置");
     expect(
-      reloaded.getByRole("checkbox", { name: "允许自动发布回复" }),
+      reloaded.getByRole("checkbox", { name: "启用自动回复" }),
     ).toBeChecked();
     for (const name of ["门店A", "门店B"]) {
       expect(reloaded.getByRole("checkbox", { name })).toBeChecked();
@@ -783,9 +786,9 @@ describe("自动任务页", () => {
       },
     });
 
-    const disablePublication = await edit("自动回复发布设置");
+    const disablePublication = await edit("自动回复设置");
     fireEvent.click(
-      disablePublication.getByRole("checkbox", { name: "允许自动发布回复" }),
+      disablePublication.getByRole("checkbox", { name: "启用自动回复" }),
     );
     await save(disablePublication, 5);
     expect(prepareCalls(api)[4]?.change).toMatchObject({
