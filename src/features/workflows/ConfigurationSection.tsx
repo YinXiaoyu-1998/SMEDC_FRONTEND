@@ -8,6 +8,7 @@ import {
   CheckboxField,
   Checklist,
   MailFields,
+  SelectField,
   StoreChecklist,
   TextField,
 } from "@/features/workflows/Fields";
@@ -16,16 +17,26 @@ import {
   disabledWeComDelivery,
   firstConfigurationError,
   validateConfiguration,
-  type DailyIngestionConfiguration,
   type MailConfiguration,
   type ReviewOperationsConfiguration,
   type SourceAccount,
   type WeeklyReportConfiguration,
+  type DailyIngestionConfiguration,
   type WeComDiscovery,
   type WorkflowConfiguration,
   type WorkflowStore,
   wecomDeliveryAvailable,
 } from "@/features/workflows/model";
+import {
+  MENU_DAILY_DATASETS,
+  MENU_WEEKLY_DATASETS,
+  applyDailyScope,
+  dailyScopeOf,
+  hasHeadquartersDataset,
+  isWeeklyDataset,
+  usesMenuDatasets,
+  type DailyScope,
+} from "@/features/workflows/menuDatasets";
 import { ReportGroups } from "@/features/workflows/ReportGroups";
 import { ReviewExclusions } from "@/features/workflows/ReviewExclusions";
 import {
@@ -57,6 +68,8 @@ export interface ConfigurationSectionProps {
   readonly configuration: WorkflowConfiguration;
   readonly configured: boolean;
   readonly accounts: readonly SourceAccount[];
+  readonly erpAccounts: readonly SourceAccount[];
+  readonly menuDatasetsSupported: boolean;
   readonly stores: readonly WorkflowStore[];
   readonly discovery?: WeComDiscovery | null | undefined;
   readonly refreshCandidates?: (() => Promise<unknown>) | undefined;
@@ -339,10 +352,174 @@ function MailSettings<
   );
 }
 
+function DailyScopeSettings({
+  configuration,
+  stores,
+  erpAccounts,
+  disabled,
+  submitEdit,
+  menuDatasetsSupported,
+}: {
+  readonly configuration: DailyIngestionConfiguration;
+  readonly stores: readonly WorkflowStore[];
+  readonly erpAccounts: readonly SourceAccount[];
+  readonly disabled: boolean;
+  readonly submitEdit: SubmitWorkflowEdit;
+  readonly menuDatasetsSupported: boolean;
+}) {
+  const { w } = useWorkflowText();
+  const accountLabel = (ref: string) =>
+    erpAccounts.find((account) => account.accountRef === ref)?.displayName ??
+    ref;
+  const datasetOptions = [
+    ...DATASETS.map((value) => ({
+      value,
+      label: w(value),
+      group: w("datasetGroupDaily"),
+    })),
+    ...[MENU_DAILY_DATASETS, MENU_WEEKLY_DATASETS].flatMap((datasets, index) =>
+      datasets.map((value) => ({
+        value,
+        label: w(value),
+        group: w(index === 0 ? "datasetGroupDaily" : "datasetGroupWeekly"),
+        disabled: !menuDatasetsSupported,
+      })),
+    ),
+  ];
+
+  return (
+    <SettingsCard
+      title={w("dailySettingsScope")}
+      configuration={configuration}
+      disabled={disabled}
+      submitEdit={submitEdit}
+      read={dailyScopeOf}
+      update={applyDailyScope}
+      blockedReason={
+        !menuDatasetsSupported && usesMenuDatasets(configuration.datasets)
+          ? w("menuDatasetsUnsupported")
+          : undefined
+      }
+      validateDraft={(scope) =>
+        scope.hqAccountRef &&
+        !erpAccounts.some(
+          (account) => account.accountRef === scope.hqAccountRef,
+        )
+          ? "sourceAccountUnavailable"
+          : undefined
+      }
+      detail={(scope: DailyScope) => (
+        <RecordDetails
+          fields={[
+            { label: w("stores"), value: scope.storeNames.join("\n") },
+            {
+              label: w("datasetGroupDaily"),
+              value: scope.datasets
+                .filter((dataset) => !isWeeklyDataset(dataset))
+                .map(w)
+                .join("\n"),
+            },
+            ...(scope.datasets.some(isWeeklyDataset)
+              ? [
+                  {
+                    label: w("datasetGroupWeekly"),
+                    value: scope.datasets
+                      .filter(isWeeklyDataset)
+                      .map(w)
+                      .join("\n"),
+                  },
+                ]
+              : []),
+            ...(scope.hqAccountRef === undefined
+              ? []
+              : [
+                  {
+                    label: w("hqAccountRef"),
+                    value: accountLabel(scope.hqAccountRef),
+                  },
+                ]),
+          ]}
+        />
+      )}
+      fields={(scope, onChange) => {
+        const headquarters = hasHeadquartersDataset(scope.datasets);
+        const hqAccountOptions = erpAccounts.map((account) => ({
+          value: account.accountRef,
+          label: account.displayName,
+        }));
+        if (
+          scope.hqAccountRef !== undefined &&
+          scope.hqAccountRef !== "" &&
+          !hqAccountOptions.some(
+            (option) => option.value === scope.hqAccountRef,
+          )
+        ) {
+          hqAccountOptions.push({
+            value: scope.hqAccountRef,
+            label: scope.hqAccountRef,
+          });
+        }
+        const hqMissing =
+          headquarters && (scope.hqAccountRef ?? "").trim() === "";
+        return (
+          <>
+            <StoreChecklist
+              legend={w("stores")}
+              stores={stores}
+              selected={scope.storeNames}
+              required
+              onChange={(storeNames) => onChange({ ...scope, storeNames })}
+            />
+            <Checklist
+              legend={w("datasets")}
+              selected={scope.datasets}
+              options={datasetOptions}
+              required
+              onChange={(selected) =>
+                onChange(
+                  dailyScopeOf({
+                    ...scope,
+                    datasets: datasetOptions
+                      .filter((option) => selected.includes(option.value))
+                      .map((option) => option.value),
+                  }),
+                )
+              }
+            />
+            {menuDatasetsSupported ? null : (
+              <p className={styles.hint}>{w("menuDatasetsUnsupported")}</p>
+            )}
+            {headquarters ? (
+              <SelectField
+                label={w("hqAccountRef")}
+                value={scope.hqAccountRef ?? ""}
+                options={hqAccountOptions}
+                placeholder={w("choose")}
+                required
+                hint={w("hqAccountRefHelp")}
+                disabled={erpAccounts.length === 0}
+                error={hqMissing ? w("hqAccountRefRequired") : undefined}
+                onChange={(hqAccountRef) =>
+                  onChange({ ...scope, hqAccountRef })
+                }
+              />
+            ) : null}
+            {headquarters && erpAccounts.length === 0 ? (
+              <p className={styles.hint}>{w("hqAccountMissing")}</p>
+            ) : null}
+          </>
+        );
+      }}
+    />
+  );
+}
+
 export function ConfigurationSection({
   configuration,
   configured,
   accounts,
+  erpAccounts,
+  menuDatasetsSupported,
   stores,
   discovery,
   refreshCandidates,
@@ -359,23 +536,24 @@ export function ConfigurationSection({
       ) : null}
       {configuration.type === "meituan-daily-ingestion" ? (
         <>
-          <AddableScope
-            title={w("dailySettingsScope")}
+          <DailyScopeSettings
             configuration={configuration}
             stores={stores}
+            erpAccounts={erpAccounts}
             disabled={disabled}
             submitEdit={submitEdit}
-            options={DATASETS}
-            optionLabel={w("datasets")}
-            readOptions={(config: DailyIngestionConfiguration) =>
-              config.datasets
-            }
-            update={(config, storeNames, datasets) => ({
-              ...config,
-              storeNames,
-              datasets,
-            })}
+            menuDatasetsSupported={menuDatasetsSupported}
           />
+          {menuDatasetsSupported ? null : (
+            <p className={styles.notice}>{w("menuDatasetsUnsupported")}</p>
+          )}
+          <details className={styles.statusDetails}>
+            <summary>{w("menuHelp")}</summary>
+            <p className={styles.hint}>{w("dailyMenuScopeHelp")}</p>
+            <p className={styles.hint}>{w("weeklyMenuScopeHelp")}</p>
+            <p className={styles.hint}>{w("menuScopeHelp")}</p>
+            <p className={styles.hint}>{w("menuPermissionHelp")}</p>
+          </details>
           <p className={styles.hint}>{w("orderScope")}</p>
           <p className={styles.hint}>{w("cleanupIngestion")}</p>
         </>

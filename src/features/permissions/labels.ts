@@ -48,6 +48,25 @@ export function categoryLabel(
   return category.name;
 }
 
+const describedCategoryKeys = new Set([
+  "item_sales",
+  "coupon_redemptions",
+  "store_dish_catalog",
+  "dish_catalog",
+  "cost_cards",
+]);
+
+export function categoryDescription(
+  t: Translate,
+  category: PermissionCategory,
+): string | null {
+  return category.kind === "fixed" &&
+    category.key !== null &&
+    describedCategoryKeys.has(category.key)
+    ? t(`permissions.categoryDescription.${category.key}`)
+    : null;
+}
+
 export function categoryName(
   t: Translate,
   data: LabelData,

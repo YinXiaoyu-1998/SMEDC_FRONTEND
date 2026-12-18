@@ -8,6 +8,7 @@ import type {
   WorkflowsSaveEnterpriseWorkflowBody,
 } from "@/api/generated/contract";
 import type {
+  DailyIngestionConfiguration,
   WorkflowChange,
   WorkflowConfiguration,
   WorkflowView,
@@ -28,7 +29,7 @@ export function capability(id: string) {
 
 export function dailyConfiguration(
   storeNames: readonly string[] = ["门店A"],
-): WorkflowConfiguration {
+): DailyIngestionConfiguration {
   return {
     schemaVersion: 1,
     type: "meituan-daily-ingestion",

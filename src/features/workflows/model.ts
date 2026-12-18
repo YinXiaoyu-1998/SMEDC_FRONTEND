@@ -1,4 +1,5 @@
 import { WebApiError } from "@/api/client";
+import { hasHeadquartersDataset } from "@/features/workflows/menuDatasets";
 import type {
   WorkflowsGetEnterpriseWorkflowResponse,
   WorkflowsPrepareEnterpriseWorkflowChangeBody,
@@ -254,6 +255,7 @@ export function selectVisible(
 export type ConfigurationErrorField =
   | "storeNames"
   | "datasets"
+  | "hqAccountRef"
   | "channels"
   | "publication"
   | "groups"
@@ -267,6 +269,7 @@ export type ConfigurationErrors = Partial<
 export const configurationErrorFields: readonly ConfigurationErrorField[] = [
   "storeNames",
   "datasets",
+  "hqAccountRef",
   "channels",
   "publication",
   "groups",
@@ -298,6 +301,11 @@ export function validateConfiguration(
   if (configuration.type === "meituan-daily-ingestion") {
     if (configuration.datasets.length === 0) {
       errors.datasets = "datasetsRequired";
+    }
+    if (hasHeadquartersDataset(configuration.datasets)) {
+      if ((configuration.hqAccountRef ?? "").trim() === "") {
+        errors.hqAccountRef = "hqAccountRefRequired";
+      }
     }
   } else if (configuration.type === "meituan-review-operations") {
     if (configuration.channels.length === 0) {
@@ -365,8 +373,7 @@ export function firstConfigurationError(
 
 export function isVersionConflict(error: unknown): boolean {
   return (
-    error instanceof WebApiError &&
-    (error.status === 409 || error.code === "WORKFLOW_VERSION_CONFLICT")
+    error instanceof WebApiError && error.code === "WORKFLOW_VERSION_CONFLICT"
   );
 }
 

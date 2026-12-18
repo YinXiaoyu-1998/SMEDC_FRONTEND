@@ -102,6 +102,8 @@ export function TextField({
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
+  readonly group?: string | undefined;
+  readonly disabled?: boolean | undefined;
 }
 
 export interface SelectFieldProps {
@@ -176,6 +178,16 @@ export function Checklist({
   const { w } = useWorkflowText();
   const errorId = useId();
   const visible = options.map((option) => option.value);
+  const groups: {
+    readonly label: string | undefined;
+    readonly options: SelectOption[];
+  }[] = [];
+  for (const option of options) {
+    const last = groups.at(-1);
+    if (last !== undefined && last.label === option.group)
+      last.options.push(option);
+    else groups.push({ label: option.group, options: [option] });
+  }
 
   return (
     <fieldset
@@ -192,33 +204,47 @@ export function Checklist({
           {error}
         </p>
       )}
-      {options.map((option) => {
-        const checked = selected.includes(option.value);
-        return (
-          <label className={styles.check} key={option.value}>
-            <input
-              type="checkbox"
-              checked={checked}
-              disabled={disabled}
-              onChange={(event) =>
-                onChange(
-                  selectVisible(
-                    selected,
-                    visible,
-                    event.target.checked
-                      ? [
-                          ...selected.filter((name) => name !== option.value),
-                          option.value,
-                        ]
-                      : selected.filter((name) => name !== option.value),
-                  ),
-                )
-              }
-            />
-            <span>{option.label}</span>
-          </label>
-        );
-      })}
+      {groups.map((group, index) => (
+        <div
+          className={styles.checkGroup}
+          role="group"
+          aria-label={group.label}
+          key={group.label ?? `group-${index}`}
+        >
+          {group.label === undefined ? null : (
+            <p className={styles.checkGroupLabel}>{group.label}</p>
+          )}
+          {group.options.map((option) => {
+            const checked = selected.includes(option.value);
+            return (
+              <label className={styles.check} key={option.value}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={disabled || option.disabled === true}
+                  onChange={(event) =>
+                    onChange(
+                      selectVisible(
+                        selected,
+                        visible,
+                        event.target.checked
+                          ? [
+                              ...selected.filter(
+                                (name) => name !== option.value,
+                              ),
+                              option.value,
+                            ]
+                          : selected.filter((name) => name !== option.value),
+                      ),
+                    )
+                  }
+                />
+                <span>{option.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      ))}
     </fieldset>
   );
 }

@@ -74,12 +74,45 @@ export const permissionsMessages = {
     "各可读取的固定类别分别配置密级，未配置项不会自动设为 0。",
     "Configure every readable fixed category level. Unset levels are never defaulted to 0.",
   ],
+  "permissions.fixedLevelMissing": [
+    "部分固定类别尚未配置密级。请先设置密级，再授予账号读取权限。",
+    "Some fixed categories have no confidentiality level. Set a level before granting read access.",
+  ],
+  "permissions.categoryDescription.item_sales": [
+    "按门店授权，包含逐单品项销售与退菜明细，与菜品销售汇总分开授权。",
+    "Grant access by store to item sales and returns for each order, separately from dish sales summaries.",
+  ],
+  "permissions.categoryDescription.coupon_redemptions": [
+    "按门店授权，包含团购核销与撤销事件，与订单明细分开授权。",
+    "Grant access by store to group-buy redemptions and reversals, separately from order details.",
+  ],
+  "permissions.categoryDescription.store_dish_catalog": [
+    "按门店授权，包含每周采集的菜品、套餐、规格、价格和在售状态。",
+    "Store-level access covers weekly dish and combo listings, specifications, prices and availability.",
+  ],
+  "permissions.categoryDescription.dish_catalog": [
+    "总部菜品与套餐目录按集团授权，与门店菜品库分开授权。",
+    "Grant group-wide access to the headquarters dish and combo catalog separately from each store’s catalog.",
+  ],
+  "permissions.categoryDescription.cost_cards": [
+    "总部成本卡及配方按集团授权，与经营明细分开授权。",
+    "Grant group-wide access to headquarters cost cards and recipes separately from business details.",
+  ],
   "permissions.internalLedger": [
     "原始配送台账仅供内部处理，不提供原始明细、汇总或原件读取。",
     "Raw delivery ledgers remain internal and do not expose rows, summaries or originals.",
   ],
   "permissions.category.business": ["营业数据", "Business data"],
   "permissions.category.dishes": ["菜品销售", "Dish sales"],
+  "permissions.category.item_sales": ["品项销售明细", "Item sales details"],
+  "permissions.category.coupon_redemptions": [
+    "团购核销明细",
+    "Group-buy redemption details",
+  ],
+  "permissions.category.store_dish_catalog": [
+    "门店菜品库",
+    "Store dish catalog",
+  ],
   "permissions.category.delivery_ledger": [
     "原始配送台账（内部）",
     "Raw delivery ledger (internal)",

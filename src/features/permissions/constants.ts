@@ -5,6 +5,9 @@ export const INSPECTION_CATEGORY_KEY = "inspection_questionnaire";
 export const FIXED_BUSINESS_CATEGORY_KEYS = [
   "business",
   "dishes",
+  "item_sales",
+  "coupon_redemptions",
+  "store_dish_catalog",
   "in_store_orders",
   "takeaway_orders",
   "vip",

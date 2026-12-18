@@ -135,7 +135,9 @@ export function IntegrationSection({
   const describeReferences = (references: readonly SourceAccountReference[]) =>
     references
       .map(({ list, source, recordLabel }) =>
-        [w(list), sourceLabel(source), recordLabel].filter(Boolean).join(" / "),
+        [w(list), source && sourceLabel(source), recordLabel]
+          .filter(Boolean)
+          .join(" / "),
       )
       .join(" · ");
 
