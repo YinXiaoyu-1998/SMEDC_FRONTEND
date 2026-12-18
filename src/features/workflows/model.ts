@@ -393,3 +393,9 @@ export const summarySkippedKeys: ReadonlySet<string> = new Set([
   "identityHash",
   "correlationMarker",
 ]);
+
+export function sourceAccountLabel(account: SourceAccount) {
+  return account.displayName === account.accountRef
+    ? account.accountRef
+    : `${account.displayName} · ${account.accountRef}`;
+}

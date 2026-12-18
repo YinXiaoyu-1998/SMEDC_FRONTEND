@@ -2032,6 +2032,23 @@ export const rWorkflowsGetWorkflowStatusSchema65Schema =
   rWorkflowsGetWorkflowStatusSchema46Schema;
 
 export const rWorkflowsGetWorkflowStatusSchema66Schema = z.strictObject({
+  version: z.literal(1),
+  rowCount: z.literal(0),
+  complete: z.literal(true),
+  accountRef: rWorkflowsGetWorkflowStatusSchema8Schema,
+  sourceStoreName: rWorkflowsGetWorkflowStatusSchema8Schema,
+  filters: z.enum(["all_items_sales_and_returns_unsplit", "all_coupon_events"]),
+  observedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      ),
+    ),
+  confirmConflictHash: rWorkflowsGetWorkflowStatusSchema46Schema.optional(),
+});
+
+export const rWorkflowsGetWorkflowStatusSchema67Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
@@ -2044,14 +2061,15 @@ export const rWorkflowsGetWorkflowStatusSchema62Schema = z.strictObject({
   date: rWorkflowsGetWorkflowStatusSchema44Schema,
   status: rWorkflowsGetWorkflowStatusSchema64Schema,
   evidenceHash: rWorkflowsGetWorkflowStatusSchema65Schema.optional(),
-  receiptCounts: rWorkflowsGetWorkflowStatusSchema66Schema.optional(),
+  zeroSource: rWorkflowsGetWorkflowStatusSchema66Schema.optional(),
+  receiptCounts: rWorkflowsGetWorkflowStatusSchema67Schema.optional(),
 });
 
 export const rWorkflowsGetWorkflowStatusSchema61Schema = z
   .array(rWorkflowsGetWorkflowStatusSchema62Schema)
   .max(100);
 
-export const rWorkflowsGetWorkflowStatusSchema68Schema = z.strictObject({
+export const rWorkflowsGetWorkflowStatusSchema69Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -2071,11 +2089,11 @@ export const rWorkflowsGetWorkflowStatusSchema68Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const rWorkflowsGetWorkflowStatusSchema67Schema = z
-  .array(rWorkflowsGetWorkflowStatusSchema68Schema)
+export const rWorkflowsGetWorkflowStatusSchema68Schema = z
+  .array(rWorkflowsGetWorkflowStatusSchema69Schema)
   .max(100);
 
-export const rWorkflowsGetWorkflowStatusSchema69Schema = z.enum([
+export const rWorkflowsGetWorkflowStatusSchema70Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
@@ -4343,6 +4361,23 @@ export const bWorkflowsManageWorkflowRunSchema41Schema =
   bWorkflowsManageWorkflowRunSchema8Schema;
 
 export const bWorkflowsManageWorkflowRunSchema42Schema = z.strictObject({
+  version: z.literal(1),
+  rowCount: z.literal(0),
+  complete: z.literal(true),
+  accountRef: bWorkflowsManageWorkflowRunSchema12Schema,
+  sourceStoreName: bWorkflowsManageWorkflowRunSchema12Schema,
+  filters: z.enum(["all_items_sales_and_returns_unsplit", "all_coupon_events"]),
+  observedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      ),
+    ),
+  confirmConflictHash: bWorkflowsManageWorkflowRunSchema8Schema.optional(),
+});
+
+export const bWorkflowsManageWorkflowRunSchema43Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
@@ -4355,14 +4390,15 @@ export const bWorkflowsManageWorkflowRunSchema38Schema = z.strictObject({
   date: bWorkflowsManageWorkflowRunSchema3Schema,
   status: bWorkflowsManageWorkflowRunSchema40Schema,
   evidenceHash: bWorkflowsManageWorkflowRunSchema41Schema.optional(),
-  receiptCounts: bWorkflowsManageWorkflowRunSchema42Schema.optional(),
+  zeroSource: bWorkflowsManageWorkflowRunSchema42Schema.optional(),
+  receiptCounts: bWorkflowsManageWorkflowRunSchema43Schema.optional(),
 });
 
 export const bWorkflowsManageWorkflowRunSchema37Schema = z
   .array(bWorkflowsManageWorkflowRunSchema38Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowRunSchema44Schema = z.strictObject({
+export const bWorkflowsManageWorkflowRunSchema45Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -4382,11 +4418,11 @@ export const bWorkflowsManageWorkflowRunSchema44Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const bWorkflowsManageWorkflowRunSchema43Schema = z
-  .array(bWorkflowsManageWorkflowRunSchema44Schema)
+export const bWorkflowsManageWorkflowRunSchema44Schema = z
+  .array(bWorkflowsManageWorkflowRunSchema45Schema)
   .max(100);
 
-export const bWorkflowsManageWorkflowRunSchema45Schema = z.enum([
+export const bWorkflowsManageWorkflowRunSchema46Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
@@ -4397,8 +4433,8 @@ export const bWorkflowsManageWorkflowRunSchema34Schema = z.strictObject({
   phase: bWorkflowsManageWorkflowRunSchema35Schema,
   status: bWorkflowsManageWorkflowRunSchema36Schema,
   observations: bWorkflowsManageWorkflowRunSchema37Schema,
-  unresolved: bWorkflowsManageWorkflowRunSchema43Schema,
-  cleanup: bWorkflowsManageWorkflowRunSchema45Schema,
+  unresolved: bWorkflowsManageWorkflowRunSchema44Schema,
+  cleanup: bWorkflowsManageWorkflowRunSchema46Schema,
 });
 
 export const rWorkflowsManageWorkflowRunSchema0Schema = z
@@ -4785,6 +4821,23 @@ export const rWorkflowsManageWorkflowRunSchema67Schema =
   rWorkflowsManageWorkflowRunSchema1Schema;
 
 export const rWorkflowsManageWorkflowRunSchema68Schema = z.strictObject({
+  version: z.literal(1),
+  rowCount: z.literal(0),
+  complete: z.literal(true),
+  accountRef: rWorkflowsManageWorkflowRunSchema30Schema,
+  sourceStoreName: rWorkflowsManageWorkflowRunSchema30Schema,
+  filters: z.enum(["all_items_sales_and_returns_unsplit", "all_coupon_events"]),
+  observedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      ),
+    ),
+  confirmConflictHash: rWorkflowsManageWorkflowRunSchema1Schema.optional(),
+});
+
+export const rWorkflowsManageWorkflowRunSchema69Schema = z.strictObject({
   source: z.number().int().max(100000).gt(0),
   confirmed: z.number().int().min(0).max(9007199254740991),
   skipped: z.number().int().min(0).max(9007199254740991),
@@ -4797,14 +4850,15 @@ export const rWorkflowsManageWorkflowRunSchema64Schema = z.strictObject({
   date: rWorkflowsManageWorkflowRunSchema3Schema,
   status: rWorkflowsManageWorkflowRunSchema66Schema,
   evidenceHash: rWorkflowsManageWorkflowRunSchema67Schema.optional(),
-  receiptCounts: rWorkflowsManageWorkflowRunSchema68Schema.optional(),
+  zeroSource: rWorkflowsManageWorkflowRunSchema68Schema.optional(),
+  receiptCounts: rWorkflowsManageWorkflowRunSchema69Schema.optional(),
 });
 
 export const rWorkflowsManageWorkflowRunSchema63Schema = z
   .array(rWorkflowsManageWorkflowRunSchema64Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowRunSchema70Schema = z.strictObject({
+export const rWorkflowsManageWorkflowRunSchema71Schema = z.strictObject({
   code: z.enum([
     "WORKFLOW_CONFIGURATION_REQUIRED",
     "WORKFLOW_VERSION_INCOMPATIBLE",
@@ -4824,11 +4878,11 @@ export const rWorkflowsManageWorkflowRunSchema70Schema = z.strictObject({
   nextStep: z.string().max(2000),
 });
 
-export const rWorkflowsManageWorkflowRunSchema69Schema = z
-  .array(rWorkflowsManageWorkflowRunSchema70Schema)
+export const rWorkflowsManageWorkflowRunSchema70Schema = z
+  .array(rWorkflowsManageWorkflowRunSchema71Schema)
   .max(100);
 
-export const rWorkflowsManageWorkflowRunSchema71Schema = z.enum([
+export const rWorkflowsManageWorkflowRunSchema72Schema = z.enum([
   "pending",
   "confirmed_files_cleaned",
   "retained",
@@ -4840,18 +4894,18 @@ export const rWorkflowsManageWorkflowRunSchema60Schema = z.union([
     phase: rWorkflowsManageWorkflowRunSchema61Schema,
     status: rWorkflowsManageWorkflowRunSchema62Schema,
     observations: rWorkflowsManageWorkflowRunSchema63Schema,
-    unresolved: rWorkflowsManageWorkflowRunSchema69Schema,
-    cleanup: rWorkflowsManageWorkflowRunSchema71Schema,
+    unresolved: rWorkflowsManageWorkflowRunSchema70Schema,
+    cleanup: rWorkflowsManageWorkflowRunSchema72Schema,
   }),
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema72Schema = z.union([
+export const rWorkflowsManageWorkflowRunSchema73Schema = z.union([
   rWorkflowsManageWorkflowRunSchema4Schema,
   z.null(),
 ]);
 
-export const rWorkflowsManageWorkflowRunSchema73Schema = z.string();
+export const rWorkflowsManageWorkflowRunSchema74Schema = z.string();
 
 export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema0Schema = z
   .number()
@@ -9712,6 +9766,7 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
         runId: rWorkflowsGetWorkflowStatusSchema0Schema.optional(),
         refreshId: rWorkflowsGetWorkflowStatusSchema0Schema.optional(),
         checkedAt: rWorkflowsGetWorkflowStatusSchema3Schema.optional(),
+        lastConfirmedAt: rWorkflowsGetWorkflowStatusSchema3Schema.optional(),
       }),
     )
     .optional(),
@@ -9907,8 +9962,8 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
           phase: rWorkflowsGetWorkflowStatusSchema59Schema,
           status: rWorkflowsGetWorkflowStatusSchema60Schema,
           observations: rWorkflowsGetWorkflowStatusSchema61Schema,
-          unresolved: rWorkflowsGetWorkflowStatusSchema67Schema,
-          cleanup: rWorkflowsGetWorkflowStatusSchema69Schema,
+          unresolved: rWorkflowsGetWorkflowStatusSchema68Schema,
+          cleanup: rWorkflowsGetWorkflowStatusSchema70Schema,
         }),
         z.null(),
       ]),
@@ -10497,9 +10552,9 @@ export const workflowsManageWorkflowRunResponseSchema = z.union([
     summary: rWorkflowsManageWorkflowRunSchema60Schema,
     startedAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewedAt: rWorkflowsManageWorkflowRunSchema4Schema,
-    finishedAt: rWorkflowsManageWorkflowRunSchema72Schema,
+    finishedAt: rWorkflowsManageWorkflowRunSchema73Schema,
     retainUntil: rWorkflowsManageWorkflowRunSchema4Schema,
-    runId: rWorkflowsManageWorkflowRunSchema73Schema,
+    runId: rWorkflowsManageWorkflowRunSchema74Schema,
     leaseExpiresAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewAfterSeconds: z
       .number()
@@ -10535,9 +10590,9 @@ export const workflowsManageWorkflowRunResponseSchema = z.union([
     summary: rWorkflowsManageWorkflowRunSchema60Schema,
     startedAt: rWorkflowsManageWorkflowRunSchema4Schema,
     renewedAt: rWorkflowsManageWorkflowRunSchema4Schema,
-    finishedAt: rWorkflowsManageWorkflowRunSchema72Schema,
+    finishedAt: rWorkflowsManageWorkflowRunSchema73Schema,
     retainUntil: rWorkflowsManageWorkflowRunSchema4Schema,
-    runId: rWorkflowsManageWorkflowRunSchema73Schema,
+    runId: rWorkflowsManageWorkflowRunSchema74Schema,
   }),
 ]);
 

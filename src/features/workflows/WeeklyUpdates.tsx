@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { readWorkflowActions, type WorkflowClient } from "./api";
 import { ErrorNotice } from "./ErrorNotice";
-import type { SourceAccount } from "@/features/workflows/model";
+import {
+  type SourceAccount,
+  sourceAccountLabel,
+} from "@/features/workflows/model";
 import {
   type WeeklyUpdateRecord,
   type WeeklyUpdateStatus,
@@ -37,11 +40,13 @@ export function WeeklyUpdates({
   const weeks = [...new Set(updates.map((item) => item.weekStart))].sort(
     (left, right) => right.localeCompare(left),
   );
-  const accountLabel = (accountRef: string) =>
-    accounts.find(
+  const accountLabel = (accountRef: string) => {
+    const found = accounts.find(
       (account) =>
         account.product === "meituan_erp" && account.accountRef === accountRef,
-    )?.displayName ?? accountRef;
+    );
+    return found ? sourceAccountLabel(found) : accountRef;
+  };
 
   return (
     <section className={styles.subpanel} aria-label={w("weeklyUpdates")}>
@@ -96,6 +101,13 @@ export function WeeklyUpdates({
                       {w("checkedAt")} {formatDateTime(item.checkedAt, locale)}
                     </p>
                   )}
+                  {item.lastConfirmedAt &&
+                    item.lastConfirmedAt !== item.checkedAt && (
+                      <p className={styles.hint}>
+                        {w("lastConfirmedAt")}{" "}
+                        {formatDateTime(item.lastConfirmedAt, locale)}
+                      </p>
+                    )}
                   {item.status !== "confirmed" && (
                     <p className={styles.hint}>
                       {w(

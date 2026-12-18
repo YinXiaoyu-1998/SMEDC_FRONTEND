@@ -372,6 +372,7 @@ export const workflowMessages = {
   assignment: ["指定电脑资格", "Assigned computer eligibility"],
   file_format: ["实际文件格式", "Actual file format"],
   nextStep: ["下一步", "Next step"],
+  lastConfirmedAt: ["上次成功时间", "Last successful check"],
   checkedAt: ["最近检查时间", "Last checked"],
   schedule: ["上次记录的定时设置", "Last recorded schedule settings"],
   cron: ["执行计划", "Schedule"],

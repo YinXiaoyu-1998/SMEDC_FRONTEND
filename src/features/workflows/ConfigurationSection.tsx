@@ -14,6 +14,7 @@ import {
 } from "@/features/workflows/Fields";
 import {
   configurationFor,
+  sourceAccountLabel,
   disabledWeComDelivery,
   firstConfigurationError,
   validateConfiguration,
@@ -368,9 +369,10 @@ function DailyScopeSettings({
   readonly menuDatasetsSupported: boolean;
 }) {
   const { w } = useWorkflowText();
-  const accountLabel = (ref: string) =>
-    erpAccounts.find((account) => account.accountRef === ref)?.displayName ??
-    ref;
+  const accountLabel = (ref: string) => {
+    const account = erpAccounts.find((item) => item.accountRef === ref);
+    return account ? sourceAccountLabel(account) : ref;
+  };
   const datasetOptions = [
     ...DATASETS.map((value) => ({
       value,
@@ -445,7 +447,7 @@ function DailyScopeSettings({
         const headquarters = hasHeadquartersDataset(scope.datasets);
         const hqAccountOptions = erpAccounts.map((account) => ({
           value: account.accountRef,
-          label: account.displayName,
+          label: sourceAccountLabel(account),
         }));
         if (
           scope.hqAccountRef !== undefined &&

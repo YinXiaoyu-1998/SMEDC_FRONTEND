@@ -68,6 +68,12 @@ function renderSection(
           displayName: "管家账号",
           sourceEnterpriseName: "示例企业",
         },
+        {
+          product: "meituan_erp",
+          accountRef: "erp-other",
+          displayName: "管家账号",
+          sourceEnterpriseName: "示例企业",
+        },
       ]}
       menuDatasetsSupported={supported}
       stores={[
@@ -137,6 +143,12 @@ describe("菜单经营分析数据源选择", () => {
     ).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "品项销售明细" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "集团成本卡" }));
+    expect(
+      screen.getByRole("option", { name: "管家账号 · erp-main" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "管家账号 · erp-other" }),
+    ).toBeInTheDocument();
     const save = screen.getByRole("button", { name: "保存" });
     expect(save).toBeDisabled();
     fireEvent.change(screen.getByLabelText("总部 ERP 来源账号"), {
@@ -238,6 +250,7 @@ describe("菜单经营分析数据源选择", () => {
             accountRef: "erp-main",
             weekStart: "2026-12-14",
             status: "failed",
+            lastConfirmedAt: "2026-12-08T01:00:00.000Z",
           },
           {
             dataset: "dish_catalog",
@@ -254,7 +267,8 @@ describe("菜单经营分析数据源选择", () => {
     expect(screen.getAllByText(/待补做/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/需处理/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/最近检查时间/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/管家账号/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/管家账号 · erp-main/)).toHaveLength(3);
+    expect(screen.getByText(/上次成功时间/)).toHaveTextContent("2026/12/8");
   });
 
   it("总部账号单独引用且不允许以旧版本执行", () => {

@@ -11522,6 +11522,9 @@
                 },
                 "checkedAt": {
                   "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema3"
+                },
+                "lastConfirmedAt": {
+                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema3"
                 }
               },
               "required": ["dataset", "accountRef", "weekStart", "status"],
@@ -11977,10 +11980,10 @@
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema61"
                         },
                         "unresolved": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema67"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema68"
                         },
                         "cleanup": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema69"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema70"
                         }
                       },
                       "required": [
@@ -12798,8 +12801,11 @@
               "evidenceHash": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema65"
               },
-              "receiptCounts": {
+              "zeroSource": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema66"
+              },
+              "receiptCounts": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema67"
               }
             },
             "required": ["dataset", "storeName", "date", "status"],
@@ -12839,6 +12845,54 @@
           "r_workflows_getWorkflowStatus___schema66": {
             "type": "object",
             "properties": {
+              "version": {
+                "type": "number",
+                "const": 1
+              },
+              "rowCount": {
+                "type": "number",
+                "const": 0
+              },
+              "complete": {
+                "type": "boolean",
+                "const": true
+              },
+              "accountRef": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
+              },
+              "sourceStoreName": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
+              },
+              "filters": {
+                "type": "string",
+                "enum": [
+                  "all_items_sales_and_returns_unsplit",
+                  "all_coupon_events"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "confirmConflictHash": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
+              }
+            },
+            "required": [
+              "version",
+              "rowCount",
+              "complete",
+              "accountRef",
+              "sourceStoreName",
+              "filters",
+              "observedAt"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_getWorkflowStatus___schema67": {
+            "type": "object",
+            "properties": {
               "source": {
                 "type": "integer",
                 "exclusiveMinimum": 0,
@@ -12863,14 +12917,14 @@
             "required": ["source", "confirmed", "skipped", "pending"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema67": {
+          "r_workflows_getWorkflowStatus___schema68": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema68"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema69"
             }
           },
-          "r_workflows_getWorkflowStatus___schema68": {
+          "r_workflows_getWorkflowStatus___schema69": {
             "type": "object",
             "properties": {
               "code": {
@@ -12902,7 +12956,7 @@
             "required": ["code", "nextStep"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema69": {
+          "r_workflows_getWorkflowStatus___schema70": {
             "type": "string",
             "enum": [
               "pending",
@@ -18823,10 +18877,10 @@
                   "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema37"
                 },
                 "unresolved": {
-                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema43"
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema44"
                 },
                 "cleanup": {
-                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema45"
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema46"
                 }
               },
               "required": [
@@ -18887,8 +18941,11 @@
                 "evidenceHash": {
                   "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema41"
                 },
-                "receiptCounts": {
+                "zeroSource": {
                   "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema42"
+                },
+                "receiptCounts": {
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema43"
                 }
               },
               "required": ["dataset", "storeName", "date", "status"],
@@ -18928,6 +18985,54 @@
             "b_workflows_manageWorkflowRun___schema42": {
               "type": "object",
               "properties": {
+                "version": {
+                  "type": "number",
+                  "const": 1
+                },
+                "rowCount": {
+                  "type": "number",
+                  "const": 0
+                },
+                "complete": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "accountRef": {
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema12"
+                },
+                "sourceStoreName": {
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema12"
+                },
+                "filters": {
+                  "type": "string",
+                  "enum": [
+                    "all_items_sales_and_returns_unsplit",
+                    "all_coupon_events"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "confirmConflictHash": {
+                  "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema8"
+                }
+              },
+              "required": [
+                "version",
+                "rowCount",
+                "complete",
+                "accountRef",
+                "sourceStoreName",
+                "filters",
+                "observedAt"
+              ],
+              "additionalProperties": false
+            },
+            "b_workflows_manageWorkflowRun___schema43": {
+              "type": "object",
+              "properties": {
                 "source": {
                   "type": "integer",
                   "exclusiveMinimum": 0,
@@ -18952,14 +19057,14 @@
               "required": ["source", "confirmed", "skipped", "pending"],
               "additionalProperties": false
             },
-            "b_workflows_manageWorkflowRun___schema43": {
+            "b_workflows_manageWorkflowRun___schema44": {
               "maxItems": 100,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema44"
+                "$ref": "#/$defs/b_workflows_manageWorkflowRun___schema45"
               }
             },
-            "b_workflows_manageWorkflowRun___schema44": {
+            "b_workflows_manageWorkflowRun___schema45": {
               "type": "object",
               "properties": {
                 "code": {
@@ -18991,7 +19096,7 @@
               "required": ["code", "nextStep"],
               "additionalProperties": false
             },
-            "b_workflows_manageWorkflowRun___schema45": {
+            "b_workflows_manageWorkflowRun___schema46": {
               "type": "string",
               "enum": [
                 "pending",
@@ -19090,13 +19195,13 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "finishedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema72"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
               },
               "retainUntil": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "runId": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema74"
               },
               "leaseExpiresAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -19225,13 +19330,13 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "finishedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema72"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
               },
               "retainUntil": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "runId": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema74"
               }
             },
             "required": [
@@ -19946,10 +20051,10 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema63"
                   },
                   "unresolved": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema69"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema70"
                   },
                   "cleanup": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema71"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema72"
                   }
                 },
                 "required": [
@@ -20015,8 +20120,11 @@
               "evidenceHash": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema67"
               },
-              "receiptCounts": {
+              "zeroSource": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema68"
+              },
+              "receiptCounts": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema69"
               }
             },
             "required": ["dataset", "storeName", "date", "status"],
@@ -20056,6 +20164,54 @@
           "r_workflows_manageWorkflowRun___schema68": {
             "type": "object",
             "properties": {
+              "version": {
+                "type": "number",
+                "const": 1
+              },
+              "rowCount": {
+                "type": "number",
+                "const": 0
+              },
+              "complete": {
+                "type": "boolean",
+                "const": true
+              },
+              "accountRef": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema30"
+              },
+              "sourceStoreName": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema30"
+              },
+              "filters": {
+                "type": "string",
+                "enum": [
+                  "all_items_sales_and_returns_unsplit",
+                  "all_coupon_events"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "confirmConflictHash": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema1"
+              }
+            },
+            "required": [
+              "version",
+              "rowCount",
+              "complete",
+              "accountRef",
+              "sourceStoreName",
+              "filters",
+              "observedAt"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_manageWorkflowRun___schema69": {
+            "type": "object",
+            "properties": {
               "source": {
                 "type": "integer",
                 "exclusiveMinimum": 0,
@@ -20080,14 +20236,14 @@
             "required": ["source", "confirmed", "skipped", "pending"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema69": {
+          "r_workflows_manageWorkflowRun___schema70": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema70"
+              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema71"
             }
           },
-          "r_workflows_manageWorkflowRun___schema70": {
+          "r_workflows_manageWorkflowRun___schema71": {
             "type": "object",
             "properties": {
               "code": {
@@ -20119,7 +20275,7 @@
             "required": ["code", "nextStep"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema71": {
+          "r_workflows_manageWorkflowRun___schema72": {
             "type": "string",
             "enum": [
               "pending",
@@ -20128,7 +20284,7 @@
               "blocked"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema72": {
+          "r_workflows_manageWorkflowRun___schema73": {
             "anyOf": [
               {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -20138,7 +20294,7 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowRun___schema73": {
+          "r_workflows_manageWorkflowRun___schema74": {
             "type": "string"
           }
         }
