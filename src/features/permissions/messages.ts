@@ -86,6 +86,11 @@ export const permissionsMessages = {
     "按门店授权，包含团购核销与撤销事件，与订单明细分开授权。",
     "Grant access by store to group-buy redemptions and reversals, separately from order details.",
   ],
+  "permissions.categoryDescription.store_cost_cards": [
+    "按门店授权，包含本店每周采集的菜品成本、原料和用量，与集团配方分开授权。",
+    "Grant access by store to weekly dish costs, ingredients and quantities separately from group recipes.",
+  ],
+  "permissions.category.store_cost_cards": ["门店成本卡", "Store cost cards"],
   "permissions.categoryDescription.store_dish_catalog": [
     "按门店授权，包含每周采集的菜品、套餐、规格、价格和在售状态。",
     "Store-level access covers weekly dish and combo listings, specifications, prices and availability.",
@@ -130,7 +135,7 @@ export const permissionsMessages = {
   "permissions.category.dish_catalog": ["菜品目录", "Dish catalog"],
   "permissions.category.supplier_catalog": ["供应商目录", "Supplier catalog"],
   "permissions.category.store_reviews": ["店铺评价", "Store reviews"],
-  "permissions.category.cost_cards": ["成本卡", "Cost cards"],
+  "permissions.category.cost_cards": ["集团成本卡", "Group cost cards"],
   "permissions.category.takeaway_orders": [
     "平台外卖订单明细",
     "Platform takeaway order details",

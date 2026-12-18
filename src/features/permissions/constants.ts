@@ -8,6 +8,7 @@ export const FIXED_BUSINESS_CATEGORY_KEYS = [
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "in_store_orders",
   "takeaway_orders",
   "vip",

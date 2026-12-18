@@ -94,8 +94,9 @@ describe("菜单经营分析数据源选择", () => {
       "品项销售明细",
       "团购核销明细",
       "门店菜品库",
+      "门店成本卡",
       "总部菜品库",
-      "成本卡",
+      "集团成本卡",
     ]) {
       expect(screen.getByRole("checkbox", { name })).toBeDisabled();
     }
@@ -106,6 +107,24 @@ describe("菜单经营分析数据源选择", () => {
     expect(screen.getByRole("group", { name: "每周更新" })).toBeInTheDocument();
   });
 
+  it("门店成本卡周更只需门店映射，单独选择不会要求总部账号", async () => {
+    const { submitted, bundle } = renderSection(daily(), true);
+    openDailyScope();
+    const store = screen.getByRole("checkbox", { name: "门店成本卡" });
+    expect(store).not.toBeChecked();
+    fireEvent.click(store);
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    const change = submitted[0]!.change(bundle);
+    if (change.kind !== "configuration")
+      throw new Error("expected configuration");
+    expect(change.configuration).toMatchObject({
+      datasets: ["business", "store_cost_cards"],
+      menuVersion: 1,
+    });
+    expect(change.configuration).not.toHaveProperty("hqAccountRef");
+  });
+
   it("新选项默认不勾选，按日周分组，总部项要求 ERP 账号并保存兼容字段", async () => {
     const config = daily();
     const { submitted, bundle } = renderSection(config, true);
@@ -113,9 +132,11 @@ describe("菜单经营分析数据源选择", () => {
     expect(
       screen.getByRole("checkbox", { name: "品项销售明细" }),
     ).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "成本卡" })).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "集团成本卡" }),
+    ).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "品项销售明细" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "成本卡" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "集团成本卡" }));
     const save = screen.getByRole("button", { name: "保存" });
     expect(save).toBeDisabled();
     fireEvent.change(screen.getByLabelText("总部 ERP 来源账号"), {
@@ -157,7 +178,7 @@ describe("菜单经营分析数据源选择", () => {
     const second = renderSection(menuConfig, true);
     openDailyScope();
     fireEvent.click(screen.getByRole("checkbox", { name: "品项销售明细" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "成本卡" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "集团成本卡" }));
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(second.submitted).toHaveLength(1));
     const secondChange = second.submitted[0]!.change(second.bundle);

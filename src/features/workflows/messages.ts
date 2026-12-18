@@ -498,7 +498,8 @@ export const workflowMessages = {
   coupon_redemptions: ["团购核销明细", "Group-buy redemption details"],
   store_dish_catalog: ["门店菜品库", "Store dish catalog"],
   dish_catalog: ["总部菜品库", "Headquarters dish catalog"],
-  cost_cards: ["成本卡", "Cost cards"],
+  store_cost_cards: ["门店成本卡", "Store cost cards"],
+  cost_cards: ["集团成本卡", "Group cost cards"],
   datasetGroupDaily: ["每日更新", "Daily updates"],
   datasetGroupWeekly: ["每周更新", "Weekly updates"],
   menuHelp: ["采集时间、范围与权限", "Schedule, scope and permissions"],
@@ -519,8 +520,8 @@ export const workflowMessages = {
     "Each week starts on Monday in Beijing time. The next run that week retries only the sources and scopes that have not completed.",
   ],
   menuScopeHelp: [
-    "门店数据按所选门店采集，每家门店需对应一家美团管家来源店铺。总部菜品库和成本卡适用于整个集团，需单独选择总部账号。",
-    "Each selected store needs one Meituan ERP store mapping. The headquarters catalog and cost cards cover the group and need a separate headquarters account selection.",
+    "门店数据按所选门店采集，每家门店需对应一家美团管家来源店铺。总部菜品库和集团成本卡适用于整个集团，需单独选择总部账号。",
+    "Each selected store needs one Meituan ERP store mapping. The headquarters catalog and group cost cards cover the group and need a separate headquarters account selection.",
   ],
   menuPermissionHelp: [
     "新增来源默认关闭。保存任务不会授予经营明细读取权限。请在权限设置中配置密级和读取范围。",
@@ -550,12 +551,12 @@ export const workflowMessages = {
   ],
   hqAccountRef: ["总部 ERP 来源账号", "Headquarters ERP source account"],
   hqAccountRefHelp: [
-    "总部菜品库和成本卡使用这个已登记的美团管家来源账号读取。",
+    "总部菜品库和集团成本卡使用这个已登记的美团管家来源账号读取。",
     "The headquarters dish catalog and cost cards read with this registered Meituan ERP source account.",
   ],
   hqAccountRefRequired: [
-    "选择总部菜品库或成本卡时，请选择总部 ERP 来源账号。",
-    "Select a headquarters ERP source account when Headquarters dish catalog or Cost cards is selected.",
+    "选择总部菜品库或集团成本卡时，请选择总部 ERP 来源账号。",
+    "Select a headquarters ERP source account when Headquarters dish catalog or Group cost cards is selected.",
   ],
   hqAccountMissing: [
     "尚无已登记的美团管家来源账号，请先在「来源设置」添加。",

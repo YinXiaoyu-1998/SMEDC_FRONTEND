@@ -52,6 +52,7 @@ const describedCategoryKeys = new Set([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);

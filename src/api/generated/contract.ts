@@ -1428,6 +1428,7 @@ export const rWorkflowsGetEnterpriseWorkflowSchema8Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -1442,7 +1443,7 @@ export const rWorkflowsGetEnterpriseWorkflowSchema3Schema = z.strictObject({
   datasets: z
     .array(rWorkflowsGetEnterpriseWorkflowSchema8Schema)
     .min(1)
-    .max(11),
+    .max(12),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
@@ -1689,6 +1690,7 @@ export const rWorkflowsGetWorkflowStatusSchema10Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -1700,7 +1702,7 @@ export const rWorkflowsGetWorkflowStatusSchema5Schema = z.strictObject({
   type: z.literal("meituan-daily-ingestion"),
   menuVersion: z.literal(1).optional(),
   hqAccountRef: rWorkflowsGetWorkflowStatusSchema8Schema.optional(),
-  datasets: z.array(rWorkflowsGetWorkflowStatusSchema10Schema).min(1).max(11),
+  datasets: z.array(rWorkflowsGetWorkflowStatusSchema10Schema).min(1).max(12),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
@@ -2012,6 +2014,7 @@ export const rWorkflowsGetWorkflowStatusSchema63Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -2135,6 +2138,7 @@ export const rWorkflowsListEnterpriseWorkflowsSchema9Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -2149,7 +2153,7 @@ export const rWorkflowsListEnterpriseWorkflowsSchema4Schema = z.strictObject({
   datasets: z
     .array(rWorkflowsListEnterpriseWorkflowsSchema9Schema)
     .min(1)
-    .max(11),
+    .max(12),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
@@ -2393,6 +2397,7 @@ export const bWorkflowsManageWorkflowInstallationSchema13Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -2790,6 +2795,7 @@ export const bWorkflowsManageWorkflowInstallationSchema60Schema = z.union([
       "item_sales",
       "coupon_redemptions",
       "store_dish_catalog",
+      "store_cost_cards",
       "dish_catalog",
       "cost_cards",
     ]),
@@ -3049,6 +3055,7 @@ export const bWorkflowsManageWorkflowInstallationSchema93Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -3064,7 +3071,7 @@ export const bWorkflowsManageWorkflowInstallationSchema90Schema =
     datasets: z
       .array(bWorkflowsManageWorkflowInstallationSchema93Schema)
       .min(1)
-      .max(11),
+      .max(12),
     orderScope: z.literal("settled_only"),
     cleanupPolicy: z.literal("confirmed_files_only"),
   });
@@ -3326,6 +3333,7 @@ export const rWorkflowsManageWorkflowInstallationSchema31Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -3341,7 +3349,7 @@ export const rWorkflowsManageWorkflowInstallationSchema27Schema =
     datasets: z
       .array(rWorkflowsManageWorkflowInstallationSchema31Schema)
       .min(1)
-      .max(11),
+      .max(12),
     orderScope: z.literal("settled_only"),
     cleanupPolicy: z.literal("confirmed_files_only"),
   });
@@ -3558,6 +3566,7 @@ export const rWorkflowsManageWorkflowInstallationSchema65Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -3864,6 +3873,7 @@ export const rWorkflowsManageWorkflowInstallationSchema95Schema = z.union([
       "item_sales",
       "coupon_redemptions",
       "store_dish_catalog",
+      "store_cost_cards",
       "dish_catalog",
       "cost_cards",
     ]),
@@ -4113,6 +4123,7 @@ export const bWorkflowsManageWorkflowRunSchema14Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -4314,6 +4325,7 @@ export const bWorkflowsManageWorkflowRunSchema39Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -4584,6 +4596,7 @@ export const rWorkflowsManageWorkflowRunSchema44Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -4595,7 +4608,7 @@ export const rWorkflowsManageWorkflowRunSchema40Schema = z.strictObject({
   type: z.literal("meituan-daily-ingestion"),
   menuVersion: z.literal(1).optional(),
   hqAccountRef: rWorkflowsManageWorkflowRunSchema30Schema.optional(),
-  datasets: z.array(rWorkflowsManageWorkflowRunSchema44Schema).min(1).max(11),
+  datasets: z.array(rWorkflowsManageWorkflowRunSchema44Schema).min(1).max(12),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
@@ -4754,6 +4767,7 @@ export const rWorkflowsManageWorkflowRunSchema65Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -4936,6 +4950,7 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema18Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -4952,7 +4967,7 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema14Schema =
     datasets: z
       .array(bWorkflowsPrepareEnterpriseWorkflowChangeSchema18Schema)
       .min(1)
-      .max(11),
+      .max(12),
     orderScope: z.literal("settled_only"),
     cleanupPolicy: z.literal("confirmed_files_only"),
   });
@@ -5176,6 +5191,7 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema18Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -5192,7 +5208,7 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema14Schema =
     datasets: z
       .array(rWorkflowsPrepareEnterpriseWorkflowChangeSchema18Schema)
       .min(1)
-      .max(11),
+      .max(12),
     orderScope: z.literal("settled_only"),
     cleanupPolicy: z.literal("confirmed_files_only"),
   });
@@ -5396,6 +5412,7 @@ export const bWorkflowsRecordWorkflowActionSchema9Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -5725,6 +5742,7 @@ export const rWorkflowsRecordWorkflowActionSchema5Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
   "coupon_redemptions_partial",
@@ -6007,6 +6025,7 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema8Schema = z.enum([
   "item_sales",
   "coupon_redemptions",
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ]);
@@ -6021,7 +6040,7 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema3Schema = z.strictObject({
   datasets: z
     .array(rWorkflowsSaveEnterpriseWorkflowSchema8Schema)
     .min(1)
-    .max(11),
+    .max(12),
   orderScope: z.literal("settled_only"),
   cleanupPolicy: z.literal("confirmed_files_only"),
 });
@@ -9673,7 +9692,12 @@ export const workflowsGetWorkflowStatusResponseSchema = z.strictObject({
   weeklyUpdates: z
     .array(
       z.strictObject({
-        dataset: z.enum(["store_dish_catalog", "dish_catalog", "cost_cards"]),
+        dataset: z.enum([
+          "store_dish_catalog",
+          "store_cost_cards",
+          "dish_catalog",
+          "cost_cards",
+        ]),
         accountRef: z.string(),
         storeName: z.string().optional(),
         weekStart: z

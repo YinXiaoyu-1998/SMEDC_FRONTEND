@@ -10744,7 +10744,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema8"
@@ -10803,6 +10803,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -11488,7 +11489,12 @@
               "properties": {
                 "dataset": {
                   "type": "string",
-                  "enum": ["store_dish_catalog", "dish_catalog", "cost_cards"]
+                  "enum": [
+                    "store_dish_catalog",
+                    "store_cost_cards",
+                    "dish_catalog",
+                    "cost_cards"
+                  ]
                 },
                 "accountRef": {
                   "type": "string"
@@ -12133,7 +12139,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema10"
@@ -12192,6 +12198,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -12810,6 +12817,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards",
               "coupon_redemptions_partial"
@@ -13262,7 +13270,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema9"
@@ -13321,6 +13329,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -14503,6 +14512,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards",
                 "coupon_redemptions_partial"
@@ -15027,6 +15037,7 @@
                         "item_sales",
                         "coupon_redemptions",
                         "store_dish_catalog",
+                        "store_cost_cards",
                         "dish_catalog",
                         "cost_cards"
                       ]
@@ -15491,7 +15502,7 @@
                 },
                 "datasets": {
                   "minItems": 1,
-                  "maxItems": 11,
+                  "maxItems": 12,
                   "type": "array",
                   "items": {
                     "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema93"
@@ -15537,6 +15548,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards"
               ]
@@ -16688,7 +16700,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema31"
@@ -16742,6 +16754,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -17394,6 +17407,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards",
               "coupon_redemptions_partial"
@@ -17788,6 +17802,7 @@
                       "item_sales",
                       "coupon_redemptions",
                       "store_dish_catalog",
+                      "store_cost_cards",
                       "dish_catalog",
                       "cost_cards"
                     ]
@@ -18667,6 +18682,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards",
                 "coupon_redemptions_partial"
@@ -18890,6 +18906,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards",
                 "coupon_redemptions_partial"
@@ -19593,7 +19610,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema44"
@@ -19647,6 +19664,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -20016,6 +20034,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards",
               "coupon_redemptions_partial"
@@ -20443,7 +20462,7 @@
                 },
                 "datasets": {
                   "minItems": 1,
-                  "maxItems": 11,
+                  "maxItems": 12,
                   "type": "array",
                   "items": {
                     "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema18"
@@ -20497,6 +20516,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards"
               ]
@@ -21145,7 +21165,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema18"
@@ -21199,6 +21219,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]
@@ -21998,6 +22019,7 @@
                 "item_sales",
                 "coupon_redemptions",
                 "store_dish_catalog",
+                "store_cost_cards",
                 "dish_catalog",
                 "cost_cards",
                 "coupon_redemptions_partial"
@@ -22834,6 +22856,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards",
               "coupon_redemptions_partial"
@@ -23572,7 +23595,7 @@
               },
               "datasets": {
                 "minItems": 1,
-                "maxItems": 11,
+                "maxItems": 12,
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema8"
@@ -23631,6 +23654,7 @@
               "item_sales",
               "coupon_redemptions",
               "store_dish_catalog",
+              "store_cost_cards",
               "dish_catalog",
               "cost_cards"
             ]

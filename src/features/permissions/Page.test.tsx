@@ -1629,6 +1629,7 @@ describe("权限设置页", () => {
       "item_sales",
       "coupon_redemptions",
       "store_dish_catalog",
+      "store_cost_cards",
     ]) {
       state.categories.push({
         ...state.categories[1]!,
@@ -1639,7 +1640,12 @@ describe("权限设置页", () => {
     }
     renderPermissions({ state });
     await screen.findByRole("heading", { name: "固定类别" });
-    for (const name of ["品项销售明细", "团购核销明细", "门店菜品库"])
+    for (const name of [
+      "品项销售明细",
+      "团购核销明细",
+      "门店菜品库",
+      "门店成本卡",
+    ])
       expect(screen.getByText(name)).toBeVisible();
     expect(screen.getByText(/部分固定类别尚未配置密级/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "English" }));
@@ -1647,6 +1653,7 @@ describe("权限设置页", () => {
       "Item sales details",
       "Group-buy redemption details",
       "Store dish catalog",
+      "Store cost cards",
     ])
       expect(screen.getByText(name)).toBeVisible();
     expect(screen.getByText(/Store-level access covers weekly/)).toBeVisible();

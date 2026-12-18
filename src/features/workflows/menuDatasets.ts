@@ -11,6 +11,7 @@ export const MENU_DAILY_DATASETS = [
 ] as const satisfies readonly Dataset[];
 export const MENU_WEEKLY_DATASETS = [
   "store_dish_catalog",
+  "store_cost_cards",
   "dish_catalog",
   "cost_cards",
 ] as const satisfies readonly Dataset[];
