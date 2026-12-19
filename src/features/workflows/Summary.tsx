@@ -43,8 +43,26 @@ export function Summary({ value }: SummaryProps) {
             <dt>{w(key)}</dt>
             <dd>
               <SummaryValue
-                value={item}
-                translateStrings={key !== "wecomBot" && key !== "wecomTargets"}
+                value={
+                  key === "storeNames" &&
+                  Array.isArray(item) &&
+                  !item.length &&
+                  "dataset" in value &&
+                  (value.dataset === "dish_catalog" ||
+                    value.dataset === "cost_cards")
+                    ? w("headquartersScope")
+                    : item
+                }
+                translateStrings={
+                  ![
+                    "wecomBot",
+                    "wecomTargets",
+                    "storeNames",
+                    "hqAccountRef",
+                    "accountRef",
+                    "refreshId",
+                  ].includes(key)
+                }
               />
             </dd>
           </div>

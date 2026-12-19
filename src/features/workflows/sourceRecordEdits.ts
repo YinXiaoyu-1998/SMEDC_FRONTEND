@@ -93,8 +93,9 @@ function listIntegrationEdit<K extends keyof SourceSettings>({
 }
 
 export type SourceAccountReference = {
-  readonly list: "storeMappings" | "exclusions" | "ignoredReviewIdentities";
-  readonly source: SourceIdentity;
+  readonly list:
+    "storeMappings" | "exclusions" | "ignoredReviewIdentities" | "hqAccountRef";
+  readonly source?: SourceIdentity;
   readonly recordLabel?: string;
 };
 
@@ -103,6 +104,7 @@ export function sourceAccountReferences(
   account: SourceAccount,
 ): SourceAccountReference[] {
   const { storeMappings, exclusions } = savedIntegration(bundle);
+  const daily = bundle.views["meituan-daily-ingestion"]?.configuration;
   const review = bundle.views["meituan-review-operations"]?.configuration;
   const ignored =
     review?.type === "meituan-review-operations"
@@ -113,6 +115,11 @@ export function sourceAccountReferences(
     sourceAccountKey(source) === key;
 
   return [
+    ...(account.product === "meituan_erp" &&
+    daily?.type === "meituan-daily-ingestion" &&
+    daily.hqAccountRef === account.accountRef
+      ? [{ list: "hqAccountRef" as const, recordLabel: account.displayName }]
+      : []),
     ...storeMappings.filter(matches).map<SourceAccountReference>((mapping) => ({
       list: "storeMappings",
       source: mapping.source,

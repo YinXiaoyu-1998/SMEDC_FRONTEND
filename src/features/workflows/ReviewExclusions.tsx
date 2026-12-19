@@ -1,3 +1,4 @@
+import { sourceAccountLabel as accountLabel } from "./model";
 import type { WorkflowBundle } from "@/features/workflows/api";
 import { SourceFields, TextField } from "@/features/workflows/Fields";
 import {
@@ -231,10 +232,4 @@ export function ReviewExclusions({
       <p className={styles.hint}>{w("ignoredHelp")}</p>
     </div>
   );
-}
-
-function accountLabel(account: SourceAccount) {
-  return account.displayName === account.accountRef
-    ? account.accountRef
-    : `${account.displayName} · ${account.accountRef}`;
 }

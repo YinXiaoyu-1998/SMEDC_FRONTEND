@@ -790,6 +790,17 @@
   gap: 11px;
 }
 
+.rowNameText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rowNameText p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
 .pageHeading {
   gap: 15px;
 }

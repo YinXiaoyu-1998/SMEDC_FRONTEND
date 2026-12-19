@@ -13,6 +13,11 @@ import {
 } from "@/features/workflows/api";
 import type { WorkflowView } from "@/features/workflows/model";
 import { WeeklyDeliveryResults } from "@/features/workflows/WeeklyDeliveryResults";
+import { WeeklyUpdates } from "@/features/workflows/WeeklyUpdates";
+import {
+  supportsMenuInstallation,
+  usesMenuDatasets,
+} from "@/features/workflows/menuDatasets";
 import { useWorkflowText } from "@/features/workflows/text";
 
 import styles from "@/features/workflows/Page.module.css";
@@ -145,6 +150,7 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
   );
 
   const latestRun = runs[0];
+  const weeklyUpdates = status?.weeklyUpdates ?? [];
   const setupIssues = designated?.readinessChecks?.filter(
     (check) => check.status !== "ready",
   );
@@ -178,6 +184,23 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               </dd>
             </div>
           </dl>
+
+          {designated &&
+          status.configuration?.type === "meituan-daily-ingestion" &&
+          usesMenuDatasets(status.configuration.datasets) &&
+          !supportsMenuInstallation(designated) ? (
+            <p className={styles.notice}>
+              {w("versionIncompatible")} {w("menuVersions")}
+            </p>
+          ) : null}
+          {weeklyUpdates.length > 0 ? (
+            <WeeklyUpdates
+              updates={weeklyUpdates}
+              client={client}
+              workflowId={workflowId}
+              accounts={status.integration.configuration.sourceAccounts}
+            />
+          ) : null}
 
           {view.workflowType === "weekly-business-report" &&
           latestRun !== undefined ? (
@@ -295,6 +318,7 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
 function RunSummary({ run }: { readonly run: RunRecord }) {
   const { w, locale } = useWorkflowText();
   const { startDate, endDate } = run.snapshot.window;
+  const { executionDate, weekStart } = run.snapshot;
   return (
     <div>
       <strong>{w(run.status)}</strong>
@@ -302,6 +326,16 @@ function RunSummary({ run }: { readonly run: RunRecord }) {
         {w("startedAt")} {formatDateTime(run.startedAt, locale)} · {w("window")}{" "}
         {startDate === endDate ? startDate : `${startDate} – ${endDate}`}
       </p>
+      {executionDate === undefined ? null : (
+        <p className={styles.hint}>
+          {w("executionDate")} {executionDate}
+        </p>
+      )}
+      {weekStart === undefined ? null : (
+        <p className={styles.hint}>
+          {w("weekStart")} {weekStart}
+        </p>
+      )}
     </div>
   );
 }
@@ -370,5 +404,6 @@ function formatDateTime(value: string, locale: "en" | "zh"): string {
     : date.toLocaleString(locale === "zh" ? "zh-CN" : "en-US", {
         dateStyle: "short",
         timeStyle: "short",
+        timeZone: "Asia/Shanghai",
       });
 }

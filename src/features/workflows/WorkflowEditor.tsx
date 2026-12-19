@@ -35,6 +35,10 @@ import {
   workflowTypes,
 } from "@/features/workflows/model";
 import { useWorkflowText } from "@/features/workflows/text";
+import {
+  supportsMenuDatasets,
+  usesMenuDatasets,
+} from "@/features/workflows/menuDatasets";
 
 import styles from "@/features/workflows/Page.module.css";
 
@@ -208,7 +212,14 @@ export function WorkflowEditor({
 
       {view === undefined ? null : (
         <p className={styles.hint}>
-          {w("minimumLauncher")}: {view.capability.minimumLauncherVersion}
+          {configuration.type === "meituan-daily-ingestion" &&
+          usesMenuDatasets(configuration.datasets) ? (
+            w("menuVersions")
+          ) : (
+            <>
+              {w("minimumLauncher")}: {view.capability.minimumLauncherVersion}
+            </>
+          )}
         </p>
       )}
 
@@ -218,6 +229,12 @@ export function WorkflowEditor({
         configured={view?.configuration != null}
         accounts={integration.sourceAccounts.filter(
           (account) => account.product === "meituan_reviews",
+        )}
+        erpAccounts={integration.sourceAccounts.filter(
+          (account) => account.product === "meituan_erp",
+        )}
+        menuDatasetsSupported={supportsMenuDatasets(
+          view?.capability ?? bundle.capability,
         )}
         stores={stores}
         discovery={discovery}

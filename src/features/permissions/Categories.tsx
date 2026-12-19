@@ -29,6 +29,7 @@ import { INTERNAL_CATEGORY_KEY } from "./constants";
 import { diffField, diffSetField, type Confirmation } from "./diff";
 import { createId } from "./ids";
 import {
+  categoryDescription,
   categoryLabel,
   dimensionName,
   itemLabel,
@@ -317,20 +318,33 @@ export function CategoriesSection() {
 
         {segment === "fixed" ? (
           <>
+            {fixed.some(
+              (category) => category.confidentialityLevel === null,
+            ) ? (
+              <p className={styles.sectionNote}>
+                {t("permissions.fixedLevelMissing")}
+              </p>
+            ) : null}
             <DataTable<PermissionCategory>
               className={styles.catalogTable}
               columns={[
                 {
                   id: "name",
                   header: t("permissions.categoryFields"),
-                  cell: (category) => (
-                    <div className={styles.rowName}>
-                      <span className={styles.rowIcon}>
-                        <AdminIcon name="document" />
-                      </span>
-                      <strong>{categoryLabel(t, category)}</strong>
-                    </div>
-                  ),
+                  cell: (category) => {
+                    const description = categoryDescription(t, category);
+                    return (
+                      <div className={styles.rowName}>
+                        <span className={styles.rowIcon}>
+                          <AdminIcon name="document" />
+                        </span>
+                        <div className={styles.rowNameText}>
+                          <strong>{categoryLabel(t, category)}</strong>
+                          {description === null ? null : <p>{description}</p>}
+                        </div>
+                      </div>
+                    );
+                  },
                 },
                 {
                   id: "level",

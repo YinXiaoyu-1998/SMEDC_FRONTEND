@@ -139,6 +139,8 @@ describe("自动任务页", () => {
         workflowPackageVersion: "1.0.0",
         configuration: dailyConfiguration(),
         integration: integrationRecord().configuration,
+        executionDate: "2026-01-02",
+        weekStart: "2025-12-29",
         window: { startDate: "2026-01-01", endDate: "2026-01-01" },
       },
       summary: null,
@@ -161,6 +163,8 @@ describe("自动任务页", () => {
             endDate: "2025-12-31T00:00:00.000Z",
             snapshot: {
               ...run.snapshot,
+              executionDate: undefined,
+              weekStart: undefined,
               window: { startDate: "2025-12-31", endDate: "2025-12-31" },
             },
           },
@@ -174,6 +178,8 @@ describe("自动任务页", () => {
     );
     expect(await panel.findByText("已确认成功")).toBeVisible();
     expect(panel.getByText(/开始于.*业务日期 2026-01-01$/)).toBeVisible();
+    expect(panel.getByText(/执行日期 2026-01-02/)).toBeVisible();
+    expect(panel.getByText(/周起始日 2025-12-29/)).toBeVisible();
     expect(panel.getByText(/任务可能漏跑/)).toBeVisible();
     expect(panel.queryByText(/状态读取时间/)).not.toBeInTheDocument();
     expect(panel.queryByText("查看待核对事项")).not.toBeInTheDocument();
@@ -353,6 +359,79 @@ describe("自动任务页", () => {
     ).toBeInTheDocument();
   });
 
+  it("按服务端周更回执展示总部与门店状态，并区分客户端不兼容和漏跑", async () => {
+    const view = dailyView({
+      capability: {
+        id: "enterprise-workflows-v1",
+        version: "1.2.0",
+        configurationSchemaVersion: 1,
+        minimumLauncherVersion: "0.29.0",
+      },
+      assignedInstallationId: "mac",
+      configuration: {
+        ...dailyConfiguration(),
+        datasets: ["store_dish_catalog", "cost_cards"],
+        menuVersion: 1,
+        hqAccountRef: "erp-main",
+      },
+    });
+    const api = createWorkflowApi({
+      views: [view],
+      status: statusPage({
+        ...view,
+        weeklyUpdates: [
+          {
+            dataset: "store_dish_catalog",
+            storeName: "门店A",
+            accountRef: "erp-main",
+            weekStart: "2026-12-14",
+            status: "pending",
+            actionId: "check-1",
+          },
+          {
+            dataset: "cost_cards",
+            accountRef: "erp-main",
+            weekStart: "2026-12-14",
+            status: "failed",
+            actionId: "check-2",
+          },
+        ],
+        installations: [
+          {
+            orgId: "org-1",
+            workflowId: view.workflowId,
+            installationId: "mac",
+            userAccountId: "admin",
+            version: 1,
+            deviceAlias: "执行电脑",
+            host: "codex",
+            platform: "macos",
+            launcherVersion: "0.30.0",
+            workflowPackageVersion: "1.0.19",
+            state: "enabled",
+            hostSnapshot: null,
+            readinessChecks: [],
+            firstRunVerification: "not_run",
+            lastCheckedAt: null,
+            createdAt: TIMESTAMP,
+            updatedAt: TIMESTAMP,
+          },
+        ],
+      }),
+    });
+    renderDeepLink(api);
+    const updates = within(
+      await screen.findByRole("region", { name: "每周资料更新" }),
+    );
+    expect(updates.getByText(/核对原动作回执/)).toBeVisible();
+    expect(updates.getByText(/check-2/)).toBeVisible();
+    expect(screen.getByText(/客户端或工作流版本不兼容/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(updates.getByText(/Group headquarters/)).toBeVisible();
+    expect(updates.getByText(/门店A/)).toBeVisible();
+    expect(updates.getByText("Awaiting confirmation")).toBeVisible();
+    expect(screen.queryByText(/may have missed/)).toBeNull();
+  });
   it("只有一个企业时直接进入深链并替换选择页历史", async () => {
     const api = createWorkflowApi();
     api.install();

@@ -54,6 +54,7 @@ export interface WorkflowClient {
 }
 
 export interface WorkflowBundle {
+  readonly capability?: WorkflowView["capability"];
   readonly views: Readonly<Partial<Record<WorkflowType, WorkflowView>>>;
   readonly integration: WorkflowView["integration"] | null;
   readonly needsConfiguration: boolean;
@@ -121,6 +122,7 @@ export async function loadEnterpriseWorkflows(
 ): Promise<WorkflowBundle> {
   const views: Partial<Record<WorkflowType, WorkflowView>> = {};
   let integration: WorkflowView["integration"] | null = null;
+  let capability: WorkflowView["capability"];
   let needsConfiguration = false;
   let cursor: string | undefined;
 
@@ -131,6 +133,7 @@ export async function loadEnterpriseWorkflows(
       ...(cursor === undefined ? {} : { cursor }),
     });
 
+    capability = page.capability;
     needsConfiguration = needsConfiguration || page.needsConfiguration;
     for (const item of page.workflows) {
       // 列表项与单项读取结构一致；显式赋给 WorkflowView 让编译器确认这一点
@@ -141,7 +144,7 @@ export async function loadEnterpriseWorkflows(
     cursor = page.nextCursor ?? undefined;
   } while (cursor !== undefined);
 
-  return { views, integration, needsConfiguration };
+  return { views, integration, needsConfiguration, capability };
 }
 
 export async function readEnterpriseWorkflow(
