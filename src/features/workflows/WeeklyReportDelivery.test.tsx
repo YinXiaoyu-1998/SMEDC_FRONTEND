@@ -125,7 +125,18 @@ function savedChanges(api: ReturnType<typeof openReport>) {
 
 async function save(dialog: ReturnType<typeof within>) {
   fireEvent.click(dialog.getByRole("button", { name: "保存" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => {
+    const current = screen.queryByRole("dialog");
+    if (current === null) return;
+    // 企业微信交付变更会先给出受影响报告期、连接与目标预览。
+    expect(
+      within(current).getByRole("button", { name: "确认本次变更" }),
+    ).toBeInTheDocument();
+  });
+  if (screen.queryByRole("dialog") !== null) {
+    fireEvent.click(screen.getByRole("button", { name: "确认本次变更" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
 }
 
 afterEach(() => {

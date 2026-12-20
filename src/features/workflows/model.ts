@@ -2,7 +2,10 @@ import { WebApiError } from "@/api/client";
 import { hasHeadquartersDataset } from "@/features/workflows/menuDatasets";
 import type {
   WorkflowsGetEnterpriseWorkflowResponse,
+  WorkflowsGetWorkflowStatusResponse,
+  WorkflowsListEnterpriseWorkflowsResponse,
   WorkflowsPrepareEnterpriseWorkflowChangeBody,
+  WorkflowsPrepareEnterpriseWorkflowChangeResponse,
 } from "@/api/generated/contract";
 
 export const workflowTypes = [
@@ -13,33 +16,143 @@ export const workflowTypes = [
 
 export type WorkflowType = (typeof workflowTypes)[number];
 
-/** 列表项、单项读取与保存响应结构一致，统一用单项读取的类型收窄后再渲染。 */
-export type WorkflowView = WorkflowsGetEnterpriseWorkflowResponse;
-export type WorkflowConfiguration = NonNullable<WorkflowView["configuration"]>;
+type WorkflowViewBase = WorkflowsGetEnterpriseWorkflowResponse;
+type WorkflowConfigurationBase = NonNullable<WorkflowViewBase["configuration"]>;
+type WorkflowReportConfigurationBase = Extract<
+  WorkflowConfigurationBase,
+  { type: "weekly-business-report" }
+>;
+
+export type WeComDeliveryMode = "host" | "server";
+
+/**
+ * #456 服务端交付字段暂按固定协议做类型局部扩展。
+ * 生成契约同步后，以契约里的同名生成类型为准。
+ */
+export type WeComDelivery = NonNullable<
+  WorkflowReportConfigurationBase["wecomDelivery"]
+> & {
+  mode?: WeComDeliveryMode | undefined;
+  effectiveFrom?: string | undefined;
+};
+
 export type DailyIngestionConfiguration = Extract<
-  WorkflowConfiguration,
+  WorkflowConfigurationBase,
   { type: "meituan-daily-ingestion" }
 >;
 export type ReviewOperationsConfiguration = Extract<
-  WorkflowConfiguration,
+  WorkflowConfigurationBase,
   { type: "meituan-review-operations" }
 >;
-export type WeeklyReportConfiguration = Extract<
-  WorkflowConfiguration,
-  { type: "weekly-business-report" }
->;
+export type WeeklyReportConfiguration = Omit<
+  WorkflowReportConfigurationBase,
+  "wecomDelivery"
+> & {
+  wecomDelivery?: WeComDelivery | undefined;
+};
+export type WorkflowConfiguration =
+  | DailyIngestionConfiguration
+  | ReviewOperationsConfiguration
+  | WeeklyReportConfiguration;
 export type IntegrationConfiguration =
-  WorkflowView["integration"]["configuration"];
-export type WorkflowChange =
-  WorkflowsPrepareEnterpriseWorkflowChangeBody["change"];
+  WorkflowViewBase["integration"]["configuration"];
 export type MailConfiguration =
   ReviewOperationsConfiguration["draftNotification"];
-export type WeComDelivery = NonNullable<
-  WeeklyReportConfiguration["wecomDelivery"]
->;
 export type WeComTarget = WeComDelivery["targets"][number];
-export type WeComDiscovery = NonNullable<WorkflowView["wecomDiscovery"]>;
+export type WeComDiscovery = NonNullable<WorkflowViewBase["wecomDiscovery"]>;
 export type WeComBot = WeComDiscovery["bots"][number];
+
+/** 服务能力标志：只有 true 时服务端才开放企业微信连接与 server 发送方式。 */
+export type WorkflowCapability = WorkflowViewBase["capability"] & {
+  serverWecom?: boolean | undefined;
+};
+
+export type WorkflowView = Omit<
+  WorkflowViewBase,
+  "capability" | "configuration"
+> & {
+  capability: WorkflowCapability;
+  configuration: WorkflowConfiguration | null;
+  serverWecomDiscovery?: WeComDiscovery | null | undefined;
+};
+
+export type WorkflowListResponse = Omit<
+  WorkflowsListEnterpriseWorkflowsResponse,
+  "capability" | "workflows"
+> & {
+  capability: WorkflowCapability;
+  workflows: WorkflowView[];
+};
+
+export type WeComHandoffState =
+  "pending" | "accepted" | "confirmed" | "partial" | "unknown" | "blocked";
+export type WeComHandoffPartState =
+  "pending" | "confirmed" | "failed" | "unknown" | "blocked";
+
+export type WeComHandoffPart = {
+  readonly chatId: string;
+  readonly chatType: WeComTarget["chatType"];
+  readonly part: "message" | "attachment";
+  readonly state: WeComHandoffPartState;
+  readonly reason?: string | undefined;
+  readonly actionId?: string | undefined;
+};
+
+export type WeComHandoff = {
+  readonly state: WeComHandoffState;
+  readonly artifactHash?: string | undefined;
+  readonly parts: WeComHandoffPart[];
+};
+
+type WorkflowStatusBase = WorkflowsGetWorkflowStatusResponse;
+type WorkflowRunBase = WorkflowStatusBase["runs"][number];
+
+export type WorkflowRun = Omit<WorkflowRunBase, "snapshot" | "wecomHandoff"> & {
+  snapshot: Omit<WorkflowRunBase["snapshot"], "configuration"> & {
+    configuration: WorkflowConfiguration;
+  };
+  wecomHandoff?: WeComHandoff | undefined;
+};
+
+export type WorkflowStatus = Omit<
+  WorkflowStatusBase,
+  "capability" | "configuration" | "runs"
+> & {
+  capability: WorkflowCapability;
+  configuration: WorkflowConfiguration | null;
+  runs: WorkflowRun[];
+  serverWecomDiscovery?: WeComDiscovery | null | undefined;
+};
+
+type WorkflowChangeBase =
+  WorkflowsPrepareEnterpriseWorkflowChangeBody["change"];
+export type WorkflowChange =
+  | (Omit<
+      Extract<WorkflowChangeBase, { kind: "integration" }>,
+      "configuration"
+    > & {
+      configuration: IntegrationConfiguration;
+    })
+  | { kind: "configuration"; configuration: WorkflowConfiguration }
+  | Extract<WorkflowChangeBase, { kind: "control" }>;
+
+export type WorkflowChangeRequest = Omit<
+  WorkflowsPrepareEnterpriseWorkflowChangeBody,
+  "change"
+> & { change: WorkflowChange };
+
+export type WeComDeliveryImpact = {
+  readonly before: WeComDelivery | null;
+  readonly after: WeComDelivery | null;
+  readonly discovery: WeComDiscovery | null;
+};
+
+export type WorkflowPrepareResponse = Omit<
+  WorkflowsPrepareEnterpriseWorkflowChangeResponse,
+  "wecomDeliveryImpact"
+> & {
+  wecomDeliveryImpact?: WeComDeliveryImpact | undefined;
+};
 
 export const disabledWeComDelivery: WeComDelivery = {
   enabled: false,

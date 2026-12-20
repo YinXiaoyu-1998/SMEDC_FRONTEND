@@ -51,7 +51,7 @@ export interface TextFieldProps {
   readonly maxLength?: number | undefined;
   readonly multiline?: boolean | undefined;
   readonly rows?: number | undefined;
-  readonly type?: "text" | "number" | undefined;
+  readonly type?: "text" | "number" | "date" | "password" | undefined;
   readonly min?: number | undefined;
 }
 

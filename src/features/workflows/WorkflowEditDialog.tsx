@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from "react";
 
 import { ErrorNotice } from "@/features/workflows/ErrorNotice";
 import { Summary } from "@/features/workflows/Summary";
+import { WeComDeliveryImpactReview } from "@/features/workflows/WeComDeliveryImpactReview";
 import {
   WorkflowEditError,
   type WorkflowEditResult,
@@ -121,6 +122,9 @@ export function WorkflowEditDialog({
                       : "recordImpactReview",
                   )}
                 </p>
+                {review.wecomImpact === undefined ? null : (
+                  <WeComDeliveryImpactReview impact={review.wecomImpact} />
+                )}
                 <h3>{w(review.status === "conflict" ? "latest" : "before")}</h3>
                 <Summary value={review.before} />
                 <h3>{w(review.status === "conflict" ? "draft" : "after")}</h3>

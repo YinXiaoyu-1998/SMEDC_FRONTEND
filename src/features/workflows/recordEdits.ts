@@ -1,5 +1,8 @@
 import type { WorkflowBundle } from "@/features/workflows/api";
-import type { WorkflowChange } from "@/features/workflows/model";
+import type {
+  WeComDeliveryImpact,
+  WorkflowChange,
+} from "@/features/workflows/model";
 
 export type RecordOperation<T> =
   | { readonly kind: "add"; readonly value: T }
@@ -20,6 +23,9 @@ export type WorkflowEditResult =
       readonly before: unknown;
       readonly after: unknown;
       readonly impact?: unknown;
+      readonly wecomImpact?:
+        | (WeComDeliveryImpact & { readonly storeNames?: readonly string[] })
+        | undefined;
       readonly confirm: () => Promise<WorkflowEditResult>;
     };
 

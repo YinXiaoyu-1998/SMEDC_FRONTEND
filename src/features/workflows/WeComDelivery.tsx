@@ -6,15 +6,16 @@ import {
   CheckboxField,
   Checklist,
   SelectField,
+  TextField,
 } from "@/features/workflows/Fields";
 import {
   type WeComBot,
   type WeComDelivery,
   type WeComDiscovery,
   type WeComTarget,
-  disabledWeComDelivery,
   isWeComDiscoveryFresh,
   MAX_WECOM_TARGETS,
+  sameWeComTarget,
   wecomTargetKey,
 } from "@/features/workflows/model";
 import {
@@ -25,6 +26,10 @@ import {
 } from "@/features/workflows/wecomLabels";
 import { useWorkflowText } from "@/features/workflows/text";
 import { RecordDetails } from "@/features/workflows/WorkflowRecordList";
+import {
+  isMondayDate,
+  wecomDeliveryMode,
+} from "@/features/workflows/wecomProtocol";
 
 import styles from "@/features/workflows/Page.module.css";
 
@@ -84,11 +89,16 @@ export function WeComTargetChecklist({
 export function WeComDeliveryDetails({
   delivery,
   discovery,
+  serverDiscovery,
 }: {
   readonly delivery: WeComDelivery | null;
   readonly discovery: WeComDiscovery | null | undefined;
+  readonly serverDiscovery?: WeComDiscovery | null | undefined;
 }) {
   const { w } = useWorkflowText();
+  const mode = delivery === null ? "host" : wecomDeliveryMode(delivery);
+  const activeDiscovery = mode === "server" ? serverDiscovery : discovery;
+
   return (
     <>
       <RecordDetails
@@ -97,35 +107,88 @@ export function WeComDeliveryDetails({
             label: w("settingState"),
             value: w(delivery?.enabled ? "enabled" : "settingDisabled"),
           },
+          ...(delivery === null
+            ? []
+            : [
+                {
+                  label: w("wecomDeliveryMode"),
+                  value: w(
+                    mode === "server" ? "wecomModeServer" : "wecomModeHost",
+                  ),
+                },
+              ]),
+          ...(delivery?.mode === "server" &&
+          delivery.effectiveFrom !== undefined
+            ? [
+                {
+                  label: w("wecomEffectiveFrom"),
+                  value: delivery.effectiveFrom,
+                },
+              ]
+            : []),
         ]}
       />
       {delivery?.botId === undefined ? null : (
         <WeComDestinationDetails
           botId={delivery.botId}
           targets={delivery.targets}
-          discovery={discovery}
+          discovery={activeDiscovery}
         />
       )}
+      <p className={styles.hint}>
+        <a href="#wecom-connections">{w("wecomManageConnections")}</a>
+      </p>
     </>
   );
+}
+
+/** 切换发送方式必须丢弃另一来源的机器人或会话引用，避免把旧 ID 当新绑定使用。 */
+function changeWeComDeliveryMode(
+  delivery: WeComDelivery,
+  mode: "host" | "server",
+): WeComDelivery {
+  const next: WeComDelivery = { ...delivery, targets: [] };
+  delete next.botId;
+  delete next.effectiveFrom;
+  delete next.mode;
+  if (mode === "server") next.mode = "server";
+  return next;
+}
+
+function changeWeComBot(delivery: WeComDelivery, botId: string): WeComDelivery {
+  const next: WeComDelivery = { ...delivery, targets: [] };
+  if (botId === "") delete next.botId;
+  else next.botId = botId;
+  return next;
 }
 
 export function WeComDeliveryFields({
   delivery,
   discovery,
+  serverDiscovery,
+  serverWecomSupported,
+  serverWecomBlockedReason,
   onChange,
   onRefresh,
 }: {
   readonly delivery: WeComDelivery;
   readonly discovery: WeComDiscovery | null | undefined;
+  readonly serverDiscovery?: WeComDiscovery | null | undefined;
+  readonly serverWecomSupported?: boolean | undefined;
+  readonly serverWecomBlockedReason?: string | undefined;
   readonly onChange: (delivery: WeComDelivery) => void;
   readonly onRefresh: (() => Promise<unknown>) | undefined;
 }) {
   const { w, locale } = useWorkflowText();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<unknown>(null);
-  const stale = discovery != null && !isWeComDiscoveryFresh(discovery);
-  const bots = stale ? [] : (discovery?.bots ?? []);
+
+  const mode = wecomDeliveryMode(delivery);
+  const isServer = mode === "server";
+  const activeDiscovery = isServer ? serverDiscovery : discovery;
+  const stale =
+    activeDiscovery != null && !isWeComDiscoveryFresh(activeDiscovery);
+  const bots = stale ? [] : (activeDiscovery?.bots ?? []);
   const bot = bots.find(({ botId }) => botId === delivery.botId);
   const options = bots.map((candidate) => ({
     value: candidate.botId,
@@ -137,6 +200,27 @@ export function WeComDeliveryFields({
       label: savedBotLabel(delivery.botId, bots, w),
     });
   }
+  const modeOptions = [
+    { value: "host", label: w("wecomModeHost") },
+    ...(serverWecomSupported === true || isServer
+      ? [{ value: "server", label: w("wecomModeServer") }]
+      : []),
+  ];
+  const unavailableSelection =
+    !stale &&
+    delivery.botId !== undefined &&
+    (bot === undefined ||
+      delivery.targets.some(
+        (target) =>
+          !bot.targets.some((candidate) => sameWeComTarget(candidate, target)),
+      ));
+  const effectiveFromInvalid =
+    delivery.effectiveFrom !== undefined &&
+    delivery.effectiveFrom !== "" &&
+    !isMondayDate(delivery.effectiveFrom);
+  const candidateSourceLabel = isServer
+    ? w("wecomCandidateSourceServer")
+    : w("wecomCandidateSource");
 
   return (
     <div className={styles.stack}>
@@ -147,16 +231,34 @@ export function WeComDeliveryFields({
       />
       {delivery.enabled ? (
         <>
-          {discovery == null ? null : (
+          <SelectField
+            label={w("wecomDeliveryMode")}
+            value={mode}
+            options={modeOptions}
+            required
+            hint={w(isServer ? "wecomModeServerHint" : "wecomModeHostHint")}
+            onChange={(value) =>
+              onChange(
+                changeWeComDeliveryMode(
+                  delivery,
+                  value === "server" ? "server" : "host",
+                ),
+              )
+            }
+          />
+          {isServer && serverWecomBlockedReason !== undefined ? (
+            <p className={styles.notice}>{w(serverWecomBlockedReason)}</p>
+          ) : null}
+          {activeDiscovery == null ? null : (
             <RecordDetails
               fields={[
                 {
-                  label: w("wecomCandidateSource"),
-                  value: discovery.deviceAlias,
+                  label: candidateSourceLabel,
+                  value: activeDiscovery.deviceAlias,
                 },
                 {
                   label: w("wecomCandidateUpdatedAt"),
-                  value: new Date(discovery.discoveredAt).toLocaleString(
+                  value: new Date(activeDiscovery.discoveredAt).toLocaleString(
                     locale === "zh" ? "zh-CN" : "en-US",
                   ),
                 },
@@ -164,10 +266,22 @@ export function WeComDeliveryFields({
             />
           )}
           {stale ? (
-            <p className={styles.hint}>{w("wecomCandidatesStale")}</p>
+            <p className={styles.hint}>
+              {w(
+                isServer
+                  ? "serverWecomCandidatesStale"
+                  : "wecomCandidatesStale",
+              )}
+            </p>
           ) : bots.length === 0 ||
             (bot !== undefined && bot.targets.length === 0) ? (
-            <p className={styles.hint}>{w("wecomCandidatesEmpty")}</p>
+            <p className={styles.hint}>
+              {w(
+                isServer
+                  ? "serverWecomCandidatesEmpty"
+                  : "wecomCandidatesEmpty",
+              )}
+            </p>
           ) : null}
           <SelectField
             label={w("wecomBot")}
@@ -175,13 +289,7 @@ export function WeComDeliveryFields({
             options={options}
             placeholder={w("choose")}
             required
-            onChange={(botId) =>
-              onChange(
-                botId === ""
-                  ? { ...disabledWeComDelivery, enabled: true }
-                  : { enabled: true, botId, targets: [] },
-              )
-            }
+            onChange={(botId) => onChange(changeWeComBot(delivery, botId))}
           />
           {delivery.botId === undefined ? null : (
             <WeComTargetChecklist
@@ -190,7 +298,35 @@ export function WeComDeliveryFields({
               onChange={(targets) => onChange({ ...delivery, targets })}
             />
           )}
-          <p className={styles.hint}>{w("wecomCandidatesHelp")}</p>
+          {isServer ? (
+            <TextField
+              label={w("wecomEffectiveFrom")}
+              value={delivery.effectiveFrom ?? ""}
+              type="date"
+              required
+              hint={w("wecomEffectiveFromHelp")}
+              error={
+                effectiveFromInvalid
+                  ? w("wecomEffectiveFromInvalid")
+                  : undefined
+              }
+              onChange={(effectiveFrom) =>
+                onChange({
+                  ...delivery,
+                  effectiveFrom:
+                    effectiveFrom === "" ? undefined : effectiveFrom,
+                })
+              }
+            />
+          ) : null}
+          <p className={styles.hint}>
+            {w(isServer ? "serverWecomCandidatesHelp" : "wecomCandidatesHelp")}
+          </p>
+          {unavailableSelection ? (
+            <p className={styles.notice}>
+              {w("wecomUnavailableSelectionHelp")}
+            </p>
+          ) : null}
           {onRefresh === undefined ? null : (
             <div className={styles.actionsRow}>
               <ActionButton

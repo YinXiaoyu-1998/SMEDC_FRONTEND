@@ -29,6 +29,10 @@ import {
   wecomDeliveryAvailable,
 } from "@/features/workflows/model";
 import {
+  serverWeComDeliveryAvailable,
+  wecomDeliveryMode,
+} from "@/features/workflows/wecomProtocol";
+import {
   MENU_DAILY_DATASETS,
   MENU_WEEKLY_DATASETS,
   applyDailyScope,
@@ -73,6 +77,9 @@ export interface ConfigurationSectionProps {
   readonly menuDatasetsSupported: boolean;
   readonly stores: readonly WorkflowStore[];
   readonly discovery?: WeComDiscovery | null | undefined;
+  readonly serverWecomDiscovery?: WeComDiscovery | null | undefined;
+  readonly serverWecomSupported?: boolean | undefined;
+  readonly serverWecomBlockedReason?: string | undefined;
   readonly refreshCandidates?: (() => Promise<unknown>) | undefined;
   readonly disabled: boolean;
   readonly submitEdit: SubmitWorkflowEdit;
@@ -524,6 +531,9 @@ export function ConfigurationSection({
   menuDatasetsSupported,
   stores,
   discovery,
+  serverWecomDiscovery,
+  serverWecomSupported,
+  serverWecomBlockedReason,
   refreshCandidates,
   disabled,
   submitEdit,
@@ -729,18 +739,39 @@ export function ConfigurationSection({
                 ? wecomDelivery
                 : disabledWeComDelivery,
             })}
-            validateDraft={(delivery, previous) =>
-              wecomDeliveryAvailable(delivery, discovery, previous)
+            validateDraft={(delivery, previous) => {
+              if (wecomDeliveryMode(delivery) === "server") {
+                if (!delivery.enabled) return undefined;
+                if (serverWecomSupported !== true)
+                  return "serverWecomUnsupported";
+                if (serverWecomBlockedReason !== undefined)
+                  return serverWecomBlockedReason;
+                return serverWeComDeliveryAvailable(
+                  delivery,
+                  serverWecomDiscovery,
+                  previous,
+                )
+                  ? undefined
+                  : "serverWecomInvalid";
+              }
+              return wecomDeliveryAvailable(delivery, discovery, previous)
                 ? undefined
-                : "wecomInvalid"
-            }
+                : "wecomInvalid";
+            }}
             detail={(delivery) => (
-              <WeComDeliveryDetails delivery={delivery} discovery={discovery} />
+              <WeComDeliveryDetails
+                delivery={delivery}
+                discovery={discovery}
+                serverDiscovery={serverWecomDiscovery}
+              />
             )}
             fields={(delivery, onChange) => (
               <WeComDeliveryFields
                 delivery={delivery}
                 discovery={discovery}
+                serverDiscovery={serverWecomDiscovery}
+                serverWecomSupported={serverWecomSupported}
+                serverWecomBlockedReason={serverWecomBlockedReason}
                 onChange={onChange}
                 onRefresh={refreshCandidates}
               />

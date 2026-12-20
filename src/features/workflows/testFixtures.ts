@@ -1,16 +1,15 @@
 import { vi } from "vitest";
 
 import type {
-  WorkflowsGetEnterpriseWorkflowResponse,
-  WorkflowsGetWorkflowStatusResponse,
   WorkflowsListEnterpriseWorkflowsResponse,
-  WorkflowsPrepareEnterpriseWorkflowChangeBody,
   WorkflowsSaveEnterpriseWorkflowBody,
 } from "@/api/generated/contract";
 import type {
   DailyIngestionConfiguration,
   WorkflowChange,
+  WorkflowChangeRequest,
   WorkflowConfiguration,
+  WorkflowStatus,
   WorkflowView,
 } from "@/features/workflows/model";
 import { defaultConfiguration } from "@/features/workflows/model";
@@ -18,12 +17,16 @@ import { jsonResponse } from "@/test/http";
 
 export const TIMESTAMP = "2026-01-01T00:00:00.000Z";
 
-export function capability(id: string) {
+export function capability(
+  id: string,
+  extra: { readonly serverWecom?: boolean } = {},
+) {
   return {
     id,
     version: "1.0.0",
     configurationSchemaVersion: 1,
     minimumLauncherVersion: "0.1.0",
+    ...(extra.serverWecom === true ? { serverWecom: true } : {}),
   };
 }
 
@@ -61,9 +64,7 @@ export function integrationRecord(): WorkflowView["integration"] {
   };
 }
 
-export function dailyView(
-  overrides: Partial<WorkflowView> = {},
-): WorkflowsGetEnterpriseWorkflowResponse {
+export function dailyView(overrides: Partial<WorkflowView> = {}): WorkflowView {
   return {
     capability: capability("meituan-daily-ingestion"),
     workflowId: "wf-daily-1",
@@ -171,8 +172,8 @@ export function listResponse(
 }
 
 export function statusPage(
-  overrides: Partial<WorkflowsGetWorkflowStatusResponse> = {},
-): WorkflowsGetWorkflowStatusResponse {
+  overrides: Partial<WorkflowStatus> = {},
+): WorkflowStatus {
   return {
     capability: capability("meituan-daily-ingestion"),
     workflowId: "wf-daily-1",
@@ -207,7 +208,7 @@ export interface ApiCall {
 }
 
 export function previewResponse(
-  body: WorkflowsPrepareEnterpriseWorkflowChangeBody,
+  body: WorkflowChangeRequest,
   affectedWorkflows: { workflowType: string; storeNames: string[] }[] = [],
 ): Response {
   return jsonResponse({
@@ -234,10 +235,10 @@ export interface WorkflowApiOptions {
   }[];
   readonly views?: readonly WorkflowView[];
   readonly needsConfiguration?: boolean;
-  readonly status?: WorkflowsGetWorkflowStatusResponse;
+  readonly status?: WorkflowStatus;
   readonly listFailure?: { readonly status: number; readonly code: string };
   readonly prepare?: (
-    body: WorkflowsPrepareEnterpriseWorkflowChangeBody,
+    body: WorkflowChangeRequest,
   ) => Response | Promise<Response> | undefined;
   readonly save?: (
     body: WorkflowsSaveEnterpriseWorkflowBody,
@@ -352,7 +353,7 @@ export function createWorkflowApi(options: WorkflowApiOptions = {}) {
         return jsonResponse(view);
       }
       if (url.endsWith("/workflows/prepare_enterprise_workflow_change")) {
-        const request = body as WorkflowsPrepareEnterpriseWorkflowChangeBody;
+        const request = body as WorkflowChangeRequest;
         if (options.prepare !== undefined) {
           const custom = await options.prepare(request);
           if (custom !== undefined) {
