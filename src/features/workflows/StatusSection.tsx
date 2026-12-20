@@ -11,7 +11,7 @@ import {
   readWorkflowStatus,
   type WorkflowClient,
 } from "@/features/workflows/api";
-import type { WorkflowView } from "@/features/workflows/model";
+import type { WorkflowStatus, WorkflowView } from "@/features/workflows/model";
 import { WeeklyDeliveryResults } from "@/features/workflows/WeeklyDeliveryResults";
 import { WeeklyUpdates } from "@/features/workflows/WeeklyUpdates";
 import {
@@ -21,9 +21,8 @@ import {
 import { useWorkflowText } from "@/features/workflows/text";
 
 import styles from "@/features/workflows/Page.module.css";
-import type { WorkflowsGetWorkflowStatusResponse } from "@/api/generated/contract";
 
-type StatusPage = WorkflowsGetWorkflowStatusResponse;
+type StatusPage = WorkflowStatus;
 type RunRecord = StatusPage["runs"][number];
 type PendingAction = StatusPage["pendingActions"][number];
 type Installation = StatusPage["installations"][number];
@@ -334,6 +333,12 @@ function RunSummary({ run }: { readonly run: RunRecord }) {
       {weekStart === undefined ? null : (
         <p className={styles.hint}>
           {w("weekStart")} {weekStart}
+        </p>
+      )}
+      {run.wecomHandoff === undefined ? null : (
+        <p className={styles.hint}>
+          {w("wecomHandoff")}：
+          {w(`wecomHandoffState_${run.wecomHandoff.state}`)}
         </p>
       )}
     </div>

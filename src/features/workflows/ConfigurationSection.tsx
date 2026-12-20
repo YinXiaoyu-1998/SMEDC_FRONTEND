@@ -16,6 +16,7 @@ import {
   configurationFor,
   sourceAccountLabel,
   disabledWeComDelivery,
+  sameWeComTarget,
   firstConfigurationError,
   validateConfiguration,
   type MailConfiguration,
@@ -28,6 +29,10 @@ import {
   type WorkflowStore,
   wecomDeliveryAvailable,
 } from "@/features/workflows/model";
+import {
+  isMondayDate,
+  wecomDeliveryMode,
+} from "@/features/workflows/wecomProtocol";
 import {
   MENU_DAILY_DATASETS,
   MENU_WEEKLY_DATASETS,
@@ -73,6 +78,9 @@ export interface ConfigurationSectionProps {
   readonly menuDatasetsSupported: boolean;
   readonly stores: readonly WorkflowStore[];
   readonly discovery?: WeComDiscovery | null | undefined;
+  readonly serverWecomDiscovery?: WeComDiscovery | null | undefined;
+  readonly serverWecomSupported?: boolean | undefined;
+  readonly serverWecomBlockedReason?: string | undefined;
   readonly refreshCandidates?: (() => Promise<unknown>) | undefined;
   readonly disabled: boolean;
   readonly submitEdit: SubmitWorkflowEdit;
@@ -524,6 +532,9 @@ export function ConfigurationSection({
   menuDatasetsSupported,
   stores,
   discovery,
+  serverWecomDiscovery,
+  serverWecomSupported,
+  serverWecomBlockedReason,
   refreshCandidates,
   disabled,
   submitEdit,
@@ -727,20 +738,57 @@ export function ConfigurationSection({
               ...config,
               wecomDelivery: wecomDelivery.enabled
                 ? wecomDelivery
-                : disabledWeComDelivery,
+                : {
+                    ...disabledWeComDelivery,
+                    ...(wecomDelivery.mode ? { mode: wecomDelivery.mode } : {}),
+                  },
             })}
-            validateDraft={(delivery, previous) =>
-              wecomDeliveryAvailable(delivery, discovery, previous)
+            validateDraft={(delivery, previous) => {
+              if (wecomDeliveryMode(delivery) === "server") {
+                if (!delivery.enabled) return undefined;
+                if (!isMondayDate(delivery.effectiveFrom))
+                  return "serverWecomInvalid";
+                const same =
+                  previous?.enabled &&
+                  previous.mode === "server" &&
+                  previous.botId === delivery.botId &&
+                  previous.effectiveFrom === delivery.effectiveFrom;
+                const narrowing =
+                  same &&
+                  delivery.targets.length > 0 &&
+                  delivery.targets.every((target) =>
+                    previous.targets.some((saved) =>
+                      sameWeComTarget(target, saved),
+                    ),
+                  );
+                if (narrowing) return undefined;
+                if (serverWecomSupported !== true)
+                  return "serverWecomUnsupported";
+                if (serverWecomBlockedReason !== undefined)
+                  return serverWecomBlockedReason;
+                return wecomDeliveryAvailable(delivery, serverWecomDiscovery)
+                  ? undefined
+                  : "serverWecomInvalid";
+              }
+              return wecomDeliveryAvailable(delivery, discovery, previous)
                 ? undefined
-                : "wecomInvalid"
-            }
+                : "wecomInvalid";
+            }}
             detail={(delivery) => (
-              <WeComDeliveryDetails delivery={delivery} discovery={discovery} />
+              <WeComDeliveryDetails
+                delivery={delivery}
+                discovery={discovery}
+                serverDiscovery={serverWecomDiscovery}
+                serverWecomSupported={serverWecomSupported}
+              />
             )}
             fields={(delivery, onChange) => (
               <WeComDeliveryFields
                 delivery={delivery}
                 discovery={discovery}
+                serverDiscovery={serverWecomDiscovery}
+                serverWecomSupported={serverWecomSupported}
+                serverWecomBlockedReason={serverWecomBlockedReason}
                 onChange={onChange}
                 onRefresh={refreshCandidates}
               />

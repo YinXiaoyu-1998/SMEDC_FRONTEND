@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { WorkflowsSaveEnterpriseWorkflowResponse } from "@/api/generated/contract";
 import { appPaths } from "@/app/paths";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { ConfigurationSection } from "@/features/workflows/ConfigurationSection";
@@ -18,6 +17,7 @@ import {
 } from "@/features/workflows/recordEdits";
 import {
   readEnterpriseWorkflow,
+  readWorkflowStatus,
   workflowQueryKeys,
   type WorkflowBundle,
   type WorkflowClient,
@@ -39,10 +39,15 @@ import {
   supportsMenuDatasets,
   usesMenuDatasets,
 } from "@/features/workflows/menuDatasets";
+import {
+  serverWeComInstallationCompatible,
+  serverWeComSupported,
+} from "@/features/workflows/wecomProtocol";
+import { WeComConnectionsSection } from "@/features/workflows/WeComConnections";
 
 import styles from "@/features/workflows/Page.module.css";
 
-type SavedView = WorkflowsSaveEnterpriseWorkflowResponse;
+type SavedView = WorkflowView;
 type ControlState = WorkflowView["controlState"];
 
 interface ControlEdit {
@@ -129,7 +134,10 @@ export function WorkflowEditor({
         enterpriseKey,
         workflowType: "weekly-business-report",
       });
-      return current.wecomDiscovery ?? null;
+      return {
+        host: current.wecomDiscovery ?? null,
+        server: current.serverWecomDiscovery ?? null,
+      };
     },
     enabled: discoveryEnabled,
     retry: false,
@@ -137,8 +145,54 @@ export function WorkflowEditor({
   const discovery = discoveryEnabled
     ? discoveryQuery.data === undefined
       ? view?.wecomDiscovery
-      : discoveryQuery.data
+      : discoveryQuery.data.host
     : undefined;
+  const serverDiscovery = discoveryEnabled
+    ? discoveryQuery.data === undefined
+      ? view?.serverWecomDiscovery
+      : discoveryQuery.data.server
+    : undefined;
+
+  const weeklyStatusQuery = useQuery({
+    queryKey: [
+      "workflows",
+      "status",
+      client.orgId,
+      view?.workflowId,
+      statusRevision,
+    ],
+    enabled:
+      selected === "weekly-business-report" && view?.workflowId !== undefined,
+    retry: false,
+    queryFn: async () => {
+      if (view?.workflowId === undefined) throw new Error("缺少任务标识");
+      return readWorkflowStatus(client, {
+        workflowId: view.workflowId,
+        limit: 25,
+      });
+    },
+  });
+  const serverWecomSupported = serverWeComSupported(
+    view?.capability ?? bundle.capability,
+  );
+  const assignedInstallation = weeklyStatusQuery.data?.installations.find(
+    (installation) =>
+      installation.installationId === view?.assignedInstallationId,
+  );
+  const serverWecomBlockedReason = !serverWecomSupported
+    ? undefined
+    : weeklyStatusQuery.isPending && view !== undefined
+      ? "loading"
+      : weeklyStatusQuery.isError
+        ? "unavailable"
+        : view?.assignedInstallationId === null ||
+            view?.assignedInstallationId === undefined ||
+            assignedInstallation === undefined ||
+            assignedInstallation.state === "revoked"
+          ? "serverWecomNoInstallation"
+          : !serverWeComInstallationCompatible(assignedInstallation)
+            ? "serverWecomVersionIncompatible"
+            : undefined;
 
   const configuration = configurationFor(bundle.views, selected);
   const product = workflowSourceProduct(selected);
@@ -238,6 +292,9 @@ export function WorkflowEditor({
         )}
         stores={stores}
         discovery={discovery}
+        serverWecomDiscovery={serverDiscovery}
+        serverWecomSupported={serverWecomSupported}
+        serverWecomBlockedReason={serverWecomBlockedReason}
         refreshCandidates={
           discoveryEnabled
             ? () => discoveryQuery.refetch({ throwOnError: true })
@@ -246,6 +303,22 @@ export function WorkflowEditor({
         disabled={false}
         submitEdit={submitEdit}
       />
+
+      {selected === "weekly-business-report" && serverWecomSupported ? (
+        <WeComConnectionsSection
+          client={client}
+          enterpriseKey={enterpriseKey}
+          enterpriseName={enterpriseName}
+          storeNames={
+            configuration.type === "weekly-business-report"
+              ? configuration.storeNames
+              : []
+          }
+          onChanged={() => {
+            if (discoveryEnabled) void discoveryQuery.refetch();
+          }}
+        />
+      ) : null}
 
       {product === null ? null : (
         <IntegrationSection

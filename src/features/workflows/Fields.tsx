@@ -51,8 +51,9 @@ export interface TextFieldProps {
   readonly maxLength?: number | undefined;
   readonly multiline?: boolean | undefined;
   readonly rows?: number | undefined;
-  readonly type?: "text" | "number" | undefined;
-  readonly min?: number | undefined;
+  readonly type?: "text" | "number" | "date" | "password" | undefined;
+  readonly min?: number | string | undefined;
+  readonly step?: number | undefined;
 }
 
 export function TextField({
@@ -69,6 +70,7 @@ export function TextField({
   rows = 4,
   type = "text",
   min,
+  step,
 }: TextFieldProps) {
   const control = multiline ? (
     <textarea
@@ -81,6 +83,8 @@ export function TextField({
   ) : (
     <input
       type={type}
+      step={step}
+      autoComplete={type === "password" ? "off" : undefined}
       value={value}
       disabled={disabled}
       {...(maxLength === undefined ? {} : { maxLength })}

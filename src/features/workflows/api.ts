@@ -3,6 +3,8 @@ import {
   permissionsEnterprisesListResponseSchema,
   permissionsStoresListResponseSchema,
   webApiRoutes,
+  workflowsWecomRobotsBodySchema,
+  workflowsWecomRobotsResponseSchema,
   workflowsGetEnterpriseWorkflowResponseSchema,
   workflowsGetWorkflowStatusResponseSchema,
   workflowsListEnterpriseWorkflowsResponseSchema,
@@ -27,7 +29,14 @@ import type {
 } from "@/api/generated/contract";
 import type { WorkflowType } from "@/features/workflows/model";
 
+import type {
+  WeComRobotOperation,
+  WeComRobotResponse,
+} from "@/features/workflows/wecomProtocol";
+
 export const workflowQueryKeys = {
+  wecomRobots: (orgId: string, enterpriseKey: string) =>
+    ["workflows", "wecom-robots", orgId, enterpriseKey] as const,
   enterprises: (orgId: string) => ["workflows", "enterprises", orgId] as const,
   stores: (orgId: string) => ["workflows", "stores", orgId] as const,
   weeklyDiscovery: (
@@ -208,6 +217,25 @@ export async function saveWorkflowChange(
       body,
     },
     workflowsSaveEnterpriseWorkflowResponseSchema,
+  );
+}
+
+export async function runWecomRobotOperation(
+  client: WorkflowClient,
+  enterpriseKey: string,
+  operation: WeComRobotOperation,
+  signal?: AbortSignal,
+): Promise<WeComRobotResponse> {
+  return requestWebApi(
+    {
+      method: "POST",
+      path: webApiRoutes["workflows.wecomRobots"].path,
+      params: { orgId: client.orgId },
+      csrfToken: client.csrfToken,
+      ...(signal === undefined ? {} : { signal }),
+      body: workflowsWecomRobotsBodySchema.parse({ enterpriseKey, operation }),
+    },
+    workflowsWecomRobotsResponseSchema,
   );
 }
 

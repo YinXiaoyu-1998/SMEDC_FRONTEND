@@ -2,7 +2,9 @@ import { WebApiError } from "@/api/client";
 import { hasHeadquartersDataset } from "@/features/workflows/menuDatasets";
 import type {
   WorkflowsGetEnterpriseWorkflowResponse,
+  WorkflowsGetWorkflowStatusResponse,
   WorkflowsPrepareEnterpriseWorkflowChangeBody,
+  WorkflowsPrepareEnterpriseWorkflowChangeResponse,
 } from "@/api/generated/contract";
 
 export const workflowTypes = [
@@ -13,7 +15,6 @@ export const workflowTypes = [
 
 export type WorkflowType = (typeof workflowTypes)[number];
 
-/** 列表项、单项读取与保存响应结构一致，统一用单项读取的类型收窄后再渲染。 */
 export type WorkflowView = WorkflowsGetEnterpriseWorkflowResponse;
 export type WorkflowConfiguration = NonNullable<WorkflowView["configuration"]>;
 export type DailyIngestionConfiguration = Extract<
@@ -41,6 +42,16 @@ export type WeComTarget = WeComDelivery["targets"][number];
 export type WeComDiscovery = NonNullable<WorkflowView["wecomDiscovery"]>;
 export type WeComBot = WeComDiscovery["bots"][number];
 
+export type WorkflowCapability = WorkflowView["capability"];
+export type WorkflowStatus = WorkflowsGetWorkflowStatusResponse;
+export type WorkflowRun = WorkflowStatus["runs"][number];
+export type WeComHandoff = NonNullable<WorkflowRun["wecomHandoff"]>;
+export type WeComHandoffPart = WeComHandoff["parts"][number];
+export type WorkflowChangeRequest =
+  WorkflowsPrepareEnterpriseWorkflowChangeBody;
+export type WeComDeliveryImpact = NonNullable<
+  WorkflowsPrepareEnterpriseWorkflowChangeResponse["wecomDeliveryImpact"]
+>;
 export const disabledWeComDelivery: WeComDelivery = {
   enabled: false,
   targets: [],
@@ -83,7 +94,9 @@ export function wecomDeliveryAvailable(
     return false;
 
   const targetsToVerify =
-    previous?.enabled && previous.botId === delivery.botId
+    previous?.enabled &&
+    (previous.mode ?? "host") === (delivery.mode ?? "host") &&
+    previous.botId === delivery.botId
       ? delivery.targets.filter(
           (target) =>
             !previous.targets.some((saved) => sameWeComTarget(saved, target)),

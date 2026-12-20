@@ -24,7 +24,12 @@ export type WeeklyUpdateRecord = NonNullable<
 >[number];
 export type WeeklyUpdateStatus = WeeklyUpdateRecord["status"];
 
-function atLeast(version: string, major: number, minor: number, patch: number) {
+export function versionAtLeast(
+  version: string,
+  major: number,
+  minor: number,
+  patch: number,
+) {
   const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version);
   if (!match) return false;
   const [, a, b, c] = match.map(Number);
@@ -39,7 +44,7 @@ export function supportsMenuDatasets(
   return (
     capability?.id === "enterprise-workflows-v1" &&
     capability.configurationSchemaVersion === 1 &&
-    atLeast(capability.version, 1, 2, 0)
+    versionAtLeast(capability.version, 1, 2, 0)
   );
 }
 
@@ -51,7 +56,7 @@ export function supportsMenuInstallation(
 ) {
   return (
     installation.workflowPackageVersion === "1.1.0" &&
-    atLeast(installation.launcherVersion, 0, 32, 0)
+    versionAtLeast(installation.launcherVersion, 0, 32, 0)
   );
 }
 

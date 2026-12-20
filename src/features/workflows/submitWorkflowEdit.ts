@@ -82,12 +82,28 @@ export function createWorkflowSubmit({
         }
       };
 
-      if (preview.impact?.affectedWorkflows.length) {
+      if (
+        preview.impact?.affectedWorkflows.length ||
+        preview.wecomDeliveryImpact !== undefined
+      ) {
+        const storeNames =
+          change.kind === "configuration" &&
+          change.configuration.type === "weekly-business-report"
+            ? change.configuration.storeNames
+            : undefined;
         return {
           status: "impact",
           before: edit.current(base),
           after: edit.after,
           impact: preview.impact,
+          ...(preview.wecomDeliveryImpact === undefined
+            ? {}
+            : {
+                wecomImpact: {
+                  ...preview.wecomDeliveryImpact,
+                  ...(storeNames === undefined ? {} : { storeNames }),
+                },
+              }),
           confirm: commit,
         };
       }

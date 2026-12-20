@@ -10,6 +10,7 @@ import {
 } from "@/features/workflows/api";
 import { ErrorNotice } from "@/features/workflows/ErrorNotice";
 import { WeComDestinationDetails } from "@/features/workflows/WeComDelivery";
+import { WeComHandoffDetails } from "@/features/workflows/WeComHandoffResults";
 import { RecordDetails } from "@/features/workflows/WorkflowRecordList";
 import { useWorkflowText } from "@/features/workflows/text";
 
@@ -49,12 +50,21 @@ export function WeeklyDeliveryResults({
         workflowId,
         status.runActionRefs?.map(({ actionId }) => actionId) ?? [],
       );
+      const run = status.runs.find((candidate) => candidate.id === runId);
+      const configuration = run?.snapshot.configuration;
+      const serverMode =
+        configuration?.type === "weekly-business-report" &&
+        configuration.wecomDelivery?.mode === "server";
       return {
         actions: actions.filter(
           ({ identity }) =>
             identity.kind === "email" || identity.kind === "wecom",
         ),
-        discovery: status.wecomDiscovery,
+        discovery: serverMode
+          ? (status.serverWecomDiscovery ?? null)
+          : (status.wecomDiscovery ?? null),
+        handoff: run?.wecomHandoff ?? null,
+        period: run?.snapshot.window,
         nextCursor: status.nextRunActionCursor ?? null,
       };
     },
@@ -67,6 +77,8 @@ export function WeeklyDeliveryResults({
     ),
   );
   const discovery = pages[0]?.discovery;
+  const handoff = pages[0]?.handoff;
+  const period = pages[0]?.period;
 
   return (
     <details
@@ -78,9 +90,19 @@ export function WeeklyDeliveryResults({
       {open && results.isPending && !results.isError ? (
         <LoadingStatus>{w("loading")}</LoadingStatus>
       ) : null}
-      {results.isSuccess && actions.size === 0 && !results.hasNextPage ? (
+      {results.isSuccess &&
+      actions.size === 0 &&
+      !results.hasNextPage &&
+      handoff == null ? (
         <p className={styles.hint}>{w("weeklyDeliveryResultsEmpty")}</p>
       ) : null}
+      {handoff == null ? null : (
+        <WeComHandoffDetails
+          handoff={handoff}
+          discovery={discovery}
+          {...(period === undefined ? {} : { period })}
+        />
+      )}
       <div className={styles.stack}>
         {Array.from(actions.values(), ({ actionId, identity, state }) => (
           <div className={styles.subpanel} key={actionId}>

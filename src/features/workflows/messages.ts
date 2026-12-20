@@ -579,4 +579,308 @@ export const workflowMessages = {
   weeklyActionReference: ["动作编号", "Action reference"],
   executionDate: ["执行日期", "Execution date"],
   menuVersion: ["菜单数据配置版本", "Menu data config version"],
+  // #456 企业微信连接管理与服务端周报交付
+  wecomConnections: ["企业微信连接", "WeCom connections"],
+  wecomConnectionsHelp: [
+    "管理当前业务企业的企业微信机器人连接。打开或刷新此页只读取状态，不会试连或发送消息。",
+    "Manage the WeCom bot connections for the current business enterprise. Opening or refreshing this page only reads state; it never tests a connection or sends a message.",
+  ],
+  wecomRefreshConnections: ["刷新连接状态", "Refresh connection status"],
+  wecomConnectionsRefreshed: [
+    "已读取最新连接状态。",
+    "Latest connection state loaded.",
+  ],
+  wecomConnectionsEmpty: [
+    "尚未连接企业微信机器人。",
+    "No WeCom bot connection yet.",
+  ],
+  wecomConnect: ["连接机器人", "Connect bot"],
+  wecomConnectTitle: ["连接企业微信机器人", "Connect a WeCom bot"],
+  wecomConnectHelp: [
+    "提交凭据后，企业智脑将通过企业微信长连接接收消息。同一机器人只能有一条有效长连接订阅。",
+    "After you submit the credential, SMEDC uses a WeCom long connection to receive messages. A bot can have only one active long-connection subscription.",
+  ],
+  wecomConnectWarning: [
+    "提交后，该 Bot ID 的其他长连接订阅会被替换，原接收程序将断开。请确认凭据属于这个机器人，并确认你希望切换。",
+    "Submitting replaces any other long-connection subscription for this Bot ID; the previous receiver will disconnect. Confirm that the credential belongs to this bot and that you intend to switch.",
+  ],
+  wecomConnectAck: [
+    "我确认使用此凭据，并替换该机器人的现有订阅",
+    "I confirm this credential and that it replaces the bot's existing subscription",
+  ],
+  wecomBotId: ["Bot ID（机器人 ID）", "Bot ID"],
+  wecomDisplayName: ["备注名称", "Display name"],
+  wecomSecret: ["Secret（机器人密钥）", "Secret (bot credential)"],
+  wecomSecretNew: ["新的 Secret", "New secret"],
+  wecomSecretStored: [
+    "密钥只用于本次提交，不会回显，也不会保存在浏览器中。",
+    "The secret is used only for this submission. It is never shown again or stored in the browser.",
+  ],
+  wecomRotateSecret: ["轮换密钥", "Rotate secret"],
+  wecomRotateTitle: ["轮换企业微信机器人密钥", "Rotate the WeCom bot secret"],
+  wecomRotateHelp: [
+    "轮换后，服务端会用新密钥重新认证连接；原有发送验证需要重新确认，确认前不会发送周报。",
+    "After rotation, the server reconnects with the new secret. Existing send verification must be confirmed again before any weekly report is sent.",
+  ],
+  wecomRotateAck: [
+    "我确认已经更新该机器人的密钥，并轮换服务端保存的凭据",
+    "I confirm the bot secret was updated and want to rotate the stored credential",
+  ],
+  wecomRobotId: ["机器人连接 ID", "Bot connection ID"],
+  wecomVersion: ["配置版本", "Version"],
+  wecomConnectionState: ["连接状态", "Connection state"],
+  wecomRobotState_connecting: ["正在连接", "Connecting"],
+  wecomRobotState_online: ["在线", "Online"],
+  wecomRobotState_offline: ["离线", "Offline"],
+  wecomRobotState_disabled: ["已停用", "Disabled"],
+  wecomRobotState_error: ["异常", "Error"],
+  wecomTargetState: ["绑定状态", "Binding state"],
+  wecomTargetState_pending: ["待确认", "Pending confirmation"],
+  wecomTargetState_bound: ["已绑定", "Bound"],
+  wecomTargetState_revoked: ["已撤销", "Revoked"],
+  wecomRobotConflict: [
+    "连接或会话已变化。请关闭窗口，刷新后核对当前版本。",
+    "The connection or conversation changed. Close this dialog, refresh and check the current version.",
+  ],
+  wecomRobotInUse: [
+    "这个 Bot ID 已有归属，请先核对现有连接。",
+    "This Bot ID is already registered. Check the existing connection.",
+  ],
+  wecomRobotKey: [
+    "密钥暂不可用，请联系管理员检查凭据服务。",
+    "The credential is unavailable. Ask an administrator to check the credential service.",
+  ],
+  wecomRobotStores: [
+    "门店范围已变化。请重新核对企业和门店。",
+    "The store scope changed. Check the enterprise and stores again.",
+  ],
+  wecomRobotOffline: [
+    "机器人未在线。请先检查连接，再刷新状态。",
+    "This bot is offline. Check the connection and refresh its status.",
+  ],
+  wecomRobotReplaced: [
+    "其他程序已连接这个机器人。请先核对订阅归属。",
+    "Another program connected to this bot. Check who should own the subscription.",
+  ],
+  wecomRobotCredentials: [
+    "企业微信未接受凭据。请核对 Bot ID 和密钥。",
+    "WeCom rejected the credentials. Check the Bot ID and secret.",
+  ],
+  wecomVerificationRequested: [
+    "已申请验证。请在原会话核对文字和附件，再刷新连接状态。",
+    "Verification requested. Check for the message and attachment in the original conversation, then refresh the connection status.",
+  ],
+  wecomTextFailed: ["文字发送失败", "Text delivery failed"],
+  wecomFileFailed: ["附件发送失败", "Attachment delivery failed"],
+  wecomTextUnknown: [
+    "文字发送结果未知，请先核对原会话",
+    "Text delivery is unknown. Check the original conversation first.",
+  ],
+  wecomFileUnknown: [
+    "附件发送结果未知，请先核对原会话",
+    "Attachment delivery is unknown. Check the original conversation first.",
+  ],
+  wecomNoTargets: [
+    "尚无收件会话。请先生成绑定码，再在原会话中发送。",
+    "No conversations yet. Generate a binding code and send it in the target conversation.",
+  ],
+  wecomNoStoresForPair: [
+    "请先在驾驶舱范围中保存门店，再生成绑定码。",
+    "Save stores in the cockpit scope before generating a binding code.",
+  ],
+  wecomTextVerified: ["文字验证", "Text verification"],
+  wecomFileVerified: ["附件验证", "Attachment verification"],
+  wecomProof: [
+    "原会话中的 6 位数字",
+    "Six digits from the original conversation",
+  ],
+  wecomProofHelp: [
+    "输入发消息的人自选的 6 位数字，保留开头的 0。",
+    "Enter the six digits chosen by the sender, including any leading zeroes.",
+  ],
+  wecomProofMismatch: [
+    "数字不匹配，尚未绑定。请与发送人核对原会话后再试。",
+    "The digits did not match. Check the original conversation with the sender and try again.",
+  ],
+  wecomPairExpired: [
+    "绑定码已失效。请重新生成绑定码。",
+    "This binding code has expired. Generate a new code.",
+  ],
+  wecomConfirmUnknown: [
+    "尚未确认绑定。请关闭窗口，刷新连接状态后核对。",
+    "Binding is unconfirmed. Close this dialog and refresh the connection status.",
+  ],
+  wecomPairDigits: ["自选6位数字", "<six digits>"],
+  wecomPair: ["生成绑定码", "Generate binding code"],
+  wecomPairTitle: ["生成企业微信绑定码", "Generate a WeCom binding code"],
+  wecomPairHelp: [
+    "选择会话类型、备注和允许的门店。生成新码后，这个机器人的旧码和待确认请求会失效。",
+    "Choose a conversation type, label and allowed stores. A new code invalidates this bot’s previous codes and pending requests.",
+  ],
+  wecomPairDisplayName: ["会话备注", "Conversation label"],
+  wecomPairDisplayNameHelp: [
+    "无法取得群名时，用这个备注与原会话核对。",
+    "When the group name is unavailable, use this label to check the original conversation.",
+  ],
+  wecomPairStoreScope: ["允许的门店范围", "Allowed store scope"],
+  wecomPairCodeTitle: ["一次性绑定码", "One-time binding code"],
+  wecomPairCodeExpires: ["有效至", "Valid until"],
+  wecomPairCodeHelp: [
+    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。发送后刷新连接状态，与发送人核对原会话和数字。",
+    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. Refresh the connection status and check the conversation and digits with the sender.",
+  ],
+  wecomPairCodeDismiss: ["清除绑定码", "Clear binding code"],
+  wecomPairCodeOnce: [
+    "绑定码只在生成后显示一次。收到消息后，下方会出现待确认的会话。",
+    "The binding code is shown once after generation. After a matching message arrives, a pending conversation appears below.",
+  ],
+  wecomConfirmTarget: ["确认绑定", "Confirm binding"],
+  wecomConfirmTargetTitle: [
+    "确认绑定企业微信会话",
+    "Confirm the WeCom conversation",
+  ],
+  wecomConfirmTargetHelp: [
+    "请与发送人核对原会话、机器人、发送时间和门店范围。确认绑定后，还需验证文字和附件。",
+    "Check the original conversation, bot, time and allowed stores with the sender. Verify text and attachment delivery after binding.",
+  ],
+  wecomTestTarget: ["发送验证", "Send verification"],
+  wecomTestTargetTitle: [
+    "发送无业务验证样例",
+    "Send a non-business verification sample",
+  ],
+  wecomTestTargetHelp: [
+    "将向该已绑定会话发送企业智脑固定的无业务验证样例，分别验证文字与附件是否可达。不会发送周报或任何企业数据。结果未知时先核对，不要重复发送。",
+    "SMEDC will send its fixed non-business verification sample to this bound conversation to check reaching it with text and an attachment. No report or enterprise data is sent. If the outcome is unknown, check first and do not send again.",
+  ],
+  wecomRevokeTarget: ["撤销绑定", "Revoke binding"],
+  wecomRevokeTargetTitle: [
+    "撤销企业微信会话绑定",
+    "Revoke the WeCom conversation binding",
+  ],
+  wecomRevokeTargetHelp: [
+    "撤销后该会话不能接收周报；已确认的发送记录继续保留。",
+    "After revocation this conversation cannot receive weekly reports. Confirmed send records remain.",
+  ],
+  wecomDisable: ["停用连接", "Disable connection"],
+  wecomDisableTitle: [
+    "停用企业微信机器人连接",
+    "Disable the WeCom bot connection",
+  ],
+  wecomDisableHelp: [
+    "停用会先阻止新领取，再关闭长连接订阅。已绑定会话保留，重新启用后仍需再次验证。",
+    "Disabling first stops new claims, then closes the long-connection subscription. Bound conversations remain, but must be verified again after re-enabling.",
+  ],
+  wecomEnable: ["启用连接", "Enable connection"],
+  wecomEnableTitle: [
+    "启用企业微信机器人连接",
+    "Enable the WeCom bot connection",
+  ],
+  wecomEnableHelp: [
+    "重新启用后服务端会重新认证连接；发送前仍需完成发送验证。",
+    "Re-enabling authenticates the connection again. Send verification is still required before delivery.",
+  ],
+  wecomRemove: ["移除连接", "Remove connection"],
+  wecomRemoveTitle: [
+    "移除企业微信机器人连接",
+    "Remove the WeCom bot connection",
+  ],
+  wecomRemoveHelp: [
+    "移除后凭据访问与全部绑定会被撤销，历史记录保留。此操作不可撤销，也不会转给其他企业。",
+    "Removing revokes credential access and every binding while retaining history. This cannot be undone and never transfers to another enterprise.",
+  ],
+  wecomDeliveryMode: ["企业微信发送方式", "WeCom delivery method"],
+  wecomModeHost: [
+    "执行电脑发送（企业微信 CLI）",
+    "Assigned computer (WeCom CLI)",
+  ],
+  wecomModeServer: ["企业智脑服务端发送", "SMEDC server"],
+  wecomModeHostHint: [
+    "沿用现有方式：执行电脑使用本机企业微信 CLI 发送。",
+    "Uses the existing path: the assigned computer sends with its local WeCom CLI.",
+  ],
+  wecomModeServerHint: [
+    "执行电脑生成并上传报告后，由企业智脑服务端向已绑定会话发送说明和 HTML 附件。",
+    "After the assigned computer generates and uploads the report, the SMEDC server sends the summary and HTML attachment to bound conversations.",
+  ],
+  wecomEffectiveFrom: ["生效报告期（周一）", "Effective from (Monday)"],
+  wecomEffectiveFromHelp: [
+    "选择首个由服务端接管的报告周的周一。请先核对更早报告期的投递状态。",
+    "Choose the Monday of the first reporting week to be handled by the server. Check delivery of earlier reports first.",
+  ],
+  wecomEffectiveFromInvalid: [
+    "生效报告期必须是周一，使用 YYYY-MM-DD 日期。",
+    "The effective date must be a Monday in YYYY-MM-DD format.",
+  ],
+  wecomCandidateSourceServer: ["候选来源服务端", "Server candidate source"],
+  serverWecomCandidatesStale: [
+    "服务端候选已过期，请刷新候选。",
+    "The server candidate list is stale. Refresh candidates.",
+  ],
+  serverWecomCandidatesEmpty: [
+    "尚无已绑定并验证通过的企业微信会话。请先在下方「企业微信连接」完成绑定和验证。",
+    "No bound and verified WeCom conversation is available. Complete binding and verification in WeCom connections below first.",
+  ],
+  serverWecomCandidatesHelp: [
+    "候选由企业智脑服务端按当前保存的门店范围筛选，只列出可用于服务端交付的绑定会话。",
+    "The SMEDC server filters candidates by the currently saved store scope and lists only bound conversations eligible for server delivery.",
+  ],
+  serverWecomInvalid: [
+    "启用服务端企业微信需选择已验证的机器人、至少一个已绑定会话，并填写周一的生效报告期。",
+    "Server WeCom delivery requires a verified bot, at least one bound conversation and a Monday effective date.",
+  ],
+  serverWecomUnsupported: [
+    "当前服务端尚未开启企业微信服务端交付。",
+    "This service does not enable server-side WeCom delivery yet.",
+  ],
+  serverWecomNoInstallation: [
+    "启用服务端发送前，请先为任务指定执行电脑并完成任务包 1.2.0+、客户端 0.34.0+ 的安装。",
+    "Before enabling server delivery, assign a computer and install workflow package 1.2.0+ and launcher 0.34.0+.",
+  ],
+  serverWecomVersionIncompatible: [
+    "当前执行电脑的任务包或客户端版本不足。服务端发送需要任务包 1.2.0+ 和客户端 0.34.0+。",
+    "The assigned computer's workflow package or client is too old. Server delivery requires workflow package 1.2.0+ and launcher 0.34.0+.",
+  ],
+  wecomUnavailableSelectionHelp: [
+    "已保存的选项中有当前不可用的项。请取消勾选失效会话后保存；如需恢复，请到下方「企业微信连接」完成绑定和验证。",
+    "Some saved choices are currently unavailable. Uncheck the unavailable conversations and save; to restore them, complete binding and verification in WeCom connections below.",
+  ],
+  wecomManageConnections: ["企业微信连接", "WeCom connections"],
+  wecomHandoff: ["企业微信接管结果", "WeCom handoff result"],
+  wecomHandoffState_pending: ["待交接", "Awaiting handoff"],
+  wecomHandoffState_accepted: [
+    "已受理，待确认",
+    "Accepted, awaiting confirmation",
+  ],
+  wecomHandoffState_confirmed: ["已确认", "Confirmed"],
+  wecomHandoffState_partial: ["部分成功", "Partially complete"],
+  wecomHandoffState_unknown: ["结果未知，先核对", "Unknown; check first"],
+  wecomHandoffState_blocked: ["已阻止", "Blocked"],
+  wecomHandoffPart_pending: ["待发送", "Pending"],
+  wecomHandoffPart_confirmed: ["已确认", "Confirmed"],
+  wecomHandoffPart_failed: ["失败", "Failed"],
+  wecomHandoffPart_unknown: ["结果未知", "Unknown"],
+  wecomHandoffPart_blocked: ["已阻止", "Blocked"],
+  wecomHandoffArtifactHash: ["报告文件摘要", "Report file digest"],
+  wecomHandoffNoParts: [
+    "未记录企业微信发送部分。",
+    "No WeCom delivery parts recorded.",
+  ],
+  wecomHandoffHelp: [
+    "企业微信成功回包表示接口受理，不代表已读。未知或失败请先核对原动作回执。",
+    "A successful WeCom response means acceptance, not that it was read. For unknown or failed items, check the original action receipt first.",
+  ],
+  wecomImpactReviewTitle: ["企业微信交付预览", "WeCom delivery preview"],
+  wecomImpactChannel: ["交付渠道", "Delivery channel"],
+  wecomChannelValue: ["企业微信", "WeCom"],
+  wecomImpactPartsNote: [
+    "每个会话将收到报告期说明和 HTML 附件。",
+    "Each destination is expected to receive two parts: the reporting-period message and the HTML attachment.",
+  ],
+  wecomImpactHint: [
+    "请核对生效报告期、连接、全部目标和门店范围。保存时按这次预览摘要与当前版本复核；发生变化会要求重新预览。",
+    "Check the effective period, connection, all destinations and store scope. Saving rechecks this preview digest and current versions; if anything changed, a new preview is required.",
+  ],
+  targets: ["收件会话", "Conversations"],
+  mode: ["发送方式", "Delivery mode"],
+  effectiveFrom: ["生效报告期", "Effective from"],
 } as const satisfies TextDictionary;
