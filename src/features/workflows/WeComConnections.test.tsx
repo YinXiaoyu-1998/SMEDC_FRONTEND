@@ -154,7 +154,6 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
     textVerified: false,
     fileVerified: false,
     checkedAt: "2026-01-01T00:00:00.000Z",
-    proof: "原会话短语-42",
   };
   let robot: WeComRobot = { ...ROBOT, targets: [] };
   const operations = setupHandler((operation) => {
@@ -174,13 +173,13 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
         };
         return {
           robots: [robot],
-          code: "PAIR-CODE-123",
-          expiresAt: "2026-01-01T00:15:00.000Z",
+          code: "SMEDC-ABCD-1234",
+          expiresAt: new Date(Date.now() + 600000).toISOString(),
         };
       case "confirm":
         expect(operation).toMatchObject({
           targetId: pending.id,
-          proof: pending.proof,
+          proof: "054321",
         });
         robot = {
           ...robot,
@@ -234,7 +233,9 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
   expect(pair.getByRole("button", { name: "生成绑定码" })).toBeEnabled();
   fireEvent.click(pair.getByRole("button", { name: "生成绑定码" }));
 
-  expect(await screen.findByText("PAIR-CODE-123")).toBeVisible();
+  expect(
+    await screen.findByText("绑定 SMEDC-ABCD-1234 自选6位数字"),
+  ).toBeVisible();
   expect(screen.getByText("一次性绑定码")).toBeVisible();
   expect(screen.getByText(/有效期至|有效至/)).toBeVisible();
   expect(screen.getByText("待确认")).toBeVisible();
@@ -243,8 +244,12 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
   const confirm = within(
     screen.getByRole("dialog", { name: "确认绑定企业微信会话" }),
   );
-  expect(confirm.getByText("原会话核对短语")).toBeVisible();
-  expect(confirm.getByText("原会话短语-42")).toBeVisible();
+  const proof = confirm.getByLabelText("原会话中的 6 位数字");
+  expect(proof).toHaveAttribute("type", "password");
+  expect(proof).toHaveValue("");
+  fireEvent.change(proof, { target: { value: "12345x" } });
+  expect(confirm.getByRole("button", { name: "确认绑定" })).toBeDisabled();
+  fireEvent.change(proof, { target: { value: "054321" } });
   fireEvent.click(confirm.getByRole("button", { name: "确认绑定" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -371,4 +376,101 @@ it("renders the connection management in English as well", async () => {
   expect(await screen.findByText("Online")).toBeVisible();
   expect(screen.getByRole("button", { name: "Connect bot" })).toBeVisible();
   expect(screen.getByText("Text verification")).toBeVisible();
+});
+
+it("keeps a rejected pairing unbound, clears the proof and uses the new version on retry", async () => {
+  let robot: WeComRobot = {
+    ...ROBOT,
+    targets: [
+      { ...TARGET, state: "pending", textVerified: false, fileVerified: false },
+    ],
+  };
+  const operations = setupHandler((op) => {
+    if (op.kind === "confirm") {
+      const expired = robot.version === 4;
+      robot = {
+        ...robot,
+        version: robot.version + 1,
+        targets: [
+          {
+            ...robot.targets[0]!,
+            state: expired ? "revoked" : "pending",
+            reason: expired ? "PAIRING_EXPIRED" : "PROOF_MISMATCH",
+          },
+        ],
+      };
+    }
+    return { robots: [robot] };
+  });
+  renderConnections();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "确认绑定 财务工作群" }),
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  const input = dialog.getByLabelText("原会话中的 6 位数字");
+  const submit = dialog.getByRole("button", { name: "确认绑定" });
+  fireEvent.change(input, { target: { value: "654321" } });
+  fireEvent.click(submit);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(/数字不匹配/);
+  expect(input).toHaveValue("");
+  expect(submit).toBeDisabled();
+  fireEvent.change(input, { target: { value: "123456" } });
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(dialog.getByRole("alert")).toHaveTextContent(/绑定码已失效/),
+  );
+  expect(submit).toBeDisabled();
+  expect(operations.slice(1)).toMatchObject([
+    { version: 3, proof: "654321" },
+    { version: 4, proof: "123456" },
+  ]);
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  expect(
+    screen.queryByRole("button", { name: /确认绑定 财务工作群/ }),
+  ).toBeNull();
+  expect(screen.queryByText("已读取最新连接状态。")).toBeNull();
+});
+
+it("clears a failed credential immediately and discards all drafts on enterprise switch", async () => {
+  const client = { orgId: "org-1", csrfToken: "csrf-1" };
+  const cache = createTestQueryClient(null);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as {
+        enterpriseKey: string;
+        operation: WeComRobotOperation;
+      };
+      if (body.operation.kind === "rotate") throw new Error("network");
+      return jsonResponse({
+        robots: body.enterpriseKey === "enterprise-1" ? [ROBOT] : [],
+      });
+    }),
+  );
+  const panel = (enterpriseKey: string) => (
+    <AppProviders queryClient={cache}>
+      <WeComConnectionsSection
+        client={client}
+        enterpriseKey={enterpriseKey}
+        enterpriseName={enterpriseKey}
+        storeNames={["门店A"]}
+      />
+    </AppProviders>
+  );
+  const view = render(panel("enterprise-1"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "轮换密钥 经营周报机器人" }),
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  const secret = dialog.getByLabelText(/新的 Secret/);
+  fireEvent.change(secret, { target: { value: "synthetic-value" } });
+  fireEvent.click(dialog.getByRole("checkbox"));
+  fireEvent.click(dialog.getByRole("button", { name: "轮换密钥" }));
+  await dialog.findByRole("alert");
+  expect(secret).toHaveValue("");
+  fireEvent.change(secret, { target: { value: "draft" } });
+  view.rerender(panel("enterprise-2"));
+  expect(await screen.findByText("尚未连接企业微信机器人。")).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByText("经营周报机器人")).toBeNull();
 });

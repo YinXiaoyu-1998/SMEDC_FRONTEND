@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
+import { Field } from "@/ui/Field";
+import { WorkflowEditError } from "@/features/workflows/recordEdits";
 import { ActionButton } from "@/ui/ActionButton";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { LoadingStatus } from "@/ui/LoadingStatus";
@@ -73,6 +75,27 @@ function formatDateTime(value: string, locale: "en" | "zh"): string {
       });
 }
 
+const reasonKeys: Readonly<Record<string, string>> = {
+  PAIRING_EXPIRED: "wecomPairExpired",
+  PROOF_MISMATCH: "wecomProofMismatch",
+  replaced: "wecomRobotReplaced",
+  credentials_rejected: "wecomRobotCredentials",
+  network_error: "wecomRobotOffline",
+  connection_lost: "wecomRobotOffline",
+  reconnect_exhausted: "wecomRobotOffline",
+  sdk_unavailable: "unavailable",
+  text_failed: "wecomTextFailed",
+  file_failed: "wecomFileFailed",
+  text_unknown: "wecomTextUnknown",
+  file_unknown: "wecomFileUnknown",
+};
+function connectionReason(reason: string, w: (key: string) => string) {
+  return reason
+    .split(",")
+    .map((code) => w(reasonKeys[code] ?? "unavailable"))
+    .join(" · ");
+}
+
 function TargetDetails({ target }: { readonly target: WeComRobotTarget }) {
   const { w, locale } = useWorkflowText();
   return (
@@ -102,10 +125,12 @@ function TargetDetails({ target }: { readonly target: WeComRobotTarget }) {
             ]),
         ...(target.reason === undefined
           ? []
-          : [{ label: w("reason"), value: target.reason }]),
-        ...(target.proof === undefined
-          ? []
-          : [{ label: w("wecomProof"), value: target.proof }]),
+          : [
+              {
+                label: w("reason"),
+                value: connectionReason(target.reason, w),
+              },
+            ]),
       ]}
     />
   );
@@ -134,6 +159,7 @@ function TargetItem({
             label={w("wecomConfirmTarget")}
             aria-label={`${w("wecomConfirmTarget")} ${target.displayName}`}
             variant="secondary"
+            disabled={robot.state !== "online"}
             onRun={() => onAction({ kind: "confirm", robot, target })}
           />
         ) : null}
@@ -142,6 +168,7 @@ function TargetItem({
             label={w("wecomTestTarget")}
             aria-label={`${w("wecomTestTarget")} ${target.displayName}`}
             variant="secondary"
+            disabled={robot.state !== "online"}
             onRun={() => onAction({ kind: "test", robot, target })}
           />
         ) : null}
@@ -180,7 +207,12 @@ function RobotPanel({
           { label: w("wecomVersion"), value: String(robot.version) },
           ...(robot.reason === undefined
             ? []
-            : [{ label: w("reason"), value: robot.reason }]),
+            : [
+                {
+                  label: w("reason"),
+                  value: connectionReason(robot.reason, w),
+                },
+              ]),
           ...(robot.checkedAt === undefined
             ? []
             : [
@@ -196,7 +228,7 @@ function RobotPanel({
           label={w("wecomPair")}
           aria-label={`${w("wecomPair")} ${robot.displayName}`}
           variant="secondary"
-          disabled={!canPair}
+          disabled={!canPair || robot.state !== "online"}
           onRun={() => onAction({ kind: "pair", robot })}
         />
         <ActionButton
@@ -265,7 +297,9 @@ function PairingCodePanel({
         {w("wecomBot")}：{pairing.robotName}
       </p>
       <p>
-        <code dir="ltr">{pairing.code}</code>
+        <code dir="ltr">
+          绑定 {pairing.code} {w("wecomPairDigits")}
+        </code>
       </p>
       {pairing.expiresAt === undefined ? null : (
         <p className={styles.hint}>
@@ -303,6 +337,7 @@ function ConnectDialog({
     botId.trim() !== "" &&
     displayName.trim() !== "" &&
     secret !== "" &&
+    !/\s/.test(secret) &&
     confirmed;
 
   return (
@@ -315,6 +350,8 @@ function ConnectDialog({
       trigger={trigger}
       fallbackFocus={connectionFocusFallback}
       onSubmit={async () => {
+        setSecret("");
+        setConfirmed(false);
         await onResult({
           kind: "connect",
           botId: botId.trim(),
@@ -342,6 +379,7 @@ function ConnectDialog({
         label={w("wecomSecret")}
         value={secret}
         type="password"
+        maxLength={512}
         required
         onChange={setSecret}
       />
@@ -378,11 +416,13 @@ function RotateDialog({
       title={w("wecomRotateTitle")}
       description={w("wecomRotateHelp")}
       actionLabel={w("wecomRotateSecret")}
-      disabled={secret === "" || !confirmed}
+      disabled={secret === "" || /\s/.test(secret) || !confirmed}
       onClose={onClose}
       trigger={trigger}
       fallbackFocus={connectionFocusFallback}
       onSubmit={async () => {
+        setSecret("");
+        setConfirmed(false);
         await onResult({
           kind: "rotate",
           id: robot.id,
@@ -403,6 +443,7 @@ function RotateDialog({
         label={w("wecomSecretNew")}
         value={secret}
         type="password"
+        maxLength={512}
         required
         onChange={setSecret}
       />
@@ -523,22 +564,45 @@ function ConfirmTargetDialog({
   readonly trigger: HTMLElement | null;
 }) {
   const { w } = useWorkflowText();
+  const [proof, setProof] = useState("");
+  const [version, setVersion] = useState(robot.version);
+  const [closed, setClosed] = useState(false);
   return (
     <WorkflowEditDialog
       title={w("wecomConfirmTargetTitle")}
       description={w("wecomConfirmTargetHelp")}
       actionLabel={w("wecomConfirmTarget")}
+      disabled={closed || !/^[0-9]{6}$/.test(proof)}
       onClose={onClose}
       trigger={trigger}
       fallbackFocus={connectionFocusFallback}
       onSubmit={async () => {
-        await onResult({
+        setProof("");
+        const response = await onResult({
           kind: "confirm",
           id: robot.id,
-          version: robot.version,
+          version,
           targetId: target.id,
-          ...(target.proof === undefined ? {} : { proof: target.proof }),
+          proof,
         });
+        const updated = response.robots.find((item) => item.id === robot.id);
+        const binding = updated?.targets.find((item) => item.id === target.id);
+        if (binding?.state !== "bound") {
+          if (
+            updated &&
+            binding?.state === "pending" &&
+            binding.reason === "PROOF_MISMATCH"
+          ) {
+            setVersion(updated.version);
+            throw new WorkflowEditError("wecomProofMismatch");
+          }
+          setClosed(true);
+          throw new WorkflowEditError(
+            binding?.reason === "PAIRING_EXPIRED"
+              ? "wecomPairExpired"
+              : "wecomConfirmUnknown",
+          );
+        }
         return { status: "saved" };
       }}
     >
@@ -546,6 +610,19 @@ function ConfirmTargetDialog({
         <strong>{target.displayName}</strong> · {w(target.chatType)}
       </p>
       <TargetDetails target={target} />
+      {closed ? null : (
+        <Field label={w("wecomProof")} required hint={w("wecomProofHelp")}>
+          <input
+            type="password"
+            autoComplete="off"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            value={proof}
+            onChange={(e) => setProof(e.currentTarget.value)}
+          />
+        </Field>
+      )}
     </WorkflowEditDialog>
   );
 }
@@ -704,7 +781,18 @@ function RobotStateDialog({
   );
 }
 
-export function WeComConnectionsSection({
+export function WeComConnectionsSection(
+  props: Parameters<typeof EnterpriseConnections>[0],
+) {
+  return (
+    <EnterpriseConnections
+      key={JSON.stringify([props.client.orgId, props.enterpriseKey])}
+      {...props}
+    />
+  );
+}
+
+function EnterpriseConnections({
   client,
   enterpriseKey,
   enterpriseName,
@@ -722,13 +810,36 @@ export function WeComConnectionsSection({
   const queryKey = workflowQueryKeys.wecomRobots(client.orgId, enterpriseKey);
   const robotsQuery = useQuery({
     queryKey,
-    queryFn: () =>
-      runWecomRobotOperation(client, enterpriseKey, { kind: "list" }),
+    queryFn: async ({ signal }) => {
+      const { robots } = await runWecomRobotOperation(
+        client,
+        enterpriseKey,
+        {
+          kind: "list",
+        },
+        signal,
+      );
+      return { robots };
+    },
+    gcTime: 0,
     retry: false,
   });
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [action, setAction] = useState<RobotAction | null>(null);
   const [pairing, setPairing] = useState<PairingCode | null>(null);
-  const [notice, setNotice] = useState(false);
+  useEffect(() => {
+    if (!pairing?.expiresAt) return;
+    const until = Date.parse(pairing.expiresAt) - Date.now();
+    const timer = window.setTimeout(() => setPairing(null), Math.max(0, until));
+    return () => window.clearTimeout(timer);
+  }, [pairing]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
 
   const open = (next: RobotAction) => {
@@ -737,7 +848,8 @@ export function WeComConnectionsSection({
         ? document.activeElement
         : null,
     );
-    setNotice(false);
+    setNotice(null);
+    setPairing(null);
     setAction(next);
   };
   const close = () => setAction(null);
@@ -751,13 +863,31 @@ export function WeComConnectionsSection({
         enterpriseKey,
         operation,
       );
-      queryClient.setQueryData(queryKey, response);
-      setNotice(true);
-      setPairing((current) => (operation.kind === "pair" ? current : null));
+      if (!mounted.current) return response;
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      if (!mounted.current) return response;
+      // Only the open pairing panel may hold the one-time code.
+      queryClient.setQueryData(queryKey, { robots: response.robots });
+      const confirmed =
+        operation.kind !== "confirm" ||
+        response.robots.some(
+          (robot) =>
+            robot.id === operation.id &&
+            robot.targets.some(
+              (target) =>
+                target.id === operation.targetId && target.state === "bound",
+            ),
+        );
+      if (confirmed)
+        setNotice(
+          operation.kind === "test"
+            ? "wecomVerificationRequested"
+            : "wecomConnectionsRefreshed",
+        );
       onChanged?.();
       return response;
     } catch (error) {
-      void robotsQuery.refetch();
+      if (mounted.current) void robotsQuery.refetch();
       throw error;
     }
   };
@@ -770,7 +900,7 @@ export function WeComConnectionsSection({
       title={w("wecomConnections")}
       description={w("wecomConnectionsHelp")}
     >
-      <div className={styles.stack}>
+      <div className={styles.stack} id="wecom-connections" tabIndex={-1}>
         <p className={styles.hint}>
           {w("enterprise")}：{enterpriseName}
         </p>
@@ -780,8 +910,12 @@ export function WeComConnectionsSection({
             variant="secondary"
             busy={robotsQuery.isFetching}
             onRun={() => {
+              setNotice(null);
               void robotsQuery.refetch().then((result) => {
-                if (!result.isError) setNotice(true);
+                if (!result.isError && mounted.current) {
+                  setNotice("wecomConnectionsRefreshed");
+                  onChanged?.();
+                }
               });
             }}
           />
@@ -793,7 +927,7 @@ export function WeComConnectionsSection({
         </div>
         {notice ? (
           <p className={styles.success} role="status">
-            {w("wecomConnectionsRefreshed")}
+            {w(notice)}
           </p>
         ) : null}
         <ErrorNotice error={robotsQuery.error} />

@@ -10498,6 +10498,9 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "serverWecom": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -10599,19 +10602,19 @@
                 "type": "object",
                 "properties": {
                   "schemaVersion": {
-                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema29"
-                  },
-                  "timezone": {
-                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema30"
-                  },
-                  "sourceAccounts": {
                     "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema31"
                   },
-                  "storeMappings": {
+                  "timezone": {
+                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema32"
+                  },
+                  "sourceAccounts": {
                     "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema33"
                   },
-                  "exclusions": {
+                  "storeMappings": {
                     "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema35"
+                  },
+                  "exclusions": {
+                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema37"
                   }
                 },
                 "required": [
@@ -10649,37 +10652,20 @@
             ],
             "additionalProperties": false
           },
+          "serverWecomDiscovery": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema39"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "wecomDiscovery": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "discoveredAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "bots": {
-                    "maxItems": 10,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema37"
-                    }
-                  },
-                  "installationId": {
-                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema0"
-                  },
-                  "deviceAlias": {
-                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema6"
-                  }
-                },
-                "required": [
-                  "discoveredAt",
-                  "bots",
-                  "installationId",
-                  "deviceAlias"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema39"
               },
               {
                 "type": "null"
@@ -11036,8 +11022,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema24"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema26"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema27"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema28"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -11083,45 +11075,54 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_getEnterpriseWorkflow___schema26": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_getEnterpriseWorkflow___schema27": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_getEnterpriseWorkflow___schema28": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema27"
+              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema29"
             }
           },
-          "r_workflows_getEnterpriseWorkflow___schema27": {
+          "r_workflows_getEnterpriseWorkflow___schema29": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema25"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema28"
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema30"
               }
             },
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_getEnterpriseWorkflow___schema28": {
+          "r_workflows_getEnterpriseWorkflow___schema30": {
             "type": "string",
             "enum": ["single", "group"]
           },
-          "r_workflows_getEnterpriseWorkflow___schema29": {
+          "r_workflows_getEnterpriseWorkflow___schema31": {
             "type": "number",
             "const": 1
           },
-          "r_workflows_getEnterpriseWorkflow___schema30": {
+          "r_workflows_getEnterpriseWorkflow___schema32": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_getEnterpriseWorkflow___schema31": {
+          "r_workflows_getEnterpriseWorkflow___schema33": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema32"
+              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema34"
             }
           },
-          "r_workflows_getEnterpriseWorkflow___schema32": {
+          "r_workflows_getEnterpriseWorkflow___schema34": {
             "type": "object",
             "properties": {
               "product": {
@@ -11149,14 +11150,14 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_getEnterpriseWorkflow___schema33": {
+          "r_workflows_getEnterpriseWorkflow___schema35": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema34"
+              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema36"
             }
           },
-          "r_workflows_getEnterpriseWorkflow___schema34": {
+          "r_workflows_getEnterpriseWorkflow___schema36": {
             "type": "object",
             "properties": {
               "source": {
@@ -11169,14 +11170,14 @@
             "required": ["source", "storeName"],
             "additionalProperties": false
           },
-          "r_workflows_getEnterpriseWorkflow___schema35": {
+          "r_workflows_getEnterpriseWorkflow___schema37": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema36"
+              "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema38"
             }
           },
-          "r_workflows_getEnterpriseWorkflow___schema36": {
+          "r_workflows_getEnterpriseWorkflow___schema38": {
             "type": "object",
             "properties": {
               "source": {
@@ -11191,40 +11192,70 @@
             "required": ["source", "reason"],
             "additionalProperties": false
           },
-          "r_workflows_getEnterpriseWorkflow___schema37": {
+          "r_workflows_getEnterpriseWorkflow___schema39": {
+            "type": "object",
+            "properties": {
+              "discoveredAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "bots": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema40"
+                }
+              },
+              "installationId": {
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema0"
+              },
+              "deviceAlias": {
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema6"
+              }
+            },
+            "required": [
+              "discoveredAt",
+              "bots",
+              "installationId",
+              "deviceAlias"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_getEnterpriseWorkflow___schema40": {
             "type": "object",
             "properties": {
               "botId": {
                 "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema25"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema38"
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema41"
               },
               "targets": {
                 "maxItems": 200,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema39"
+                  "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema42"
                 }
               }
             },
             "required": ["botId", "displayName", "targets"],
             "additionalProperties": false
           },
-          "r_workflows_getEnterpriseWorkflow___schema38": {
+          "r_workflows_getEnterpriseWorkflow___schema41": {
             "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema6"
           },
-          "r_workflows_getEnterpriseWorkflow___schema39": {
+          "r_workflows_getEnterpriseWorkflow___schema42": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema25"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema28"
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema30"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema38"
+                "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema41"
               }
             },
             "required": ["chatId", "chatType", "displayName"],
@@ -11325,6 +11356,9 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "serverWecom": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -11408,7 +11442,7 @@
                 "maximum": 9007199254740991
               },
               "configuration": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema31"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema33"
               },
               "orderScopeRequired": {
                 "type": "boolean"
@@ -11436,37 +11470,20 @@
             ],
             "additionalProperties": false
           },
+          "serverWecomDiscovery": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema42"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "wecomDiscovery": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "discoveredAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "bots": {
-                    "maxItems": 10,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema40"
-                    }
-                  },
-                  "installationId": {
-                    "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
-                  },
-                  "deviceAlias": {
-                    "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
-                  }
-                },
-                "required": [
-                  "discoveredAt",
-                  "bots",
-                  "installationId",
-                  "deviceAlias"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema42"
               },
               {
                 "type": "null"
@@ -11477,7 +11494,7 @@
             "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema3"
           },
           "expectedWindow": {
-            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema43"
+            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
           },
           "possibleMissedWindow": {
             "type": "boolean"
@@ -11534,7 +11551,7 @@
           "pendingActions": {
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema45"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema48"
             }
           },
           "nextActionCursor": {
@@ -11543,7 +11560,7 @@
           "runActionRefs": {
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema45"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema48"
             }
           },
           "nextRunActionCursor": {
@@ -11573,7 +11590,7 @@
                   "maximum": 9007199254740991
                 },
                 "sourceSnapshotHash": {
-                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
+                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
                 },
                 "targetVersion": {
                   "type": "integer",
@@ -11593,7 +11610,7 @@
                 "chunksDigest": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
                     },
                     {
                       "type": "null"
@@ -11697,10 +11714,10 @@
                       "type": "object",
                       "properties": {
                         "host": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema50"
                         },
                         "platform": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema48"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema51"
                         },
                         "taskId": {
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
@@ -11709,22 +11726,22 @@
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
                         },
                         "cron": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
-                        },
-                        "timezone": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema50"
-                        },
-                        "model": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema51"
-                        },
-                        "reasoningEffort": {
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema52"
                         },
-                        "state": {
+                        "timezone": {
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema53"
                         },
-                        "verifiedAt": {
+                        "model": {
                           "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema54"
+                        },
+                        "reasoningEffort": {
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema55"
+                        },
+                        "state": {
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema56"
+                        },
+                        "verifiedAt": {
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema57"
                         }
                       },
                       "required": [
@@ -11927,16 +11944,16 @@
                       "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema1"
                     },
                     "window": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema43"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
                     },
                     "executionDate": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema55"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema58"
                     },
                     "weekStart": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema56"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema59"
                     },
                     "refreshId": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema57"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema60"
                     },
                     "integrationVersion": {
                       "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema2"
@@ -11945,10 +11962,10 @@
                       "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema2"
                     },
                     "workflowPackageVersion": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema58"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema61"
                     },
                     "integration": {
-                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema31"
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema33"
                     },
                     "configuration": {
                       "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema4"
@@ -11971,19 +11988,19 @@
                       "type": "object",
                       "properties": {
                         "phase": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema59"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema62"
                         },
                         "status": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema60"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema63"
                         },
                         "observations": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema61"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema64"
                         },
                         "unresolved": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema68"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema71"
                         },
                         "cleanup": {
-                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema70"
+                          "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema73"
                         }
                       },
                       "required": [
@@ -11999,6 +12016,34 @@
                       "type": "null"
                     }
                   ]
+                },
+                "wecomHandoff": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "accepted",
+                        "confirmed",
+                        "partial",
+                        "unknown",
+                        "blocked"
+                      ]
+                    },
+                    "artifactHash": {
+                      "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
+                    },
+                    "parts": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema74"
+                      }
+                    }
+                  },
+                  "required": ["state", "parts"],
+                  "additionalProperties": false
                 },
                 "startedAt": {
                   "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema3"
@@ -12434,8 +12479,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema26"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema28"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema29"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema30"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -12481,46 +12532,55 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_getWorkflowStatus___schema28": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_getWorkflowStatus___schema29": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_getWorkflowStatus___schema30": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema29"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema31"
             }
           },
-          "r_workflows_getWorkflowStatus___schema29": {
+          "r_workflows_getWorkflowStatus___schema31": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema27"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema30"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema32"
               }
             },
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema30": {
+          "r_workflows_getWorkflowStatus___schema32": {
             "type": "string",
             "enum": ["single", "group"]
           },
-          "r_workflows_getWorkflowStatus___schema31": {
+          "r_workflows_getWorkflowStatus___schema33": {
             "type": "object",
             "properties": {
               "schemaVersion": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema32"
-              },
-              "timezone": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema33"
-              },
-              "sourceAccounts": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema34"
               },
-              "storeMappings": {
+              "timezone": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema35"
+              },
+              "sourceAccounts": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema36"
               },
-              "exclusions": {
+              "storeMappings": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema38"
+              },
+              "exclusions": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema40"
               }
             },
             "required": [
@@ -12532,22 +12592,22 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema32": {
+          "r_workflows_getWorkflowStatus___schema34": {
             "type": "number",
             "const": 1
           },
-          "r_workflows_getWorkflowStatus___schema33": {
+          "r_workflows_getWorkflowStatus___schema35": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_getWorkflowStatus___schema34": {
+          "r_workflows_getWorkflowStatus___schema36": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema35"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema37"
             }
           },
-          "r_workflows_getWorkflowStatus___schema35": {
+          "r_workflows_getWorkflowStatus___schema37": {
             "type": "object",
             "properties": {
               "product": {
@@ -12575,14 +12635,14 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema36": {
+          "r_workflows_getWorkflowStatus___schema38": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema37"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema39"
             }
           },
-          "r_workflows_getWorkflowStatus___schema37": {
+          "r_workflows_getWorkflowStatus___schema39": {
             "type": "object",
             "properties": {
               "source": {
@@ -12595,14 +12655,14 @@
             "required": ["source", "storeName"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema38": {
+          "r_workflows_getWorkflowStatus___schema40": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema39"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema41"
             }
           },
-          "r_workflows_getWorkflowStatus___schema39": {
+          "r_workflows_getWorkflowStatus___schema41": {
             "type": "object",
             "properties": {
               "source": {
@@ -12617,64 +12677,94 @@
             "required": ["source", "reason"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema40": {
+          "r_workflows_getWorkflowStatus___schema42": {
+            "type": "object",
+            "properties": {
+              "discoveredAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "bots": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema43"
+                }
+              },
+              "installationId": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
+              },
+              "deviceAlias": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
+              }
+            },
+            "required": [
+              "discoveredAt",
+              "bots",
+              "installationId",
+              "deviceAlias"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_getWorkflowStatus___schema43": {
             "type": "object",
             "properties": {
               "botId": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema27"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema41"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
               },
               "targets": {
                 "maxItems": 200,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema42"
+                  "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema45"
                 }
               }
             },
             "required": ["botId", "displayName", "targets"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema41": {
+          "r_workflows_getWorkflowStatus___schema44": {
             "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
           },
-          "r_workflows_getWorkflowStatus___schema42": {
+          "r_workflows_getWorkflowStatus___schema45": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema27"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema30"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema32"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema41"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
               }
             },
             "required": ["chatId", "chatType", "displayName"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema43": {
+          "r_workflows_getWorkflowStatus___schema46": {
             "type": "object",
             "properties": {
               "startDate": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
               },
               "endDate": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
               }
             },
             "required": ["startDate", "endDate"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema44": {
+          "r_workflows_getWorkflowStatus___schema47": {
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
-          "r_workflows_getWorkflowStatus___schema45": {
+          "r_workflows_getWorkflowStatus___schema48": {
             "type": "object",
             "properties": {
               "actionId": {
@@ -12694,31 +12784,31 @@
             "required": ["actionId", "runId", "state", "updatedAt"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema46": {
+          "r_workflows_getWorkflowStatus___schema49": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           },
-          "r_workflows_getWorkflowStatus___schema47": {
+          "r_workflows_getWorkflowStatus___schema50": {
             "type": "string",
             "enum": ["codex", "workbuddy"]
           },
-          "r_workflows_getWorkflowStatus___schema48": {
+          "r_workflows_getWorkflowStatus___schema51": {
             "type": "string",
             "enum": ["macos", "windows"]
           },
-          "r_workflows_getWorkflowStatus___schema49": {
+          "r_workflows_getWorkflowStatus___schema52": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
           },
-          "r_workflows_getWorkflowStatus___schema50": {
+          "r_workflows_getWorkflowStatus___schema53": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_getWorkflowStatus___schema51": {
+          "r_workflows_getWorkflowStatus___schema54": {
             "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
           },
-          "r_workflows_getWorkflowStatus___schema52": {
+          "r_workflows_getWorkflowStatus___schema55": {
             "type": "string",
             "enum": [
               "minimal",
@@ -12730,29 +12820,29 @@
               "ultra"
             ]
           },
-          "r_workflows_getWorkflowStatus___schema53": {
+          "r_workflows_getWorkflowStatus___schema56": {
             "type": "string",
             "enum": ["paused", "enabled"]
           },
-          "r_workflows_getWorkflowStatus___schema54": {
+          "r_workflows_getWorkflowStatus___schema57": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
-          "r_workflows_getWorkflowStatus___schema55": {
-            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
+          "r_workflows_getWorkflowStatus___schema58": {
+            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
           },
-          "r_workflows_getWorkflowStatus___schema56": {
-            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
+          "r_workflows_getWorkflowStatus___schema59": {
+            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
           },
-          "r_workflows_getWorkflowStatus___schema57": {
+          "r_workflows_getWorkflowStatus___schema60": {
             "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
           },
-          "r_workflows_getWorkflowStatus___schema58": {
+          "r_workflows_getWorkflowStatus___schema61": {
             "type": "string",
             "pattern": "^\\d+\\.\\d+\\.\\d+$"
           },
-          "r_workflows_getWorkflowStatus___schema59": {
+          "r_workflows_getWorkflowStatus___schema62": {
             "type": "string",
             "enum": [
               "preparing",
@@ -12765,7 +12855,7 @@
               "finished"
             ]
           },
-          "r_workflows_getWorkflowStatus___schema60": {
+          "r_workflows_getWorkflowStatus___schema63": {
             "type": "string",
             "enum": [
               "running",
@@ -12776,42 +12866,42 @@
               "unknown"
             ]
           },
-          "r_workflows_getWorkflowStatus___schema61": {
+          "r_workflows_getWorkflowStatus___schema64": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema62"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema65"
             }
           },
-          "r_workflows_getWorkflowStatus___schema62": {
+          "r_workflows_getWorkflowStatus___schema65": {
             "type": "object",
             "properties": {
               "dataset": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema63"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema66"
               },
               "storeName": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema8"
               },
               "date": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema44"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema47"
               },
               "status": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema64"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema67"
               },
               "evidenceHash": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema65"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema68"
               },
               "zeroSource": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema66"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema69"
               },
               "receiptCounts": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema67"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema70"
               }
             },
             "required": ["dataset", "storeName", "date", "status"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema63": {
+          "r_workflows_getWorkflowStatus___schema66": {
             "type": "string",
             "enum": [
               "business",
@@ -12829,7 +12919,7 @@
               "coupon_redemptions_partial"
             ]
           },
-          "r_workflows_getWorkflowStatus___schema64": {
+          "r_workflows_getWorkflowStatus___schema67": {
             "type": "string",
             "enum": [
               "observed_zero",
@@ -12839,10 +12929,10 @@
               "confirmed"
             ]
           },
-          "r_workflows_getWorkflowStatus___schema65": {
-            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
+          "r_workflows_getWorkflowStatus___schema68": {
+            "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
           },
-          "r_workflows_getWorkflowStatus___schema66": {
+          "r_workflows_getWorkflowStatus___schema69": {
             "type": "object",
             "properties": {
               "version": {
@@ -12876,7 +12966,7 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
               },
               "confirmConflictHash": {
-                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema46"
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema49"
               }
             },
             "required": [
@@ -12890,7 +12980,7 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema67": {
+          "r_workflows_getWorkflowStatus___schema70": {
             "type": "object",
             "properties": {
               "source": {
@@ -12917,14 +13007,14 @@
             "required": ["source", "confirmed", "skipped", "pending"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema68": {
+          "r_workflows_getWorkflowStatus___schema71": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema69"
+              "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema72"
             }
           },
-          "r_workflows_getWorkflowStatus___schema69": {
+          "r_workflows_getWorkflowStatus___schema72": {
             "type": "object",
             "properties": {
               "code": {
@@ -12956,7 +13046,7 @@
             "required": ["code", "nextStep"],
             "additionalProperties": false
           },
-          "r_workflows_getWorkflowStatus___schema70": {
+          "r_workflows_getWorkflowStatus___schema73": {
             "type": "string",
             "enum": [
               "pending",
@@ -12964,6 +13054,37 @@
               "retained",
               "blocked"
             ]
+          },
+          "r_workflows_getWorkflowStatus___schema74": {
+            "type": "object",
+            "properties": {
+              "chatId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "chatType": {
+                "type": "string",
+                "enum": ["group", "single"]
+              },
+              "part": {
+                "type": "string",
+                "enum": ["message", "attachment"]
+              },
+              "state": {
+                "type": "string",
+                "enum": ["pending", "confirmed", "failed", "unknown", "blocked"]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "actionId": {
+                "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema0"
+              }
+            },
+            "required": ["chatId", "chatType", "part", "state"],
+            "additionalProperties": false
           }
         }
       },
@@ -13139,19 +13260,19 @@
                       "type": "object",
                       "properties": {
                         "schemaVersion": {
-                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema30"
-                        },
-                        "timezone": {
-                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema31"
-                        },
-                        "sourceAccounts": {
                           "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema32"
                         },
-                        "storeMappings": {
+                        "timezone": {
+                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema33"
+                        },
+                        "sourceAccounts": {
                           "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema34"
                         },
-                        "exclusions": {
+                        "storeMappings": {
                           "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema36"
+                        },
+                        "exclusions": {
+                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema38"
                         }
                       },
                       "required": [
@@ -13189,37 +13310,20 @@
                   ],
                   "additionalProperties": false
                 },
+                "serverWecomDiscovery": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema40"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "wecomDiscovery": {
                   "anyOf": [
                     {
-                      "type": "object",
-                      "properties": {
-                        "discoveredAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "bots": {
-                          "maxItems": 10,
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema38"
-                          }
-                        },
-                        "installationId": {
-                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema1"
-                        },
-                        "deviceAlias": {
-                          "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema7"
-                        }
-                      },
-                      "required": [
-                        "discoveredAt",
-                        "bots",
-                        "installationId",
-                        "deviceAlias"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema40"
                     },
                     {
                       "type": "null"
@@ -13273,6 +13377,9 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "serverWecom": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -13616,8 +13723,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema25"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema27"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema28"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema29"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -13663,45 +13776,54 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_listEnterpriseWorkflows___schema27": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_listEnterpriseWorkflows___schema28": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_listEnterpriseWorkflows___schema29": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema28"
+              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema30"
             }
           },
-          "r_workflows_listEnterpriseWorkflows___schema28": {
+          "r_workflows_listEnterpriseWorkflows___schema30": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema26"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema29"
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema31"
               }
             },
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_listEnterpriseWorkflows___schema29": {
+          "r_workflows_listEnterpriseWorkflows___schema31": {
             "type": "string",
             "enum": ["single", "group"]
           },
-          "r_workflows_listEnterpriseWorkflows___schema30": {
+          "r_workflows_listEnterpriseWorkflows___schema32": {
             "type": "number",
             "const": 1
           },
-          "r_workflows_listEnterpriseWorkflows___schema31": {
+          "r_workflows_listEnterpriseWorkflows___schema33": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_listEnterpriseWorkflows___schema32": {
+          "r_workflows_listEnterpriseWorkflows___schema34": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema33"
+              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema35"
             }
           },
-          "r_workflows_listEnterpriseWorkflows___schema33": {
+          "r_workflows_listEnterpriseWorkflows___schema35": {
             "type": "object",
             "properties": {
               "product": {
@@ -13729,14 +13851,14 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_listEnterpriseWorkflows___schema34": {
+          "r_workflows_listEnterpriseWorkflows___schema36": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema35"
+              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema37"
             }
           },
-          "r_workflows_listEnterpriseWorkflows___schema35": {
+          "r_workflows_listEnterpriseWorkflows___schema37": {
             "type": "object",
             "properties": {
               "source": {
@@ -13749,14 +13871,14 @@
             "required": ["source", "storeName"],
             "additionalProperties": false
           },
-          "r_workflows_listEnterpriseWorkflows___schema36": {
+          "r_workflows_listEnterpriseWorkflows___schema38": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema37"
+              "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema39"
             }
           },
-          "r_workflows_listEnterpriseWorkflows___schema37": {
+          "r_workflows_listEnterpriseWorkflows___schema39": {
             "type": "object",
             "properties": {
               "source": {
@@ -13771,40 +13893,70 @@
             "required": ["source", "reason"],
             "additionalProperties": false
           },
-          "r_workflows_listEnterpriseWorkflows___schema38": {
+          "r_workflows_listEnterpriseWorkflows___schema40": {
+            "type": "object",
+            "properties": {
+              "discoveredAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "bots": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema41"
+                }
+              },
+              "installationId": {
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema1"
+              },
+              "deviceAlias": {
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema7"
+              }
+            },
+            "required": [
+              "discoveredAt",
+              "bots",
+              "installationId",
+              "deviceAlias"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_listEnterpriseWorkflows___schema41": {
             "type": "object",
             "properties": {
               "botId": {
                 "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema26"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema39"
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema42"
               },
               "targets": {
                 "maxItems": 200,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema40"
+                  "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema43"
                 }
               }
             },
             "required": ["botId", "displayName", "targets"],
             "additionalProperties": false
           },
-          "r_workflows_listEnterpriseWorkflows___schema39": {
+          "r_workflows_listEnterpriseWorkflows___schema42": {
             "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema7"
           },
-          "r_workflows_listEnterpriseWorkflows___schema40": {
+          "r_workflows_listEnterpriseWorkflows___schema43": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema26"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema29"
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema31"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema39"
+                "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema42"
               }
             },
             "required": ["chatId", "chatType", "displayName"],
@@ -15789,8 +15941,14 @@
                     "botId": {
                       "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema103"
                     },
-                    "targets": {
+                    "mode": {
                       "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema104"
+                    },
+                    "effectiveFrom": {
+                      "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema105"
+                    },
+                    "targets": {
+                      "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema106"
                     }
                   },
                   "required": ["enabled", "targets"],
@@ -15832,6 +15990,15 @@
               "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema32"
             },
             "b_workflows_manageWorkflowInstallation___schema104": {
+              "type": "string",
+              "enum": ["host", "server"]
+            },
+            "b_workflows_manageWorkflowInstallation___schema105": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "b_workflows_manageWorkflowInstallation___schema106": {
               "maxItems": 20,
               "type": "array",
               "items": {
@@ -15877,34 +16044,34 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
               },
               "createdBy": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema105"
-              },
-              "createdAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "updatedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema107"
               },
-              "chunkCount": {
+              "createdAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               },
-              "recordCount": {
+              "updatedAt": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
+              },
+              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema109"
               },
-              "chunksDigest": {
+              "chunkCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema110"
               },
-              "importedChunks": {
+              "recordCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema111"
               },
-              "validatedChunks": {
+              "chunksDigest": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema112"
               },
-              "targetVersions": {
+              "importedChunks": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema113"
+              },
+              "validatedChunks": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema114"
+              },
+              "targetVersions": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema115"
               },
               "chunks": {
                 "type": "array",
@@ -15921,7 +16088,7 @@
                       "maxItems": 3,
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema114"
+                        "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema116"
                       }
                     },
                     "chunkHash": {
@@ -15935,7 +16102,7 @@
                     "importedAt": {
                       "anyOf": [
                         {
-                          "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                          "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
                         },
                         {
                           "type": "null"
@@ -16026,34 +16193,34 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
               },
               "createdBy": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema105"
-              },
-              "createdAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "updatedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema107"
               },
-              "chunkCount": {
+              "createdAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               },
-              "recordCount": {
+              "updatedAt": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
+              },
+              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema109"
               },
-              "chunksDigest": {
+              "chunkCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema110"
               },
-              "importedChunks": {
+              "recordCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema111"
               },
-              "validatedChunks": {
+              "chunksDigest": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema112"
               },
-              "targetVersions": {
+              "importedChunks": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema113"
+              },
+              "validatedChunks": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema114"
+              },
+              "targetVersions": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema115"
               },
               "complete": {
                 "type": "boolean"
@@ -16142,7 +16309,7 @@
               "leaseExpiresAt": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
                   },
                   {
                     "type": "null"
@@ -16238,34 +16405,34 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
               },
               "createdBy": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema105"
-              },
-              "createdAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "updatedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
-              },
-              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema107"
               },
-              "chunkCount": {
+              "createdAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               },
-              "recordCount": {
+              "updatedAt": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
+              },
+              "sealedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema109"
               },
-              "chunksDigest": {
+              "chunkCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema110"
               },
-              "importedChunks": {
+              "recordCount": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema111"
               },
-              "validatedChunks": {
+              "chunksDigest": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema112"
               },
-              "targetVersions": {
+              "importedChunks": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema113"
+              },
+              "validatedChunks": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema114"
+              },
+              "targetVersions": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema115"
               }
             },
             "required": [
@@ -16340,7 +16507,7 @@
               "hostSnapshot": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema48"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema50"
                   },
                   {
                     "type": "null"
@@ -16421,7 +16588,7 @@
               "lastCheckedAt": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
                   },
                   {
                     "type": "null"
@@ -16429,10 +16596,10 @@
                 ]
               },
               "createdAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               },
               "updatedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               }
             },
             "required": [
@@ -16702,16 +16869,16 @@
                 ]
               },
               "hostSnapshot": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema48"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema50"
               },
               "completedActions": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema57"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema59"
               },
               "recoveryItems": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema90"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema92"
               },
               "unresolved": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema99"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema101"
               }
             },
             "required": [
@@ -17011,8 +17178,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema44"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema46"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema47"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema48"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -17058,13 +17231,22 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_manageWorkflowInstallation___schema46": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_manageWorkflowInstallation___schema47": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_manageWorkflowInstallation___schema48": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema47"
+              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema49"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema47": {
+          "r_workflows_manageWorkflowInstallation___schema49": {
             "type": "object",
             "properties": {
               "chatId": {
@@ -17078,14 +17260,14 @@
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema48": {
+          "r_workflows_manageWorkflowInstallation___schema50": {
             "type": "object",
             "properties": {
               "host": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema49"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema51"
               },
               "platform": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema50"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema52"
               },
               "taskId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
@@ -17094,22 +17276,22 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "cron": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema51"
-              },
-              "timezone": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema52"
-              },
-              "model": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema53"
               },
-              "reasoningEffort": {
+              "timezone": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema54"
               },
-              "state": {
+              "model": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema55"
               },
-              "verifiedAt": {
+              "reasoningEffort": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema56"
+              },
+              "state": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema57"
+              },
+              "verifiedAt": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema58"
               }
             },
             "required": [
@@ -17124,27 +17306,27 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema49": {
+          "r_workflows_manageWorkflowInstallation___schema51": {
             "type": "string",
             "enum": ["codex", "workbuddy"]
           },
-          "r_workflows_manageWorkflowInstallation___schema50": {
+          "r_workflows_manageWorkflowInstallation___schema52": {
             "type": "string",
             "enum": ["macos", "windows"]
           },
-          "r_workflows_manageWorkflowInstallation___schema51": {
+          "r_workflows_manageWorkflowInstallation___schema53": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
           },
-          "r_workflows_manageWorkflowInstallation___schema52": {
+          "r_workflows_manageWorkflowInstallation___schema54": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_manageWorkflowInstallation___schema53": {
+          "r_workflows_manageWorkflowInstallation___schema55": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
           },
-          "r_workflows_manageWorkflowInstallation___schema54": {
+          "r_workflows_manageWorkflowInstallation___schema56": {
             "type": "string",
             "enum": [
               "minimal",
@@ -17156,85 +17338,85 @@
               "ultra"
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema55": {
+          "r_workflows_manageWorkflowInstallation___schema57": {
             "type": "string",
             "enum": ["paused", "enabled"]
           },
-          "r_workflows_manageWorkflowInstallation___schema56": {
+          "r_workflows_manageWorkflowInstallation___schema58": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
-          "r_workflows_manageWorkflowInstallation___schema57": {
+          "r_workflows_manageWorkflowInstallation___schema59": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema58"
+              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema60"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema58": {
+          "r_workflows_manageWorkflowInstallation___schema60": {
             "type": "object",
             "properties": {
               "legacyKeyHash": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
               },
               "intent": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema59"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema61"
               },
               "receipt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema78"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema80"
               }
             },
             "required": ["legacyKeyHash", "intent", "receipt"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema59": {
+          "r_workflows_manageWorkflowInstallation___schema61": {
             "type": "object",
             "properties": {
               "actionId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "identity": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema60"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
               },
               "artifactHash": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema76"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema78"
               },
               "correlationMarker": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema77"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema79"
               }
             },
             "required": ["actionId", "identity"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema60": {
+          "r_workflows_manageWorkflowInstallation___schema62": {
             "oneOf": [
               {
                 "type": "object",
                 "properties": {
                   "storeNames": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema61"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema63"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
-                  },
-                  "kind": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
-                  "dataset": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema65"
-                  },
-                  "accountRef": {
+                  "kind": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema66"
                   },
-                  "weekStart": {
+                  "dataset": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema67"
                   },
-                  "refreshId": {
+                  "accountRef": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema68"
                   },
-                  "orderScope": {
+                  "weekStart": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema69"
+                  },
+                  "refreshId": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema70"
+                  },
+                  "orderScope": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema71"
                   },
                   "sourceHash": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
@@ -17260,7 +17442,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
                   "kind": {
                     "type": "string",
@@ -17289,7 +17471,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
                   "kind": {
                     "type": "string",
@@ -17348,25 +17530,25 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
                   "kind": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema70"
-                  },
-                  "purpose": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema71"
-                  },
-                  "recipients": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema72"
                   },
-                  "sender": {
+                  "purpose": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema73"
+                  },
+                  "recipients": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema74"
+                  },
+                  "sender": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema75"
                   },
                   "deliveryVersion": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema9"
                   },
                   "reviewIdentities": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema74"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema76"
                   }
                 },
                 "required": [
@@ -17387,7 +17569,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
                   "kind": {
                     "type": "string",
@@ -17397,7 +17579,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema45"
                   },
                   "target": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema47"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema49"
                   },
                   "part": {
                     "type": "string",
@@ -17420,36 +17602,36 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema61": {
+          "r_workflows_manageWorkflowInstallation___schema63": {
             "maxItems": 2000,
             "type": "array",
             "items": {
               "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema62": {
+          "r_workflows_manageWorkflowInstallation___schema64": {
             "type": "object",
             "properties": {
               "startDate": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema63"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema65"
               },
               "endDate": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema63"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema65"
               }
             },
             "required": ["startDate", "endDate"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema63": {
+          "r_workflows_manageWorkflowInstallation___schema65": {
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
-          "r_workflows_manageWorkflowInstallation___schema64": {
+          "r_workflows_manageWorkflowInstallation___schema66": {
             "type": "string",
             "const": "upload"
           },
-          "r_workflows_manageWorkflowInstallation___schema65": {
+          "r_workflows_manageWorkflowInstallation___schema67": {
             "type": "string",
             "enum": [
               "business",
@@ -17467,44 +17649,44 @@
               "coupon_redemptions_partial"
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema66": {
+          "r_workflows_manageWorkflowInstallation___schema68": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
           },
-          "r_workflows_manageWorkflowInstallation___schema67": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema63"
-          },
-          "r_workflows_manageWorkflowInstallation___schema68": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
-          },
           "r_workflows_manageWorkflowInstallation___schema69": {
-            "type": "string",
-            "const": "settled_only"
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema65"
           },
           "r_workflows_manageWorkflowInstallation___schema70": {
-            "type": "string",
-            "const": "email"
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
           },
           "r_workflows_manageWorkflowInstallation___schema71": {
             "type": "string",
-            "enum": ["review_drafts", "weekly_report", "exception"]
+            "const": "settled_only"
           },
           "r_workflows_manageWorkflowInstallation___schema72": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema38"
+            "type": "string",
+            "const": "email"
           },
           "r_workflows_manageWorkflowInstallation___schema73": {
+            "type": "string",
+            "enum": ["review_drafts", "weekly_report", "exception"]
+          },
+          "r_workflows_manageWorkflowInstallation___schema74": {
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema38"
+          },
+          "r_workflows_manageWorkflowInstallation___schema75": {
             "type": "string",
             "maxLength": 254,
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
-          "r_workflows_manageWorkflowInstallation___schema74": {
+          "r_workflows_manageWorkflowInstallation___schema76": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema75"
+              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema77"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema75": {
+          "r_workflows_manageWorkflowInstallation___schema77": {
             "type": "object",
             "properties": {
               "source": {
@@ -17523,60 +17705,60 @@
             "required": ["source", "feedbackId", "recipient"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema76": {
+          "r_workflows_manageWorkflowInstallation___schema78": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
           },
-          "r_workflows_manageWorkflowInstallation___schema77": {
+          "r_workflows_manageWorkflowInstallation___schema79": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
           },
-          "r_workflows_manageWorkflowInstallation___schema78": {
+          "r_workflows_manageWorkflowInstallation___schema80": {
             "type": "object",
             "properties": {
               "actionId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "state": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema79"
-              },
-              "evidence": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema80"
-              },
-              "receiptId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema81"
               },
-              "jobId": {
+              "evidence": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema82"
               },
-              "resultHash": {
+              "receiptId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema83"
               },
-              "reason": {
+              "jobId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema84"
               },
-              "verifiedAt": {
+              "resultHash": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema85"
               },
-              "launcherTransfer": {
+              "reason": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema86"
               },
-              "smedcReadback": {
+              "verifiedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema87"
               },
-              "wecomSendAck": {
+              "launcherTransfer": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema88"
               },
-              "providerReadback": {
+              "smedcReadback": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema89"
+              },
+              "wecomSendAck": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema90"
+              },
+              "providerReadback": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema91"
               }
             },
             "required": ["actionId", "state", "evidence", "verifiedAt"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema79": {
+          "r_workflows_manageWorkflowInstallation___schema81": {
             "type": "string",
             "enum": ["confirmed", "failed", "unknown"]
           },
-          "r_workflows_manageWorkflowInstallation___schema80": {
+          "r_workflows_manageWorkflowInstallation___schema82": {
             "type": "string",
             "enum": [
               "service_status",
@@ -17589,25 +17771,25 @@
               "transport_unknown"
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema81": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
-          },
-          "r_workflows_manageWorkflowInstallation___schema82": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
-          },
           "r_workflows_manageWorkflowInstallation___schema83": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
           },
           "r_workflows_manageWorkflowInstallation___schema84": {
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
+          },
+          "r_workflows_manageWorkflowInstallation___schema85": {
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
+          },
+          "r_workflows_manageWorkflowInstallation___schema86": {
             "type": "string",
             "maxLength": 2000
           },
-          "r_workflows_manageWorkflowInstallation___schema85": {
+          "r_workflows_manageWorkflowInstallation___schema87": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
-          "r_workflows_manageWorkflowInstallation___schema86": {
+          "r_workflows_manageWorkflowInstallation___schema88": {
             "type": "object",
             "properties": {
               "identityHash": {
@@ -17663,7 +17845,7 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema87": {
+          "r_workflows_manageWorkflowInstallation___schema89": {
             "type": "object",
             "properties": {
               "identityHash": {
@@ -17715,7 +17897,7 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema88": {
+          "r_workflows_manageWorkflowInstallation___schema90": {
             "type": "object",
             "properties": {
               "identityHash": {
@@ -17741,7 +17923,7 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema89": {
+          "r_workflows_manageWorkflowInstallation___schema91": {
             "type": "object",
             "properties": {
               "identityHash": {
@@ -17776,53 +17958,53 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema90": {
+          "r_workflows_manageWorkflowInstallation___schema92": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema91"
+              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema93"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema91": {
+          "r_workflows_manageWorkflowInstallation___schema93": {
             "type": "object",
             "properties": {
               "itemId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "kind": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema92"
-              },
-              "disposition": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema93"
-              },
-              "stage": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema94"
               },
-              "scope": {
+              "disposition": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema95"
               },
-              "evidenceRef": {
+              "stage": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema96"
               },
-              "evidenceHash": {
+              "scope": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema97"
               },
-              "resolutionReason": {
+              "evidenceRef": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema98"
+              },
+              "evidenceHash": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema99"
+              },
+              "resolutionReason": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema100"
               }
             },
             "required": ["itemId", "kind", "disposition", "stage", "scope"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema92": {
+          "r_workflows_manageWorkflowInstallation___schema94": {
             "type": "string",
             "enum": ["business", "evidence"]
           },
-          "r_workflows_manageWorkflowInstallation___schema93": {
+          "r_workflows_manageWorkflowInstallation___schema95": {
             "type": "string",
             "enum": ["open", "waived", "resolved"]
           },
-          "r_workflows_manageWorkflowInstallation___schema94": {
+          "r_workflows_manageWorkflowInstallation___schema96": {
             "type": "string",
             "enum": [
               "preparing",
@@ -17835,7 +18017,7 @@
               "finished"
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema95": {
+          "r_workflows_manageWorkflowInstallation___schema97": {
             "oneOf": [
               {
                 "type": "object",
@@ -17865,7 +18047,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   }
                 },
                 "required": ["kind", "dataset", "storeNames", "window"],
@@ -17885,7 +18067,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   },
                   "feedbackId": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema15"
@@ -17905,7 +18087,7 @@
                     "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema29"
                   },
                   "window": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema62"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema64"
                   }
                 },
                 "required": ["kind", "storeNames", "window"],
@@ -17932,47 +18114,47 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema96": {
+          "r_workflows_manageWorkflowInstallation___schema98": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
           },
-          "r_workflows_manageWorkflowInstallation___schema97": {
+          "r_workflows_manageWorkflowInstallation___schema99": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
           },
-          "r_workflows_manageWorkflowInstallation___schema98": {
+          "r_workflows_manageWorkflowInstallation___schema100": {
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
           },
-          "r_workflows_manageWorkflowInstallation___schema99": {
+          "r_workflows_manageWorkflowInstallation___schema101": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema100"
+              "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema102"
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema100": {
+          "r_workflows_manageWorkflowInstallation___schema102": {
             "type": "object",
             "properties": {
               "code": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema101"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema103"
               },
               "sourceRef": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "evidenceHash": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema102"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema104"
               },
               "intent": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema103"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema105"
               },
               "receipt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema104"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
               }
             },
             "required": ["code", "sourceRef"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowInstallation___schema101": {
+          "r_workflows_manageWorkflowInstallation___schema103": {
             "type": "string",
             "enum": [
               "source_conflict",
@@ -17981,44 +18163,44 @@
               "missing_local_evidence"
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema102": {
+          "r_workflows_manageWorkflowInstallation___schema104": {
             "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
           },
-          "r_workflows_manageWorkflowInstallation___schema103": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema59"
-          },
-          "r_workflows_manageWorkflowInstallation___schema104": {
-            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema78"
-          },
           "r_workflows_manageWorkflowInstallation___schema105": {
-            "type": "string"
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema61"
           },
           "r_workflows_manageWorkflowInstallation___schema106": {
+            "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema80"
+          },
+          "r_workflows_manageWorkflowInstallation___schema107": {
+            "type": "string"
+          },
+          "r_workflows_manageWorkflowInstallation___schema108": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
-          "r_workflows_manageWorkflowInstallation___schema107": {
+          "r_workflows_manageWorkflowInstallation___schema109": {
             "anyOf": [
               {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema106"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema108"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema108": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "r_workflows_manageWorkflowInstallation___schema109": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
           "r_workflows_manageWorkflowInstallation___schema110": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "r_workflows_manageWorkflowInstallation___schema111": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "r_workflows_manageWorkflowInstallation___schema112": {
             "anyOf": [
               {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema4"
@@ -18028,17 +18210,17 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowInstallation___schema111": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "r_workflows_manageWorkflowInstallation___schema112": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
           "r_workflows_manageWorkflowInstallation___schema113": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "r_workflows_manageWorkflowInstallation___schema114": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "r_workflows_manageWorkflowInstallation___schema115": {
             "type": "array",
             "items": {
               "type": "object",
@@ -18071,20 +18253,20 @@
               "additionalProperties": false
             }
           },
-          "r_workflows_manageWorkflowInstallation___schema114": {
+          "r_workflows_manageWorkflowInstallation___schema116": {
             "type": "object",
             "properties": {
               "workflowId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema26"
               },
               "completedActions": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema57"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema59"
               },
               "unresolved": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema99"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema101"
               },
               "recoveryItems": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema90"
+                "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema92"
               }
             },
             "required": ["workflowId", "completedActions", "unresolved"],
@@ -19186,7 +19368,10 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema18"
               },
               "summary": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema60"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema62"
+              },
+              "wecomHandoff": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema75"
               },
               "startedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -19195,13 +19380,13 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "finishedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema77"
               },
               "retainUntil": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "runId": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema74"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema78"
               },
               "leaseExpiresAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -19321,7 +19506,10 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema18"
               },
               "summary": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema60"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema62"
+              },
+              "wecomHandoff": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema75"
               },
               "startedAt": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -19330,13 +19518,13 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "finishedAt": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema77"
               },
               "retainUntil": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
               },
               "runId": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema74"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema78"
               }
             },
             "required": [
@@ -19969,8 +20157,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema56"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema58"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema59"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema60"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -20016,13 +20210,22 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_manageWorkflowRun___schema58": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_manageWorkflowRun___schema59": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_manageWorkflowRun___schema60": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema59"
+              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema61"
             }
           },
-          "r_workflows_manageWorkflowRun___schema59": {
+          "r_workflows_manageWorkflowRun___schema61": {
             "type": "object",
             "properties": {
               "chatId": {
@@ -20036,25 +20239,25 @@
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema60": {
+          "r_workflows_manageWorkflowRun___schema62": {
             "anyOf": [
               {
                 "type": "object",
                 "properties": {
                   "phase": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema61"
-                  },
-                  "status": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema62"
-                  },
-                  "observations": {
                     "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema63"
                   },
+                  "status": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema64"
+                  },
+                  "observations": {
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema65"
+                  },
                   "unresolved": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema70"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema72"
                   },
                   "cleanup": {
-                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema72"
+                    "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema74"
                   }
                 },
                 "required": [
@@ -20071,7 +20274,7 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowRun___schema61": {
+          "r_workflows_manageWorkflowRun___schema63": {
             "type": "string",
             "enum": [
               "preparing",
@@ -20084,7 +20287,7 @@
               "finished"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema62": {
+          "r_workflows_manageWorkflowRun___schema64": {
             "type": "string",
             "enum": [
               "running",
@@ -20095,18 +20298,18 @@
               "unknown"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema63": {
+          "r_workflows_manageWorkflowRun___schema65": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema64"
+              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema66"
             }
           },
-          "r_workflows_manageWorkflowRun___schema64": {
+          "r_workflows_manageWorkflowRun___schema66": {
             "type": "object",
             "properties": {
               "dataset": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema65"
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema67"
               },
               "storeName": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema30"
@@ -20115,22 +20318,22 @@
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema3"
               },
               "status": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema66"
-              },
-              "evidenceHash": {
-                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema67"
-              },
-              "zeroSource": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema68"
               },
-              "receiptCounts": {
+              "evidenceHash": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema69"
+              },
+              "zeroSource": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema70"
+              },
+              "receiptCounts": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema71"
               }
             },
             "required": ["dataset", "storeName", "date", "status"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema65": {
+          "r_workflows_manageWorkflowRun___schema67": {
             "type": "string",
             "enum": [
               "business",
@@ -20148,7 +20351,7 @@
               "coupon_redemptions_partial"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema66": {
+          "r_workflows_manageWorkflowRun___schema68": {
             "type": "string",
             "enum": [
               "observed_zero",
@@ -20158,10 +20361,10 @@
               "confirmed"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema67": {
+          "r_workflows_manageWorkflowRun___schema69": {
             "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema1"
           },
-          "r_workflows_manageWorkflowRun___schema68": {
+          "r_workflows_manageWorkflowRun___schema70": {
             "type": "object",
             "properties": {
               "version": {
@@ -20209,7 +20412,7 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema69": {
+          "r_workflows_manageWorkflowRun___schema71": {
             "type": "object",
             "properties": {
               "source": {
@@ -20236,14 +20439,14 @@
             "required": ["source", "confirmed", "skipped", "pending"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema70": {
+          "r_workflows_manageWorkflowRun___schema72": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema71"
+              "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema73"
             }
           },
-          "r_workflows_manageWorkflowRun___schema71": {
+          "r_workflows_manageWorkflowRun___schema73": {
             "type": "object",
             "properties": {
               "code": {
@@ -20275,7 +20478,7 @@
             "required": ["code", "nextStep"],
             "additionalProperties": false
           },
-          "r_workflows_manageWorkflowRun___schema72": {
+          "r_workflows_manageWorkflowRun___schema74": {
             "type": "string",
             "enum": [
               "pending",
@@ -20284,7 +20487,66 @@
               "blocked"
             ]
           },
-          "r_workflows_manageWorkflowRun___schema73": {
+          "r_workflows_manageWorkflowRun___schema75": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "confirmed",
+                  "partial",
+                  "unknown",
+                  "blocked"
+                ]
+              },
+              "artifactHash": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema1"
+              },
+              "parts": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema76"
+                }
+              }
+            },
+            "required": ["state", "parts"],
+            "additionalProperties": false
+          },
+          "r_workflows_manageWorkflowRun___schema76": {
+            "type": "object",
+            "properties": {
+              "chatId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "chatType": {
+                "type": "string",
+                "enum": ["group", "single"]
+              },
+              "part": {
+                "type": "string",
+                "enum": ["message", "attachment"]
+              },
+              "state": {
+                "type": "string",
+                "enum": ["pending", "confirmed", "failed", "unknown", "blocked"]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "actionId": {
+                "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema0"
+              }
+            },
+            "required": ["chatId", "chatType", "part", "state"],
+            "additionalProperties": false
+          },
+          "r_workflows_manageWorkflowRun___schema77": {
             "anyOf": [
               {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema4"
@@ -20294,7 +20556,7 @@
               }
             ]
           },
-          "r_workflows_manageWorkflowRun___schema74": {
+          "r_workflows_manageWorkflowRun___schema78": {
             "type": "string"
           }
         }
@@ -20872,8 +21134,14 @@
                     "botId": {
                       "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema30"
                     },
-                    "targets": {
+                    "mode": {
                       "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema32"
+                    },
+                    "effectiveFrom": {
+                      "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema33"
+                    },
+                    "targets": {
+                      "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema34"
                     }
                   },
                   "required": ["enabled", "targets"],
@@ -20919,13 +21187,22 @@
               "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
             },
             "b_workflows_prepareEnterpriseWorkflowChange___schema32": {
+              "type": "string",
+              "enum": ["host", "server"]
+            },
+            "b_workflows_prepareEnterpriseWorkflowChange___schema33": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "b_workflows_prepareEnterpriseWorkflowChange___schema34": {
               "maxItems": 20,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema33"
+                "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema35"
               }
             },
-            "b_workflows_prepareEnterpriseWorkflowChange___schema33": {
+            "b_workflows_prepareEnterpriseWorkflowChange___schema35": {
               "type": "object",
               "properties": {
                 "chatId": {
@@ -21053,7 +21330,7 @@
             ]
           },
           "previewId": {
-            "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema36"
+            "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema38"
           },
           "confirmationDigest": {
             "type": "string",
@@ -21127,11 +21404,11 @@
                         "maxItems": 10,
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema37"
+                          "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema39"
                         }
                       },
                       "installationId": {
-                        "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema36"
+                        "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema38"
                       },
                       "deviceAlias": {
                         "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema5"
@@ -21607,8 +21884,14 @@
               "botId": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema31"
               },
-              "targets": {
+              "mode": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema33"
+              },
+              "effectiveFrom": {
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema34"
+              },
+              "targets": {
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema35"
               }
             },
             "required": ["enabled", "targets"],
@@ -21625,69 +21908,78 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_prepareEnterpriseWorkflowChange___schema33": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_prepareEnterpriseWorkflowChange___schema34": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_prepareEnterpriseWorkflowChange___schema35": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema34"
+              "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema36"
             }
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema34": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema36": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema32"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema35"
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema37"
               }
             },
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema35": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema37": {
             "type": "string",
             "enum": ["single", "group"]
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema36": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema38": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9_-]+$"
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema37": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema39": {
             "type": "object",
             "properties": {
               "botId": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema32"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema38"
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema40"
               },
               "targets": {
                 "maxItems": 200,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema39"
+                  "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema41"
                 }
               }
             },
             "required": ["botId", "displayName", "targets"],
             "additionalProperties": false
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema38": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema40": {
             "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema5"
           },
-          "r_workflows_prepareEnterpriseWorkflowChange___schema39": {
+          "r_workflows_prepareEnterpriseWorkflowChange___schema41": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema32"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema35"
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema37"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema38"
+                "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema40"
               }
             },
             "required": ["chatId", "chatType", "displayName"],
@@ -23505,6 +23797,9 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "serverWecom": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -23606,19 +23901,19 @@
                 "type": "object",
                 "properties": {
                   "schemaVersion": {
-                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema29"
-                  },
-                  "timezone": {
-                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema30"
-                  },
-                  "sourceAccounts": {
                     "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema31"
                   },
-                  "storeMappings": {
+                  "timezone": {
+                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema32"
+                  },
+                  "sourceAccounts": {
                     "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema33"
                   },
-                  "exclusions": {
+                  "storeMappings": {
                     "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema35"
+                  },
+                  "exclusions": {
+                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema37"
                   }
                 },
                 "required": [
@@ -23656,37 +23951,20 @@
             ],
             "additionalProperties": false
           },
+          "serverWecomDiscovery": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema39"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "wecomDiscovery": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "discoveredAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "bots": {
-                    "maxItems": 10,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema37"
-                    }
-                  },
-                  "installationId": {
-                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema0"
-                  },
-                  "deviceAlias": {
-                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema6"
-                  }
-                },
-                "required": [
-                  "discoveredAt",
-                  "bots",
-                  "installationId",
-                  "deviceAlias"
-                ],
-                "additionalProperties": false
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema39"
               },
               {
                 "type": "null"
@@ -24043,8 +24321,14 @@
                   "botId": {
                     "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema24"
                   },
-                  "targets": {
+                  "mode": {
                     "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema26"
+                  },
+                  "effectiveFrom": {
+                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema27"
+                  },
+                  "targets": {
+                    "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema28"
                   }
                 },
                 "required": ["enabled", "targets"],
@@ -24090,45 +24374,54 @@
             "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
           },
           "r_workflows_saveEnterpriseWorkflow___schema26": {
+            "type": "string",
+            "enum": ["host", "server"]
+          },
+          "r_workflows_saveEnterpriseWorkflow___schema27": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "r_workflows_saveEnterpriseWorkflow___schema28": {
             "maxItems": 20,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema27"
+              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema29"
             }
           },
-          "r_workflows_saveEnterpriseWorkflow___schema27": {
+          "r_workflows_saveEnterpriseWorkflow___schema29": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema25"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema28"
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema30"
               }
             },
             "required": ["chatId", "chatType"],
             "additionalProperties": false
           },
-          "r_workflows_saveEnterpriseWorkflow___schema28": {
+          "r_workflows_saveEnterpriseWorkflow___schema30": {
             "type": "string",
             "enum": ["single", "group"]
           },
-          "r_workflows_saveEnterpriseWorkflow___schema29": {
+          "r_workflows_saveEnterpriseWorkflow___schema31": {
             "type": "number",
             "const": 1
           },
-          "r_workflows_saveEnterpriseWorkflow___schema30": {
+          "r_workflows_saveEnterpriseWorkflow___schema32": {
             "type": "string",
             "const": "Asia/Shanghai"
           },
-          "r_workflows_saveEnterpriseWorkflow___schema31": {
+          "r_workflows_saveEnterpriseWorkflow___schema33": {
             "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema32"
+              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema34"
             }
           },
-          "r_workflows_saveEnterpriseWorkflow___schema32": {
+          "r_workflows_saveEnterpriseWorkflow___schema34": {
             "type": "object",
             "properties": {
               "product": {
@@ -24156,14 +24449,14 @@
             ],
             "additionalProperties": false
           },
-          "r_workflows_saveEnterpriseWorkflow___schema33": {
+          "r_workflows_saveEnterpriseWorkflow___schema35": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema34"
+              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema36"
             }
           },
-          "r_workflows_saveEnterpriseWorkflow___schema34": {
+          "r_workflows_saveEnterpriseWorkflow___schema36": {
             "type": "object",
             "properties": {
               "source": {
@@ -24176,14 +24469,14 @@
             "required": ["source", "storeName"],
             "additionalProperties": false
           },
-          "r_workflows_saveEnterpriseWorkflow___schema35": {
+          "r_workflows_saveEnterpriseWorkflow___schema37": {
             "maxItems": 2000,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema36"
+              "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema38"
             }
           },
-          "r_workflows_saveEnterpriseWorkflow___schema36": {
+          "r_workflows_saveEnterpriseWorkflow___schema38": {
             "type": "object",
             "properties": {
               "source": {
@@ -24198,40 +24491,70 @@
             "required": ["source", "reason"],
             "additionalProperties": false
           },
-          "r_workflows_saveEnterpriseWorkflow___schema37": {
+          "r_workflows_saveEnterpriseWorkflow___schema39": {
+            "type": "object",
+            "properties": {
+              "discoveredAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "bots": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema40"
+                }
+              },
+              "installationId": {
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema0"
+              },
+              "deviceAlias": {
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema6"
+              }
+            },
+            "required": [
+              "discoveredAt",
+              "bots",
+              "installationId",
+              "deviceAlias"
+            ],
+            "additionalProperties": false
+          },
+          "r_workflows_saveEnterpriseWorkflow___schema40": {
             "type": "object",
             "properties": {
               "botId": {
                 "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema25"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema38"
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema41"
               },
               "targets": {
                 "maxItems": 200,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema39"
+                  "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema42"
                 }
               }
             },
             "required": ["botId", "displayName", "targets"],
             "additionalProperties": false
           },
-          "r_workflows_saveEnterpriseWorkflow___schema38": {
+          "r_workflows_saveEnterpriseWorkflow___schema41": {
             "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema6"
           },
-          "r_workflows_saveEnterpriseWorkflow___schema39": {
+          "r_workflows_saveEnterpriseWorkflow___schema42": {
             "type": "object",
             "properties": {
               "chatId": {
                 "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema25"
               },
               "chatType": {
-                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema28"
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema30"
               },
               "displayName": {
-                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema38"
+                "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema41"
               }
             },
             "required": ["chatId", "chatType", "displayName"],
@@ -24246,6 +24569,423 @@
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
         "WEB_API_INVALID_REQUEST",
+        "WORKFLOW_ACTION_UNKNOWN",
+        "WORKFLOW_ADMIN_REQUIRED",
+        "WORKFLOW_BUSY",
+        "WORKFLOW_CONFIGURATION_REQUIRED",
+        "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_INSTALLATION_MISMATCH",
+        "WORKFLOW_PERMISSION_DENIED",
+        "WORKFLOW_SOURCE_MAPPING_CONFLICT",
+        "WORKFLOW_SOURCE_UNAVAILABLE",
+        "WORKFLOW_VERSION_CONFLICT",
+        "WORKFLOW_VERSION_INCOMPATIBLE"
+      ]
+    },
+    {
+      "id": "workflows.wecomRobots",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/workflows/wecom_robots",
+      "auth": "session-write",
+      "summary": "管理业务企业的企业微信机器人与接收对象",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "enterpriseKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "operation": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "list"
+                    }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "connect"
+                    },
+                    "botId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:@-]{1,128}$"
+                    },
+                    "secret": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema0"
+                    },
+                    "displayName": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema1"
+                    }
+                  },
+                  "required": ["kind", "botId", "secret", "displayName"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "rotate"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    },
+                    "secret": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema0"
+                    }
+                  },
+                  "required": ["kind", "id", "version", "secret"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "disable"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    }
+                  },
+                  "required": ["kind", "id", "version"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "enable"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    }
+                  },
+                  "required": ["kind", "id", "version"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "remove"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    }
+                  },
+                  "required": ["kind", "id", "version"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "pair"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    },
+                    "chatType": {
+                      "type": "string",
+                      "enum": ["group", "single"]
+                    },
+                    "displayName": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema1"
+                    },
+                    "storeNames": {
+                      "minItems": 1,
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/b_workflows_wecomRobots___schema1"
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "version",
+                    "chatType",
+                    "displayName",
+                    "storeNames"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "confirm"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    },
+                    "targetId": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "proof": {
+                      "type": "string",
+                      "pattern": "^[0-9]{6}$"
+                    }
+                  },
+                  "required": ["kind", "id", "version", "targetId", "proof"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "revoke"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    },
+                    "targetId": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    }
+                  },
+                  "required": ["kind", "id", "version", "targetId"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "test"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema3"
+                    },
+                    "targetId": {
+                      "$ref": "#/$defs/b_workflows_wecomRobots___schema2"
+                    }
+                  },
+                  "required": ["kind", "id", "version", "targetId"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": ["enterpriseKey", "operation"],
+          "additionalProperties": false,
+          "$defs": {
+            "b_workflows_wecomRobots___schema0": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "b_workflows_wecomRobots___schema1": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "b_workflows_wecomRobots___schema2": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "b_workflows_wecomRobots___schema3": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "robots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/r_workflows_wecomRobots___schema0"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "displayName": {
+                  "$ref": "#/$defs/r_workflows_wecomRobots___schema1"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "connecting",
+                    "online",
+                    "offline",
+                    "disabled",
+                    "error"
+                  ]
+                },
+                "reason": {
+                  "$ref": "#/$defs/r_workflows_wecomRobots___schema2"
+                },
+                "checkedAt": {
+                  "$ref": "#/$defs/r_workflows_wecomRobots___schema3"
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/r_workflows_wecomRobots___schema0"
+                      },
+                      "displayName": {
+                        "$ref": "#/$defs/r_workflows_wecomRobots___schema1"
+                      },
+                      "chatType": {
+                        "type": "string",
+                        "enum": ["group", "single"]
+                      },
+                      "storeNames": {
+                        "minItems": 1,
+                        "maxItems": 2000,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/r_workflows_wecomRobots___schema1"
+                        }
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": ["pending", "bound", "revoked"]
+                      },
+                      "textVerified": {
+                        "type": "boolean"
+                      },
+                      "fileVerified": {
+                        "type": "boolean"
+                      },
+                      "checkedAt": {
+                        "$ref": "#/$defs/r_workflows_wecomRobots___schema3"
+                      },
+                      "reason": {
+                        "$ref": "#/$defs/r_workflows_wecomRobots___schema2"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "displayName",
+                      "chatType",
+                      "storeNames",
+                      "state",
+                      "textVerified",
+                      "fileVerified"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["id", "version", "displayName", "state", "targets"],
+              "additionalProperties": false
+            }
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expiresAt": {
+            "$ref": "#/$defs/r_workflows_wecomRobots___schema3"
+          }
+        },
+        "required": ["robots"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_workflows_wecomRobots___schema0": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "r_workflows_wecomRobots___schema1": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "r_workflows_wecomRobots___schema2": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "r_workflows_wecomRobots___schema3": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        }
+      },
+      "errors": [
+        "AUTHORIZATION_ADMIN_REQUIRED",
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "WEB_API_INVALID_REQUEST",
+        "WECOM_ROBOT_DISABLED",
+        "WECOM_ROBOT_ENTERPRISE_REQUIRED",
+        "WECOM_ROBOT_IDENTITY_IN_USE",
+        "WECOM_ROBOT_KEY_UNAVAILABLE",
+        "WECOM_ROBOT_NOT_FOUND",
+        "WECOM_ROBOT_STORE_INVALID",
+        "WECOM_ROBOT_TARGET_NOT_BOUND",
+        "WECOM_ROBOT_TARGET_NOT_FOUND",
+        "WECOM_ROBOT_TARGET_STATE_CONFLICT",
+        "WECOM_ROBOT_VERSION_CONFLICT",
         "WORKFLOW_ACTION_UNKNOWN",
         "WORKFLOW_ADMIN_REQUIRED",
         "WORKFLOW_BUSY",

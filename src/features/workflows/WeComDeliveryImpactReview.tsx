@@ -80,7 +80,9 @@ export function WeComDeliveryImpactReview({
           { label: w("wecomImpactChannel"), value: w("wecomChannelValue") },
         ]}
       />
-      <p className={styles.hint}>{w("wecomImpactPartsNote")}</p>
+      {after?.enabled ? (
+        <p className={styles.hint}>{w("wecomImpactPartsNote")}</p>
+      ) : null}
       <p className={styles.hint}>{w("wecomImpactHint")}</p>
     </section>
   );

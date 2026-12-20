@@ -90,8 +90,10 @@ export function WeComDeliveryDetails({
   delivery,
   discovery,
   serverDiscovery,
+  serverWecomSupported,
 }: {
   readonly delivery: WeComDelivery | null;
+  readonly serverWecomSupported?: boolean | undefined;
   readonly discovery: WeComDiscovery | null | undefined;
   readonly serverDiscovery?: WeComDiscovery | null | undefined;
 }) {
@@ -135,9 +137,11 @@ export function WeComDeliveryDetails({
           discovery={activeDiscovery}
         />
       )}
-      <p className={styles.hint}>
-        <a href="#wecom-connections">{w("wecomManageConnections")}</a>
-      </p>
+      {serverWecomSupported === true ? (
+        <p className={styles.hint}>
+          <a href="#wecom-connections">{w("wecomManageConnections")}</a>
+        </p>
+      ) : null}
     </>
   );
 }
@@ -147,12 +151,7 @@ function changeWeComDeliveryMode(
   delivery: WeComDelivery,
   mode: "host" | "server",
 ): WeComDelivery {
-  const next: WeComDelivery = { ...delivery, targets: [] };
-  delete next.botId;
-  delete next.effectiveFrom;
-  delete next.mode;
-  if (mode === "server") next.mode = "server";
-  return next;
+  return { enabled: delivery.enabled, mode, targets: [] };
 }
 
 function changeWeComBot(delivery: WeComDelivery, botId: string): WeComDelivery {
@@ -303,6 +302,8 @@ export function WeComDeliveryFields({
               label={w("wecomEffectiveFrom")}
               value={delivery.effectiveFrom ?? ""}
               type="date"
+              min="0001-01-01"
+              step={7}
               required
               hint={w("wecomEffectiveFromHelp")}
               error={

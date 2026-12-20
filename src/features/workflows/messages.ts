@@ -638,6 +638,48 @@ export const workflowMessages = {
   wecomTargetState_pending: ["待确认", "Pending confirmation"],
   wecomTargetState_bound: ["已绑定", "Bound"],
   wecomTargetState_revoked: ["已撤销", "Revoked"],
+  wecomRobotConflict: [
+    "连接或会话已变化。请关闭窗口，刷新后核对当前版本。",
+    "The connection or conversation changed. Close this dialog, refresh and check the current version.",
+  ],
+  wecomRobotInUse: [
+    "这个 Bot ID 已有归属，请先核对现有连接。",
+    "This Bot ID is already registered. Check the existing connection.",
+  ],
+  wecomRobotKey: [
+    "密钥暂不可用，请联系管理员检查凭据服务。",
+    "The credential is unavailable. Ask an administrator to check the credential service.",
+  ],
+  wecomRobotStores: [
+    "门店范围已变化。请重新核对企业和门店。",
+    "The store scope changed. Check the enterprise and stores again.",
+  ],
+  wecomRobotOffline: [
+    "机器人未在线。请先检查连接，再刷新状态。",
+    "This bot is offline. Check the connection and refresh its status.",
+  ],
+  wecomRobotReplaced: [
+    "其他程序已连接这个机器人。请先核对订阅归属。",
+    "Another program connected to this bot. Check who should own the subscription.",
+  ],
+  wecomRobotCredentials: [
+    "企业微信未接受凭据。请核对 Bot ID 和密钥。",
+    "WeCom rejected the credentials. Check the Bot ID and secret.",
+  ],
+  wecomVerificationRequested: [
+    "已申请验证。请在原会话核对文字和附件，再刷新连接状态。",
+    "Verification requested. Check for the message and attachment in the original conversation, then refresh the connection status.",
+  ],
+  wecomTextFailed: ["文字发送失败", "Text delivery failed"],
+  wecomFileFailed: ["附件发送失败", "Attachment delivery failed"],
+  wecomTextUnknown: [
+    "文字发送结果未知，请先核对原会话",
+    "Text delivery is unknown. Check the original conversation first.",
+  ],
+  wecomFileUnknown: [
+    "附件发送结果未知，请先核对原会话",
+    "Attachment delivery is unknown. Check the original conversation first.",
+  ],
   wecomNoTargets: [
     "尚无收件会话。请先生成绑定码，再在原会话中发送。",
     "No conversations yet. Generate a binding code and send it in the target conversation.",
@@ -648,12 +690,32 @@ export const workflowMessages = {
   ],
   wecomTextVerified: ["文字验证", "Text verification"],
   wecomFileVerified: ["附件验证", "Attachment verification"],
-  wecomProof: ["原会话核对短语", "Original-chat confirmation phrase"],
+  wecomProof: [
+    "原会话中的 6 位数字",
+    "Six digits from the original conversation",
+  ],
+  wecomProofHelp: [
+    "输入发消息的人自选的 6 位数字，保留开头的 0。",
+    "Enter the six digits chosen by the sender, including any leading zeroes.",
+  ],
+  wecomProofMismatch: [
+    "数字不匹配，尚未绑定。请与发送人核对原会话后再试。",
+    "The digits did not match. Check the original conversation with the sender and try again.",
+  ],
+  wecomPairExpired: [
+    "绑定码已失效。请重新生成绑定码。",
+    "This binding code has expired. Generate a new code.",
+  ],
+  wecomConfirmUnknown: [
+    "尚未确认绑定。请关闭窗口，刷新连接状态后核对。",
+    "Binding is unconfirmed. Close this dialog and refresh the connection status.",
+  ],
+  wecomPairDigits: ["自选6位数字", "<six digits>"],
   wecomPair: ["生成绑定码", "Generate binding code"],
   wecomPairTitle: ["生成企业微信绑定码", "Generate a WeCom binding code"],
   wecomPairHelp: [
-    "选择会话类型、备注名称和允许的门店范围。生成后，请在原会话中 @机器人发送绑定码，或由本人私聊发送。",
-    "Choose the conversation type, label and allowed store scope. Then mention the bot with the code in that conversation, or send it from the owner's direct chat.",
+    "选择会话类型、备注和允许的门店。生成新码后，这个机器人的旧码和待确认请求会失效。",
+    "Choose a conversation type, label and allowed stores. A new code invalidates this bot’s previous codes and pending requests.",
   ],
   wecomPairDisplayName: ["会话备注", "Conversation label"],
   wecomPairDisplayNameHelp: [
@@ -664,8 +726,8 @@ export const workflowMessages = {
   wecomPairCodeTitle: ["一次性绑定码", "One-time binding code"],
   wecomPairCodeExpires: ["有效至", "Valid until"],
   wecomPairCodeHelp: [
-    "请在目标会话中 @该机器人发送此绑定码，或由本人私聊发送。该码只能使用一次；重新生成会使旧码失效。",
-    "In the target conversation, mention the bot with this code, or send it from the owner's direct chat. The code works once; generating another code invalidates the previous one.",
+    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。发送后刷新连接状态，与发送人核对原会话和数字。",
+    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. Refresh the connection status and check the conversation and digits with the sender.",
   ],
   wecomPairCodeDismiss: ["清除绑定码", "Clear binding code"],
   wecomPairCodeOnce: [
@@ -678,8 +740,8 @@ export const workflowMessages = {
     "Confirm the WeCom conversation",
   ],
   wecomConfirmTargetHelp: [
-    "请核对来源、会话类型、时间、名称和门店范围。确认后，该会话才能作为周报的交付目标。",
-    "Check the source, conversation type, time, label and store scope. Only after confirmation can this conversation receive weekly reports.",
+    "请与发送人核对原会话、机器人、发送时间和门店范围。确认绑定后，还需验证文字和附件。",
+    "Check the original conversation, bot, time and allowed stores with the sender. Verify text and attachment delivery after binding.",
   ],
   wecomTestTarget: ["发送验证", "Send verification"],
   wecomTestTargetTitle: [
@@ -742,8 +804,8 @@ export const workflowMessages = {
   ],
   wecomEffectiveFrom: ["生效报告期（周一）", "Effective from (Monday)"],
   wecomEffectiveFromHelp: [
-    "首个由服务端接管的自然周起始日，必须选择周一；此日期之前仍按原有发送方式处理。",
-    "The Monday that starts the first weekly report period handled by the server. Earlier periods use the previous delivery method.",
+    "选择首个由服务端接管的报告周的周一。请先核对更早报告期的投递状态。",
+    "Choose the Monday of the first reporting week to be handled by the server. Check delivery of earlier reports first.",
   ],
   wecomEffectiveFromInvalid: [
     "生效报告期必须是周一，使用 YYYY-MM-DD 日期。",
@@ -784,7 +846,7 @@ export const workflowMessages = {
   ],
   wecomManageConnections: ["企业微信连接", "WeCom connections"],
   wecomHandoff: ["企业微信接管结果", "WeCom handoff result"],
-  wecomHandoffState_pending: ["已接管，待发送", "Handed off, pending"],
+  wecomHandoffState_pending: ["待交接", "Awaiting handoff"],
   wecomHandoffState_accepted: [
     "已受理，待确认",
     "Accepted, awaiting confirmation",
@@ -811,7 +873,7 @@ export const workflowMessages = {
   wecomImpactChannel: ["交付渠道", "Delivery channel"],
   wecomChannelValue: ["企业微信", "WeCom"],
   wecomImpactPartsNote: [
-    "每个目标预期包含报告期消息和 HTML 附件两份部分。",
+    "每个会话将收到报告期说明和 HTML 附件。",
     "Each destination is expected to receive two parts: the reporting-period message and the HTML attachment.",
   ],
   wecomImpactHint: [

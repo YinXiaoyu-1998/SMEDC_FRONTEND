@@ -251,6 +251,10 @@ it("switches the weekly cockpit to server delivery with an effective Monday afte
   });
   fireEvent.click(dialog.getByRole("checkbox", { name: "财务工作群 · 群聊" }));
   fireEvent.click(dialog.getByRole("checkbox", { name: "运营负责人 · 单聊" }));
+  expect(dialog.getByLabelText("生效报告期（周一）")).toHaveAttribute(
+    "step",
+    "7",
+  );
   fireEvent.change(dialog.getByLabelText("生效报告期（周一）"), {
     target: { value: "2026-01-06" },
   });
@@ -379,4 +383,59 @@ it("blocks server delivery when the assigned launcher is older than 0.34.0", asy
     ).toBeGreaterThan(0),
   );
   expect(dialog.getByRole("button", { name: "保存" })).toBeDisabled();
+});
+
+it.each(["disable", "host"])(
+  "keeps an explicit delivery mode for server to %s changes",
+  async (change) => {
+    const api = openServerReport(
+      weeklyConfiguration({
+        wecomDelivery: {
+          enabled: true,
+          mode: "server",
+          botId: "robot-public-1",
+          effectiveFrom: "2026-01-05",
+          targets: [FINANCE_TARGET],
+        },
+      }),
+    );
+    const dialog = await openWecomDialog();
+    if (change === "host") {
+      fireEvent.change(
+        dialog.getByRole("combobox", { name: "企业微信发送方式" }),
+        { target: { value: "host" } },
+      );
+      fireEvent.change(
+        dialog.getByRole("combobox", { name: "企业微信机器人" }),
+        { target: { value: "host-bot" } },
+      );
+      fireEvent.click(dialog.getByRole("checkbox", { name: "本机群 · 群聊" }));
+    } else
+      fireEvent.click(dialog.getByRole("checkbox", { name: /启用企业微信/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "保存" }));
+    await confirmImpactAndClose();
+    const saved = api.state.views[0]?.configuration;
+    expect(
+      saved?.type === "weekly-business-report" && saved.wecomDelivery,
+    ).toEqual(
+      change === "host"
+        ? {
+            mode: "host",
+            enabled: true,
+            botId: "host-bot",
+            targets: [{ chatId: "host-target", chatType: "group" }],
+          }
+        : { mode: "server", enabled: false, targets: [] },
+    );
+  },
+);
+it("hides server management and activation without an explicit capability", async () => {
+  openServerReport(weeklyConfiguration(), { capabilityServerWecom: false });
+  const dialog = await openWecomDialog();
+  fireEvent.click(dialog.getByRole("checkbox", { name: /启用企业微信/ }));
+  expect(
+    dialog.queryByRole("option", { name: "企业智脑服务端发送" }),
+  ).toBeNull();
+  expect(document.getElementById("wecom-connections")).toBeNull();
+  expect(document.querySelector('a[href="#wecom-connections"]')).toBeNull();
 });

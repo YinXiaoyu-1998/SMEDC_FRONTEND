@@ -16,6 +16,7 @@ import {
   configurationFor,
   sourceAccountLabel,
   disabledWeComDelivery,
+  sameWeComTarget,
   firstConfigurationError,
   validateConfiguration,
   type MailConfiguration,
@@ -29,7 +30,7 @@ import {
   wecomDeliveryAvailable,
 } from "@/features/workflows/model";
 import {
-  serverWeComDeliveryAvailable,
+  isMondayDate,
   wecomDeliveryMode,
 } from "@/features/workflows/wecomProtocol";
 import {
@@ -737,20 +738,35 @@ export function ConfigurationSection({
               ...config,
               wecomDelivery: wecomDelivery.enabled
                 ? wecomDelivery
-                : disabledWeComDelivery,
+                : {
+                    ...disabledWeComDelivery,
+                    ...(wecomDelivery.mode ? { mode: wecomDelivery.mode } : {}),
+                  },
             })}
             validateDraft={(delivery, previous) => {
               if (wecomDeliveryMode(delivery) === "server") {
                 if (!delivery.enabled) return undefined;
+                if (!isMondayDate(delivery.effectiveFrom))
+                  return "serverWecomInvalid";
+                const same =
+                  previous?.enabled &&
+                  previous.mode === "server" &&
+                  previous.botId === delivery.botId &&
+                  previous.effectiveFrom === delivery.effectiveFrom;
+                const narrowing =
+                  same &&
+                  delivery.targets.length > 0 &&
+                  delivery.targets.every((target) =>
+                    previous.targets.some((saved) =>
+                      sameWeComTarget(target, saved),
+                    ),
+                  );
+                if (narrowing) return undefined;
                 if (serverWecomSupported !== true)
                   return "serverWecomUnsupported";
                 if (serverWecomBlockedReason !== undefined)
                   return serverWecomBlockedReason;
-                return serverWeComDeliveryAvailable(
-                  delivery,
-                  serverWecomDiscovery,
-                  previous,
-                )
+                return wecomDeliveryAvailable(delivery, serverWecomDiscovery)
                   ? undefined
                   : "serverWecomInvalid";
               }
@@ -763,6 +779,7 @@ export function ConfigurationSection({
                 delivery={delivery}
                 discovery={discovery}
                 serverDiscovery={serverWecomDiscovery}
+                serverWecomSupported={serverWecomSupported}
               />
             )}
             fields={(delivery, onChange) => (

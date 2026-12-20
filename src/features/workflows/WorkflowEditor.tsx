@@ -179,16 +179,20 @@ export function WorkflowEditor({
     (installation) =>
       installation.installationId === view?.assignedInstallationId,
   );
-  const serverWecomBlockedReason =
-    !serverWecomSupported || weeklyStatusQuery.data === undefined
-      ? undefined
-      : view?.assignedInstallationId === null ||
-          view?.assignedInstallationId === undefined ||
-          assignedInstallation === undefined
-        ? "serverWecomNoInstallation"
-        : !serverWeComInstallationCompatible(assignedInstallation)
-          ? "serverWecomVersionIncompatible"
-          : undefined;
+  const serverWecomBlockedReason = !serverWecomSupported
+    ? undefined
+    : weeklyStatusQuery.isPending && view !== undefined
+      ? "loading"
+      : weeklyStatusQuery.isError
+        ? "unavailable"
+        : view?.assignedInstallationId === null ||
+            view?.assignedInstallationId === undefined ||
+            assignedInstallation === undefined ||
+            assignedInstallation.state === "revoked"
+          ? "serverWecomNoInstallation"
+          : !serverWeComInstallationCompatible(assignedInstallation)
+            ? "serverWecomVersionIncompatible"
+            : undefined;
 
   const configuration = configurationFor(bundle.views, selected);
   const product = workflowSourceProduct(selected);
@@ -301,19 +305,19 @@ export function WorkflowEditor({
       />
 
       {selected === "weekly-business-report" && serverWecomSupported ? (
-        <div id="wecom-connections" tabIndex={-1}>
-          <WeComConnectionsSection
-            client={client}
-            enterpriseKey={enterpriseKey}
-            enterpriseName={enterpriseName}
-            storeNames={
-              configuration.type === "weekly-business-report"
-                ? configuration.storeNames
-                : []
-            }
-            onChanged={() => void discoveryQuery.refetch()}
-          />
-        </div>
+        <WeComConnectionsSection
+          client={client}
+          enterpriseKey={enterpriseKey}
+          enterpriseName={enterpriseName}
+          storeNames={
+            configuration.type === "weekly-business-report"
+              ? configuration.storeNames
+              : []
+          }
+          onChanged={() => {
+            if (discoveryEnabled) void discoveryQuery.refetch();
+          }}
+        />
       ) : null}
 
       {product === null ? null : (

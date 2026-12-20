@@ -1,4 +1,9 @@
 import { expect, it } from "vitest";
+import {
+  workflowsPrepareEnterpriseWorkflowChangeResponseSchema,
+  workflowsGetWorkflowStatusResponseSchema,
+  workflowsGetEnterpriseWorkflowResponseSchema,
+} from "@/api/generated/contract";
 
 import type {
   WeComDiscovery,
@@ -15,9 +20,6 @@ import {
 } from "@/features/workflows/testFixtures";
 import {
   isMondayDate,
-  parseWorkflowPrepareResponse,
-  parseWorkflowStatusResponse,
-  parseWorkflowViewResponse,
   serverWeComInstallationCompatible,
 } from "@/features/workflows/wecomProtocol";
 
@@ -113,7 +115,9 @@ it("retains the server wecom detail fields after validating the generated respon
     configuration: weekly(),
     serverWecomDiscovery: discovery,
   });
-  const parsed = parseWorkflowViewResponse(JSON.parse(JSON.stringify(view)));
+  const parsed = workflowsGetEnterpriseWorkflowResponseSchema.parse(
+    JSON.parse(JSON.stringify(view)),
+  );
   expect(parsed.capability.serverWecom).toBe(true);
   expect(parsed.configuration).toMatchObject({
     wecomDelivery: {
@@ -135,7 +139,9 @@ it("retains per-run handoff and server discovery while parsing status", () => {
     runs: [run()],
     serverWecomDiscovery: discovery,
   });
-  const parsed = parseWorkflowStatusResponse(JSON.parse(JSON.stringify(raw)));
+  const parsed = workflowsGetWorkflowStatusResponseSchema.parse(
+    JSON.parse(JSON.stringify(raw)),
+  );
   expect(parsed.capability.serverWecom).toBe(true);
   expect(parsed.serverWecomDiscovery).toEqual(discovery);
   expect(parsed.runs[0]?.wecomHandoff).toMatchObject({
@@ -168,7 +174,8 @@ it("retains the delivery impact preview fields and accepts server-mode delivery"
       discovery,
     },
   };
-  const parsed = parseWorkflowPrepareResponse(response);
+  const parsed =
+    workflowsPrepareEnterpriseWorkflowChangeResponseSchema.parse(response);
   expect(parsed.wecomDeliveryImpact?.after).toMatchObject({
     mode: "server",
     effectiveFrom: "2026-01-05",
