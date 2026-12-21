@@ -113,11 +113,16 @@ it("reads the connection list without testing and connects a bot only after expl
   const dialog = within(
     screen.getByRole("dialog", { name: "连接企业微信机器人" }),
   );
-  fireEvent.change(dialog.getByLabelText(/Bot ID/), {
-    target: { value: "bot-new" },
-  });
+  expect(dialog.getAllByRole("textbox")).toEqual([
+    dialog.getByLabelText("备注名称"),
+    dialog.getByLabelText(/Bot ID/),
+  ]);
+  expect(dialog.queryByText(/密钥只用于本次提交/)).not.toBeInTheDocument();
   fireEvent.change(dialog.getByLabelText("备注名称"), {
     target: { value: "新周报机器人" },
+  });
+  fireEvent.change(dialog.getByLabelText(/Bot ID/), {
+    target: { value: "bot-new" },
   });
   fireEvent.change(dialog.getByLabelText(/Secret/), {
     target: { value: "top-secret-value" },

@@ -362,18 +362,18 @@ function ConnectDialog({
       }}
     >
       <TextField
-        label={w("wecomBotId")}
-        value={botId}
-        required
-        maxLength={128}
-        onChange={setBotId}
-      />
-      <TextField
         label={w("wecomDisplayName")}
         value={displayName}
         required
         maxLength={255}
         onChange={setDisplayName}
+      />
+      <TextField
+        label={w("wecomBotId")}
+        value={botId}
+        required
+        maxLength={128}
+        onChange={setBotId}
       />
       <TextField
         label={w("wecomSecret")}
@@ -389,7 +389,6 @@ function ConnectDialog({
         checked={confirmed}
         onChange={setConfirmed}
       />
-      <p className={styles.hint}>{w("wecomSecretStored")}</p>
     </WorkflowEditDialog>
   );
 }
