@@ -14,21 +14,28 @@ type Enterprise = PermissionsEnterprisesListResponse["enterprises"][number];
 export function EnterprisePicker({
   orgId,
   enterprises,
+  destination = appPaths.workflow,
+  selected,
+  emptyLabel,
 }: {
   readonly orgId: string;
   readonly enterprises: readonly Enterprise[];
+  readonly destination?: typeof appPaths.workflow;
+  readonly selected?: string | undefined;
+  readonly emptyLabel?: string;
 }) {
   const { w } = useWorkflowText();
   const navigate = useNavigate();
   const onlyEnterprise = singleEnterpriseKey(enterprises);
   if (onlyEnterprise) {
-    return <Navigate to={appPaths.workflow(orgId, onlyEnterprise)} replace />;
+    if (selected !== undefined) return null;
+    return <Navigate to={destination(orgId, onlyEnterprise)} replace />;
   }
 
   if (enterprises.length === 0) {
     return (
       <PageSection title={w("enterprise")}>
-        <p className={styles.hint}>{w("noEnterprises")}</p>
+        <p className={styles.hint}>{emptyLabel ?? w("noEnterprises")}</p>
         <Link to={appPaths.permissions(orgId)}>{w("permissionsLink")}</Link>
       </PageSection>
     );
@@ -38,15 +45,14 @@ export function EnterprisePicker({
     <section aria-label={w("enterprise")} className={styles.pickerField}>
       <SelectField
         label={w("enterprise")}
-        value=""
+        value={selected ?? ""}
         options={enterprises.map(({ enterpriseKey, enterpriseName }) => ({
           value: enterpriseKey,
           label: enterpriseName,
         }))}
         placeholder={w("choose")}
         onChange={(enterpriseKey) => {
-          if (enterpriseKey)
-            void navigate(appPaths.workflow(orgId, enterpriseKey));
+          if (enterpriseKey) void navigate(destination(orgId, enterpriseKey));
         }}
       />
     </section>

@@ -11314,7 +11314,11 @@ export const workflowsWecomRobotsBodySchema = z.strictObject({
       version: bWorkflowsWecomRobotsSchema3Schema,
       chatType: z.enum(["group", "single"]),
       displayName: bWorkflowsWecomRobotsSchema1Schema,
-      storeNames: z.array(bWorkflowsWecomRobotsSchema1Schema).min(1).max(2000),
+      storeNames: z
+        .array(bWorkflowsWecomRobotsSchema1Schema)
+        .min(1)
+        .max(2000)
+        .optional(),
     }),
     z.strictObject({
       kind: z.literal("confirm"),
@@ -11373,7 +11377,8 @@ export const workflowsWecomRobotsResponseSchema = z.strictObject({
           storeNames: z
             .array(rWorkflowsWecomRobotsSchema1Schema)
             .min(1)
-            .max(2000),
+            .max(2000)
+            .optional(),
           state: z.enum(["pending", "bound", "revoked"]),
           textVerified: z.boolean(),
           fileVerified: z.boolean(),
@@ -12757,7 +12762,6 @@ export const webApiRoutes = {
       "WECOM_ROBOT_IDENTITY_IN_USE",
       "WECOM_ROBOT_KEY_UNAVAILABLE",
       "WECOM_ROBOT_NOT_FOUND",
-      "WECOM_ROBOT_STORE_INVALID",
       "WECOM_ROBOT_TARGET_NOT_BOUND",
       "WECOM_ROBOT_TARGET_NOT_FOUND",
       "WECOM_ROBOT_TARGET_STATE_CONFLICT",

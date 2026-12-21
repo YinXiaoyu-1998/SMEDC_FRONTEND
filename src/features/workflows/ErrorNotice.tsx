@@ -1,3 +1,4 @@
+import { ActionButton } from "@/ui/ActionButton";
 import { useWorkflowText } from "@/features/workflows/text";
 import { workflowErrorKeyFor } from "@/features/workflows/errors";
 
@@ -20,5 +21,24 @@ export function ErrorNotice({ error }: ErrorNoticeProps) {
     <p className={styles.error} role="alert">
       {message}
     </p>
+  );
+}
+
+export function LoadFailure({
+  error,
+  onRetry,
+}: {
+  readonly error: unknown;
+  readonly onRetry: () => void;
+}) {
+  const { w } = useWorkflowText();
+
+  return (
+    <div className={styles.stack}>
+      <ErrorNotice error={error} />
+      <div className={styles.actionsRow}>
+        <ActionButton label={w("retry")} variant="secondary" onRun={onRetry} />
+      </div>
+    </div>
   );
 }

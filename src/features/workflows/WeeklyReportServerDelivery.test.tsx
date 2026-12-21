@@ -99,6 +99,7 @@ function openServerReport(
   options: {
     readonly installation?: WorkflowStatus["installations"][number];
     readonly capabilityServerWecom?: boolean;
+    readonly noServerBots?: boolean;
   } = {},
 ) {
   const capabilityBody = capability("weekly-business-report", {
@@ -134,7 +135,9 @@ function openServerReport(
       updatedAt: TIMESTAMP,
     },
     wecomDiscovery: hostDiscovery,
-    serverWecomDiscovery: serverDiscovery,
+    serverWecomDiscovery: options.noServerBots
+      ? { ...serverDiscovery, bots: [] }
+      : serverDiscovery,
   };
   const status = statusPage({
     capability: capabilityBody,
@@ -144,7 +147,9 @@ function openServerReport(
     configuration,
     installations: [options.installation ?? INSTALLATION],
     wecomDiscovery: hostDiscovery,
-    serverWecomDiscovery: serverDiscovery,
+    serverWecomDiscovery: options.noServerBots
+      ? { ...serverDiscovery, bots: [] }
+      : serverDiscovery,
   });
 
   const api = createWorkflowApi({
@@ -175,16 +180,6 @@ function openServerReport(
     },
   });
   api.install();
-  const baseFetch = api.fetchMock;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).endsWith("/workflows/wecom_robots")) {
-        return jsonResponse({ robots: [] });
-      }
-      return baseFetch(input, init);
-    }),
-  );
   renderApp({
     session: adminSession,
     initialEntries: [
@@ -230,8 +225,12 @@ it("switches the weekly cockpit to server delivery with an effective Monday afte
   });
   const api = openServerReport(configuration);
   expect(
-    await screen.findByRole("heading", { name: "企业微信连接" }),
-  ).toBeVisible();
+    await screen.findByRole("link", { name: "前往第三方接入" }),
+  ).toHaveAttribute("href", "/admin/org-1/integrations/enterprise-1");
+  expect(screen.queryByRole("heading", { name: "企业微信连接" })).toBeNull();
+  expect(
+    api.calls.some(({ url }) => url.endsWith("/workflows/wecom_robots")),
+  ).toBe(false);
   const dialog = await openWecomDialog();
 
   expect(
@@ -437,5 +436,22 @@ it("hides server management and activation without an explicit capability", asyn
     dialog.queryByRole("option", { name: "企业智脑服务端发送" }),
   ).toBeNull();
   expect(document.getElementById("wecom-connections")).toBeNull();
-  expect(document.querySelector('a[href="#wecom-connections"]')).toBeNull();
+  expect(
+    document.querySelector('a[href="/admin/org-1/integrations/enterprise-1"]'),
+  ).toBeNull();
+});
+
+it("links directly to this enterprise from empty server candidates", async () => {
+  openServerReport(weeklyConfiguration(), { noServerBots: true });
+  const dialog = await openWecomDialog();
+  fireEvent.click(dialog.getByRole("checkbox", { name: /启用企业微信/ }));
+  fireEvent.change(dialog.getByRole("combobox", { name: "企业微信发送方式" }), {
+    target: { value: "server" },
+  });
+  expect(await dialog.findByText(/暂无可选会话/)).toBeVisible();
+  expect(dialog.getByRole("link", { name: "前往第三方接入" })).toHaveAttribute(
+    "href",
+    "/admin/org-1/integrations/enterprise-1",
+  );
+  expect(dialog.getByRole("button", { name: "保存" })).toBeDisabled();
 });

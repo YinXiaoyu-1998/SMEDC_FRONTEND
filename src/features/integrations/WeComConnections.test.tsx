@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AppProviders } from "@/app/AppProviders";
-import { WeComConnectionsSection } from "@/features/workflows/WeComConnections";
+import { WeComConnectionsSection } from "@/features/integrations/WeComConnections";
 import type {
   WeComRobot,
   WeComRobotOperation,
@@ -23,7 +23,6 @@ const TARGET: WeComRobotTarget = {
   id: "binding-finance",
   displayName: "财务工作群",
   chatType: "group",
-  storeNames: ["门店A"],
   state: "bound",
   textVerified: true,
   fileVerified: true,
@@ -60,14 +59,13 @@ function setupHandler(
   return operations;
 }
 
-function renderConnections(storeNames = ["门店A"]) {
+function renderConnections() {
   return render(
     <AppProviders queryClient={createTestQueryClient(null)}>
       <WeComConnectionsSection
         client={{ orgId: "org-1", csrfToken: "csrf-1" }}
         enterpriseKey="enterprise-1"
         enterpriseName="示例企业"
-        storeNames={storeNames}
       />
     </AppProviders>,
   );
@@ -179,7 +177,6 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
     id: "binding-pending",
     displayName: "财务工作群",
     chatType: "group",
-    storeNames: ["门店A"],
     state: "pending",
     textVerified: false,
     fileVerified: false,
@@ -189,12 +186,12 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
   const operations = setupHandler((operation) => {
     switch (operation.kind) {
       case "pair":
-        expect(operation).toMatchObject({
+        expect(operation).toEqual({
+          kind: "pair",
           id: robot.id,
           version: robot.version,
           chatType: "group",
           displayName: "财务工作群",
-          storeNames: ["门店A"],
         });
         robot = {
           ...robot,
@@ -259,7 +256,7 @@ it("pairs, confirms a pending target with its proof, tests delivery and revokes 
   fireEvent.change(pair.getByLabelText("会话备注"), {
     target: { value: "财务工作群" },
   });
-  fireEvent.click(pair.getByRole("checkbox", { name: "门店A" }));
+  expect(pair.queryByRole("checkbox")).toBeNull();
   expect(pair.getByRole("button", { name: "生成绑定码" })).toBeEnabled();
   fireEvent.click(pair.getByRole("button", { name: "生成绑定码" }));
 
@@ -483,7 +480,6 @@ it("clears a failed credential immediately and discards all drafts on enterprise
         client={client}
         enterpriseKey={enterpriseKey}
         enterpriseName={enterpriseKey}
-        storeNames={["门店A"]}
       />
     </AppProviders>
   );
@@ -504,3 +500,26 @@ it("clears a failed credential immediately and discards all drafts on enterprise
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByText("经营周报机器人")).toBeNull();
 });
+
+it.each([
+  ["zh", "验证已过期，请重新发送验证"],
+  ["en", "Verification expired. Send verification again."],
+])(
+  "explains expired verification in %s without sending a test",
+  async (locale, message) => {
+    localStorage.setItem("smedc-locale", locale);
+    const operations = setupHandler(() => ({
+      robots: [
+        {
+          ...ROBOT,
+          targets: [
+            { ...TARGET, fileVerified: false, reason: "VERIFICATION_EXPIRED" },
+          ],
+        },
+      ],
+    }));
+    renderConnections();
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(operations).toEqual([{ kind: "list" }]);
+  },
+);

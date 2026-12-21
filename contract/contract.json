@@ -24747,8 +24747,7 @@
                     "id",
                     "version",
                     "chatType",
-                    "displayName",
-                    "storeNames"
+                    "displayName"
                   ],
                   "additionalProperties": false
                 },
@@ -24923,7 +24922,6 @@
                       "id",
                       "displayName",
                       "chatType",
-                      "storeNames",
                       "state",
                       "textVerified",
                       "fileVerified"
@@ -24981,7 +24979,6 @@
         "WECOM_ROBOT_IDENTITY_IN_USE",
         "WECOM_ROBOT_KEY_UNAVAILABLE",
         "WECOM_ROBOT_NOT_FOUND",
-        "WECOM_ROBOT_STORE_INVALID",
         "WECOM_ROBOT_TARGET_NOT_BOUND",
         "WECOM_ROBOT_TARGET_NOT_FOUND",
         "WECOM_ROBOT_TARGET_STATE_CONFLICT",
