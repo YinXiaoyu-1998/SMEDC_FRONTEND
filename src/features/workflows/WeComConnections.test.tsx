@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -80,6 +81,30 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
+
+it.each(["online", "error"] as const)(
+  "refreshes only the list while connecting and stops on %s",
+  async (state) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let connecting = true;
+      const operations = setupHandler(() => ({
+        robots: [{ ...ROBOT, state: connecting ? "connecting" : state }],
+      }));
+      renderConnections();
+      expect(await screen.findByText("正在连接")).toBeVisible();
+      connecting = false;
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
+      expect(
+        await screen.findByText(state === "online" ? "在线" : "异常"),
+      ).toBeVisible();
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(operations).toEqual([{ kind: "list" }, { kind: "list" }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
 
 it("reads the connection list without testing and connects a bot only after explicit replacement confirmation", async () => {
   let robots = [ROBOT];

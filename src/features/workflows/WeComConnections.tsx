@@ -822,6 +822,14 @@ function EnterpriseConnections({
     },
     gcTime: 0,
     retry: false,
+    // The connect response precedes the WebSocket handshake. Only re-read
+    // the list while a visible connection is still being established.
+    refetchInterval: ({ state }) =>
+      state.status === "success" &&
+      state.data?.robots.some((robot) => robot.state === "connecting")
+        ? 2_000
+        : false,
+    refetchIntervalInBackground: false,
   });
   const mounted = useRef(false);
   useEffect(() => {
