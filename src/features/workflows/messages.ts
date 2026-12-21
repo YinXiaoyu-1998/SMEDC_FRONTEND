@@ -505,8 +505,8 @@ export const workflowMessages = {
   datasetGroupWeekly: ["每周更新", "Weekly updates"],
   menuHelp: ["采集时间、范围与权限", "Schedule, scope and permissions"],
   menuVersions: [
-    "菜单数据源需要客户端 0.32.0 或更高版本和自动任务包 1.1.0。",
-    "Menu data sources require client 0.32.0 or later and workflow package 1.1.0.",
+    "菜单数据源需要自动任务包 1.1.0+ 和客户端 0.32.0+。使用自动任务包 1.2.0+ 时，客户端需为 0.34.0+。",
+    "Menu data sources require workflow package 1.1.0+ and client 0.32.0+. Workflow package 1.2.0+ requires client 0.34.0+.",
   ],
   menuDatasetsUnsupported: [
     "当前服务端尚未提供新增数据源。升级服务端并刷新页面后即可选择。",

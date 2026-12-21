@@ -54,10 +54,13 @@ export function supportsMenuInstallation(
     "workflowPackageVersion" | "launcherVersion"
   >,
 ) {
-  return (
-    installation.workflowPackageVersion === "1.1.0" &&
-    versionAtLeast(installation.launcherVersion, 0, 32, 0)
-  );
+  const { workflowPackageVersion, launcherVersion } = installation;
+  if (!versionAtLeast(workflowPackageVersion, 1, 1, 0)) return false;
+
+  // The package raised its launcher minimum in 1.2, including daily ingestion.
+  return versionAtLeast(workflowPackageVersion, 1, 2, 0)
+    ? versionAtLeast(launcherVersion, 0, 34, 0)
+    : versionAtLeast(launcherVersion, 0, 32, 0);
 }
 
 export function isWeeklyDataset(dataset: Dataset) {

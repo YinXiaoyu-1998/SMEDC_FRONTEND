@@ -271,7 +271,7 @@ describe("菜单经营分析数据源选择", () => {
     expect(screen.getByText(/上次成功时间/)).toHaveTextContent("2026/12/8");
   });
 
-  it("总部账号单独引用且不允许以旧版本执行", () => {
+  it("总部账号单独引用", () => {
     const accountRef = "hq";
     const configuration = daily({
       datasets: ["dish_catalog"],
@@ -292,24 +292,32 @@ describe("菜单经营分析数据源选择", () => {
         sourceEnterpriseName: "Enterprise",
       }),
     ).toMatchObject([{ list: "hqAccountRef" }]);
-    expect(
-      supportsMenuInstallation({
-        workflowPackageVersion: "1.0.19",
-        launcherVersion: "0.32.0",
-      }),
-    ).toBe(false);
-    expect(
-      supportsMenuInstallation({
-        workflowPackageVersion: "1.1.0",
-        launcherVersion: "0.31.0",
-      }),
-    ).toBe(false);
-    expect(
-      supportsMenuInstallation({
-        workflowPackageVersion: "1.1.0",
-        launcherVersion: "0.32.0",
-      }),
-    ).toBe(true);
+  });
+
+  it.each([
+    ["1.0.19", "0.34.0", false],
+    ["1.1.0", "0.31.9", false],
+    ["1.1.0", "0.32.0", true],
+    ["1.1.14", "0.32.0", true],
+    ["1.2.0", "0.33.9", false],
+    ["1.2.0", "0.34.0", true],
+    ["1.3.0", "0.34.0", true],
+    ["1.3.14", "0.34.1", true],
+    ["1.10.0", "0.33.0", false],
+    ["2.0.0", "0.40.0", true],
+    ["1.2.0-rc.1", "0.34.0", false],
+    ["1.3", "0.34.0", false],
+    ["1.3.14", "0.34.0-beta", false],
+  ])(
+    "菜单数据源任务包 %s 与客户端 %s 兼容性为 %s",
+    (workflowPackageVersion, launcherVersion, expected) => {
+      expect(
+        supportsMenuInstallation({ workflowPackageVersion, launcherVersion }),
+      ).toBe(expected);
+    },
+  );
+
+  it("服务端预发布版本不开放菜单数据源", () => {
     expect(supportsMenuDatasets({ ...capability, version: "1.2.0-rc.1" })).toBe(
       false,
     );
