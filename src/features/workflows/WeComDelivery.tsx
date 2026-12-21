@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { appPaths } from "@/app/paths";
 
 import { ActionButton } from "@/ui/ActionButton";
 import { ErrorNotice } from "@/features/workflows/ErrorNotice";
@@ -32,6 +34,19 @@ import {
 } from "@/features/workflows/wecomProtocol";
 
 import styles from "@/features/workflows/Page.module.css";
+
+function ConnectionsLink() {
+  const { orgId, enterpriseKey } = useParams();
+  const { w } = useWorkflowText();
+  if (!orgId || !enterpriseKey) return null;
+  return (
+    <p className={styles.hint}>
+      <Link to={appPaths.integration(orgId, enterpriseKey)}>
+        {w("wecomManageConnections")}
+      </Link>
+    </p>
+  );
+}
 
 export function WeComDestinationDetails({
   botId,
@@ -137,11 +152,7 @@ export function WeComDeliveryDetails({
           discovery={activeDiscovery}
         />
       )}
-      {serverWecomSupported === true ? (
-        <p className={styles.hint}>
-          <a href="#wecom-connections">{w("wecomManageConnections")}</a>
-        </p>
-      ) : null}
+      {serverWecomSupported === true ? <ConnectionsLink /> : null}
     </>
   );
 }
@@ -327,6 +338,14 @@ export function WeComDeliveryFields({
             <p className={styles.notice}>
               {w("wecomUnavailableSelectionHelp")}
             </p>
+          ) : null}
+          {isServer &&
+          serverWecomSupported === true &&
+          (stale ||
+            bots.length === 0 ||
+            bot?.targets.length === 0 ||
+            unavailableSelection) ? (
+            <ConnectionsLink />
           ) : null}
           {onRefresh === undefined ? null : (
             <div className={styles.actionsRow}>

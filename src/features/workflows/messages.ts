@@ -580,6 +580,22 @@ export const workflowMessages = {
   executionDate: ["执行日期", "Execution date"],
   menuVersion: ["菜单数据配置版本", "Menu data config version"],
   // #456 企业微信连接管理与服务端周报交付
+  integrationNoEnterprises: [
+    "请先在权限设置登记业务企业，再连接第三方服务。",
+    "Register a business enterprise in Permissions before connecting a service.",
+  ],
+  integrationEnterpriseMissing: [
+    "当前账号无法管理这家业务企业。请核对企业和账号。",
+    "Your account cannot manage this enterprise. Check the enterprise and account.",
+  ],
+  integrationChooseEnterprise: [
+    "重新选择业务企业",
+    "Choose another enterprise",
+  ],
+  integrationUnavailable: [
+    "当前服务未开启企业微信机器人接入。",
+    "WeCom bot connections are not available on this service.",
+  ],
   wecomConnections: ["企业微信连接", "WeCom connections"],
   wecomConnectionsHelp: [
     "管理当前业务企业的企业微信机器人连接。打开或刷新此页只读取状态，不会试连或发送消息。",
@@ -650,10 +666,6 @@ export const workflowMessages = {
     "密钥暂不可用，请联系管理员检查凭据服务。",
     "The credential is unavailable. Ask an administrator to check the credential service.",
   ],
-  wecomRobotStores: [
-    "门店范围已变化。请重新核对企业和门店。",
-    "The store scope changed. Check the enterprise and stores again.",
-  ],
   wecomRobotOffline: [
     "机器人未在线。请先检查连接，再刷新状态。",
     "This bot is offline. Check the connection and refresh its status.",
@@ -665,6 +677,10 @@ export const workflowMessages = {
   wecomRobotCredentials: [
     "企业微信未接受凭据。请核对 Bot ID 和密钥。",
     "WeCom rejected the credentials. Check the Bot ID and secret.",
+  ],
+  wecomVerificationExpired: [
+    "验证已过期，请重新发送验证",
+    "Verification expired. Send verification again.",
   ],
   wecomVerificationRequested: [
     "已申请验证。请在原会话核对文字和附件，再刷新连接状态。",
@@ -683,10 +699,6 @@ export const workflowMessages = {
   wecomNoTargets: [
     "尚无收件会话。请先生成绑定码，再在原会话中发送。",
     "No conversations yet. Generate a binding code and send it in the target conversation.",
-  ],
-  wecomNoStoresForPair: [
-    "请先在驾驶舱范围中保存门店，再生成绑定码。",
-    "Save stores in the cockpit scope before generating a binding code.",
   ],
   wecomTextVerified: ["文字验证", "Text verification"],
   wecomFileVerified: ["附件验证", "Attachment verification"],
@@ -714,15 +726,14 @@ export const workflowMessages = {
   wecomPair: ["生成绑定码", "Generate binding code"],
   wecomPairTitle: ["生成企业微信绑定码", "Generate a WeCom binding code"],
   wecomPairHelp: [
-    "选择会话类型、备注和允许的门店。生成新码后，这个机器人的旧码和待确认请求会失效。",
-    "Choose a conversation type, label and allowed stores. A new code invalidates this bot’s previous codes and pending requests.",
+    "选择会话类型并填写备注。生成新码后，这个机器人的旧码和待确认请求会失效。",
+    "Choose a conversation type and enter a label. A new code invalidates this bot’s previous codes and pending requests.",
   ],
   wecomPairDisplayName: ["会话备注", "Conversation label"],
   wecomPairDisplayNameHelp: [
     "无法取得群名时，用这个备注与原会话核对。",
     "When the group name is unavailable, use this label to check the original conversation.",
   ],
-  wecomPairStoreScope: ["允许的门店范围", "Allowed store scope"],
   wecomPairCodeTitle: ["一次性绑定码", "One-time binding code"],
   wecomPairCodeExpires: ["有效至", "Valid until"],
   wecomPairCodeHelp: [
@@ -740,8 +751,8 @@ export const workflowMessages = {
     "Confirm the WeCom conversation",
   ],
   wecomConfirmTargetHelp: [
-    "请与发送人核对原会话、机器人、发送时间和门店范围。确认绑定后，还需验证文字和附件。",
-    "Check the original conversation, bot, time and allowed stores with the sender. Verify text and attachment delivery after binding.",
+    "请与发送人核对原会话、机器人和发送时间。确认绑定后，还需验证文字和附件。",
+    "Check the original conversation, bot and time with the sender. Verify text and attachment delivery after binding.",
   ],
   wecomTestTarget: ["发送验证", "Send verification"],
   wecomTestTargetTitle: [
@@ -817,12 +828,12 @@ export const workflowMessages = {
     "The server candidate list is stale. Refresh candidates.",
   ],
   serverWecomCandidatesEmpty: [
-    "尚无已绑定并验证通过的企业微信会话。请先在下方「企业微信连接」完成绑定和验证。",
-    "No bound and verified WeCom conversation is available. Complete binding and verification in WeCom connections below first.",
+    "暂无可选会话。请先在「第三方接入」连接机器人，绑定群聊或单聊，验证文字和附件。",
+    "No conversations are available. In Third-party integrations, connect a bot, bind a group or direct chat, then verify text and attachment delivery.",
   ],
   serverWecomCandidatesHelp: [
-    "候选由企业智脑服务端按当前保存的门店范围筛选，只列出可用于服务端交付的绑定会话。",
-    "The SMEDC server filters candidates by the currently saved store scope and lists only bound conversations eligible for server delivery.",
+    "可选择当前业务企业中已经绑定并通过文字和附件验证的会话。",
+    "Choose a conversation bound to this enterprise with verified text and attachment delivery.",
   ],
   serverWecomInvalid: [
     "启用服务端企业微信需选择已验证的机器人、至少一个已绑定会话，并填写周一的生效报告期。",
@@ -841,10 +852,10 @@ export const workflowMessages = {
     "The assigned computer's workflow package or client is too old. Server delivery requires workflow package 1.2.0+ and launcher 0.34.0+.",
   ],
   wecomUnavailableSelectionHelp: [
-    "已保存的选项中有当前不可用的项。请取消勾选失效会话后保存；如需恢复，请到下方「企业微信连接」完成绑定和验证。",
-    "Some saved choices are currently unavailable. Uncheck the unavailable conversations and save; to restore them, complete binding and verification in WeCom connections below.",
+    "已保存的选项中有当前不可用的项。请取消勾选失效会话后保存，或恢复连接并刷新候选。",
+    "Some saved choices are currently unavailable. Uncheck unavailable conversations and save, or restore the connection and refresh candidates.",
   ],
-  wecomManageConnections: ["企业微信连接", "WeCom connections"],
+  wecomManageConnections: ["前往第三方接入", "Go to third-party integrations"],
   wecomHandoff: ["企业微信接管结果", "WeCom handoff result"],
   wecomHandoffState_pending: ["待交接", "Awaiting handoff"],
   wecomHandoffState_accepted: [

@@ -7,7 +7,6 @@ const workflowErrorKeys: Readonly<Record<string, string>> = {
   WECOM_ROBOT_ENTERPRISE_REQUIRED: "configurationRequired",
   WECOM_ROBOT_IDENTITY_IN_USE: "wecomRobotInUse",
   WECOM_ROBOT_KEY_UNAVAILABLE: "wecomRobotKey",
-  WECOM_ROBOT_STORE_INVALID: "wecomRobotStores",
   WECOM_ROBOT_VERSION_CONFLICT: "wecomRobotConflict",
   WECOM_ROBOT_NOT_FOUND: "wecomRobotConflict",
   WECOM_ROBOT_TARGET_NOT_FOUND: "wecomRobotConflict",

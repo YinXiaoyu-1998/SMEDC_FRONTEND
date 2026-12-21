@@ -22,6 +22,11 @@ export function AdminSectionNav({ orgId }: { readonly orgId: string }) {
           icon: <AdminIcon name="building" />,
         },
         {
+          to: appPaths.integrations(orgId),
+          label: t("nav.integrations"),
+          icon: <AdminIcon name="grid" />,
+        },
+        {
           to: appPaths.workflows(orgId),
           label: t("nav.workflows"),
           icon: <AdminIcon name="tasks" />,

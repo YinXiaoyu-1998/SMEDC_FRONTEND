@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  appPaths,
   buildLoginPath,
+  resolveLoginTarget,
   isInspectionSectionPath,
   isSupplyChainSectionPath,
   resolveHomePath,
@@ -43,6 +45,19 @@ describe("next 参数校验", () => {
     expect(sanitizeNextPath("/shelf-life/")).toBe("/shelf-life");
   });
 
+  it("第三方接入的企业深链可在管理员登录后恢复", () => {
+    const url = appPaths.integration("org-1", "甲 乙");
+    expect(sanitizeNextPath(appPaths.integrations("org-1"))).toBe(
+      "/admin/org-1/integrations",
+    );
+    expect(resolveLoginTarget(adminSession, url)).toBe(
+      "/admin/org-1/integrations/%E7%94%B2%20%E4%B9%99",
+    );
+    expect(resolveLoginTarget(employeeSession, url)).toBe(
+      resolveHomePath(employeeSession),
+    );
+    expect(sanitizeNextPath(url + "/extra")).toBeNull();
+  });
   it("拒绝站外与未知路径", () => {
     expect(sanitizeNextPath(null)).toBeNull();
     expect(sanitizeNextPath("")).toBeNull();

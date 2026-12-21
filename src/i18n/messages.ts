@@ -18,6 +18,7 @@ export const baseMessages = {
   "nav.management": ["管理设置", "Administration"],
   "nav.permissions": ["权限设置", "Permissions"],
   "nav.directory": ["企业资料", "Enterprise directory"],
+  "nav.integrations": ["第三方接入", "Third-party integrations"],
   "nav.workflows": ["自动任务", "Automations"],
   "nav.accounts": ["账号管理", "Account management"],
   "nav.inspectionSections": ["巡检子导航", "Inspection sections"],

@@ -7,9 +7,8 @@ import { Link, useParams } from "react-router";
 import { useSession } from "@/api/session";
 import { PageFrame } from "@/app/PageFrame";
 import { appPaths } from "@/app/paths";
-import { ActionButton } from "@/ui/ActionButton";
 import { EnterprisePicker } from "@/features/workflows/EnterprisePicker";
-import { ErrorNotice } from "@/features/workflows/ErrorNotice";
+import { LoadFailure } from "@/features/workflows/ErrorNotice";
 import { WorkflowEditor } from "@/features/workflows/WorkflowEditor";
 import {
   listEnterprises,
@@ -161,24 +160,5 @@ export function WorkflowsPage() {
     <PageFrame title={t("pages.workflows.title")} icon="tasks">
       {content}
     </PageFrame>
-  );
-}
-
-function LoadFailure({
-  error,
-  onRetry,
-}: {
-  readonly error: unknown;
-  readonly onRetry: () => void;
-}) {
-  const { w } = useWorkflowText();
-
-  return (
-    <div className={styles.stack}>
-      <ErrorNotice error={error} />
-      <div className={styles.actionsRow}>
-        <ActionButton label={w("retry")} variant="secondary" onRun={onRetry} />
-      </div>
-    </div>
   );
 }

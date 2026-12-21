@@ -13,6 +13,10 @@ export const appPaths = {
   directory: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/directory`,
   permissions: (orgId: string) =>
     `/admin/${encodeURIComponent(orgId)}/permissions`,
+  integrations: (orgId: string) =>
+    `/admin/${encodeURIComponent(orgId)}/integrations`,
+  integration: (orgId: string, enterpriseKey: string) =>
+    `/admin/${encodeURIComponent(orgId)}/integrations/${encodeURIComponent(enterpriseKey)}`,
   workflows: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/workflows`,
   workflow: (orgId: string, enterpriseKey: string) =>
     `/admin/${encodeURIComponent(orgId)}/workflows/${encodeURIComponent(enterpriseKey)}`,
@@ -30,6 +34,7 @@ const knownPathPatterns: readonly RegExp[] = [
   /^\/admin\/[^/]+\/permissions$/,
   /^\/admin\/[^/]+\/accounts$/,
   /^\/admin\/[^/]+\/directory$/,
+  /^\/admin\/[^/]+\/integrations(?:\/[^/]+)?$/,
   /^\/admin\/[^/]+\/workflows$/,
   /^\/admin\/[^/]+\/workflows\/[^/]+$/,
 ];

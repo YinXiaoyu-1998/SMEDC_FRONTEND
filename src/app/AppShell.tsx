@@ -60,10 +60,18 @@ export function AppShell({
   const permissionsMatch = useMatch("/admin/:orgId/permissions");
   const directoryMatch = useMatch("/admin/:orgId/directory");
   const workflowsMatch = useMatch("/admin/:orgId/workflows/:enterpriseKey?");
+  const integrationsMatch = useMatch(
+    "/admin/:orgId/integrations/:enterpriseKey?",
+  );
   const accountsMatch = useMatch("/admin/:orgId/accounts");
   const consoleOrg = session.canManageSettings
-    ? (permissionsMatch ?? directoryMatch ?? workflowsMatch ?? accountsMatch)
-        ?.params.orgId
+    ? (
+        permissionsMatch ??
+        directoryMatch ??
+        workflowsMatch ??
+        integrationsMatch ??
+        accountsMatch
+      )?.params.orgId
     : undefined;
   const managementPath = appPaths.permissions(session.identity.orgId);
   const inspectionPath = resolveInspectionPath(session);

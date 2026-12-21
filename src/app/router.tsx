@@ -33,6 +33,7 @@ import { LedgerPage } from "@/features/ledger/Page";
 import { OrgSkillsPage } from "@/features/org-skills/Page";
 import { ShelfLifePage } from "@/features/shelf-life/Page";
 import { PermissionsPage } from "@/features/permissions/Page";
+import { IntegrationsPage } from "@/features/integrations/Page";
 import { WorkflowsPage } from "@/features/workflows/Page";
 
 // 路由表独立导出：浏览器用 createBrowserRouter，测试用 createMemoryRouter 复用同一份定义
@@ -84,6 +85,10 @@ export const routes: RouteObject[] = [
       {
         path: "admin/:orgId/workflows/:enterpriseKey",
         element: <WorkflowsPage />,
+      },
+      {
+        path: "admin/:orgId/integrations/:enterpriseKey?",
+        element: <IntegrationsPage />,
       },
       { path: "admin/:orgId/accounts", element: <AccountManagementPage /> },
       { path: "inspections", element: <InspectionsPage /> },

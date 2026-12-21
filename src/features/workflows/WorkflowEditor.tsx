@@ -43,7 +43,6 @@ import {
   serverWeComInstallationCompatible,
   serverWeComSupported,
 } from "@/features/workflows/wecomProtocol";
-import { WeComConnectionsSection } from "@/features/workflows/WeComConnections";
 
 import styles from "@/features/workflows/Page.module.css";
 
@@ -303,22 +302,6 @@ export function WorkflowEditor({
         disabled={false}
         submitEdit={submitEdit}
       />
-
-      {selected === "weekly-business-report" && serverWecomSupported ? (
-        <WeComConnectionsSection
-          client={client}
-          enterpriseKey={enterpriseKey}
-          enterpriseName={enterpriseName}
-          storeNames={
-            configuration.type === "weekly-business-report"
-              ? configuration.storeNames
-              : []
-          }
-          onChanged={() => {
-            if (discoveryEnabled) void discoveryQuery.refetch();
-          }}
-        />
-      ) : null}
 
       {product === null ? null : (
         <IntegrationSection

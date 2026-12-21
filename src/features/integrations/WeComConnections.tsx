@@ -10,7 +10,6 @@ import { PageSection } from "@/ui/PageSection";
 import { ErrorNotice } from "@/features/workflows/ErrorNotice";
 import {
   CheckboxField,
-  Checklist,
   SelectField,
   TextField,
 } from "@/features/workflows/Fields";
@@ -77,6 +76,7 @@ function formatDateTime(value: string, locale: "en" | "zh"): string {
 
 const reasonKeys: Readonly<Record<string, string>> = {
   PAIRING_EXPIRED: "wecomPairExpired",
+  VERIFICATION_EXPIRED: "wecomVerificationExpired",
   PROOF_MISMATCH: "wecomProofMismatch",
   replaced: "wecomRobotReplaced",
   credentials_rejected: "wecomRobotCredentials",
@@ -106,7 +106,6 @@ function TargetDetails({ target }: { readonly target: WeComRobotTarget }) {
           label: w("wecomTargetState"),
           value: w(`wecomTargetState_${target.state}`),
         },
-        { label: w("storeNames"), value: target.storeNames.join("\n") },
         {
           label: w("wecomTextVerified"),
           value: w(target.textVerified ? "verified" : "unverified"),
@@ -187,11 +186,9 @@ function TargetItem({
 
 function RobotPanel({
   robot,
-  canPair,
   onAction,
 }: {
   readonly robot: WeComRobot;
-  readonly canPair: boolean;
   readonly onAction: (action: RobotAction) => void;
 }) {
   const { w, locale } = useWorkflowText();
@@ -228,7 +225,7 @@ function RobotPanel({
           label={w("wecomPair")}
           aria-label={`${w("wecomPair")} ${robot.displayName}`}
           variant="secondary"
-          disabled={!canPair || robot.state !== "online"}
+          disabled={robot.state !== "online"}
           onRun={() => onAction({ kind: "pair", robot })}
         />
         <ActionButton
@@ -362,18 +359,18 @@ function ConnectDialog({
       }}
     >
       <TextField
-        label={w("wecomBotId")}
-        value={botId}
-        required
-        maxLength={128}
-        onChange={setBotId}
-      />
-      <TextField
         label={w("wecomDisplayName")}
         value={displayName}
         required
         maxLength={255}
         onChange={setDisplayName}
+      />
+      <TextField
+        label={w("wecomBotId")}
+        value={botId}
+        required
+        maxLength={128}
+        onChange={setBotId}
       />
       <TextField
         label={w("wecomSecret")}
@@ -389,7 +386,6 @@ function ConnectDialog({
         checked={confirmed}
         onChange={setConfirmed}
       />
-      <p className={styles.hint}>{w("wecomSecretStored")}</p>
     </WorkflowEditDialog>
   );
 }
@@ -459,14 +455,12 @@ function RotateDialog({
 
 function PairDialog({
   robot,
-  storeNames,
   onClose,
   onResult,
   onPaired,
   trigger,
 }: {
   readonly robot: WeComRobot;
-  readonly storeNames: readonly string[];
   readonly onClose: () => void;
   readonly onResult: (
     operation: WeComRobotOperation,
@@ -477,8 +471,7 @@ function PairDialog({
   const { w } = useWorkflowText();
   const [chatType, setChatType] = useState<"group" | "single">("group");
   const [displayName, setDisplayName] = useState("");
-  const [selectedStores, setSelectedStores] = useState<string[]>([]);
-  const valid = displayName.trim() !== "" && selectedStores.length > 0;
+  const valid = displayName.trim() !== "";
 
   return (
     <WorkflowEditDialog
@@ -496,7 +489,6 @@ function PairDialog({
           version: robot.version,
           chatType,
           displayName: displayName.trim(),
-          storeNames: selectedStores,
         });
         if (response.code !== undefined) {
           onPaired({
@@ -535,13 +527,6 @@ function PairDialog({
         hint={w("wecomPairDisplayNameHelp")}
         maxLength={255}
         onChange={setDisplayName}
-      />
-      <Checklist
-        legend={w("wecomPairStoreScope")}
-        required
-        options={storeNames.map((name) => ({ value: name, label: name }))}
-        selected={selectedStores}
-        onChange={setSelectedStores}
       />
       <p className={styles.hint}>{w("wecomPairCodeOnce")}</p>
     </WorkflowEditDialog>
@@ -796,14 +781,10 @@ function EnterpriseConnections({
   client,
   enterpriseKey,
   enterpriseName,
-  storeNames,
-  onChanged,
 }: {
   readonly client: WorkflowClient;
   readonly enterpriseKey: string;
   readonly enterpriseName: string;
-  readonly storeNames: readonly string[];
-  readonly onChanged?: () => void;
 }) {
   const { w } = useWorkflowText();
   const queryClient = useQueryClient();
@@ -823,6 +804,14 @@ function EnterpriseConnections({
     },
     gcTime: 0,
     retry: false,
+    // The connect response precedes the WebSocket handshake. Only re-read
+    // the list while a visible connection is still being established.
+    refetchInterval: ({ state }) =>
+      state.status === "success" &&
+      state.data?.robots.some((robot) => robot.state === "connecting")
+        ? 2_000
+        : false,
+    refetchIntervalInBackground: false,
   });
   const mounted = useRef(false);
   useEffect(() => {
@@ -884,7 +873,6 @@ function EnterpriseConnections({
             ? "wecomVerificationRequested"
             : "wecomConnectionsRefreshed",
         );
-      onChanged?.();
       return response;
     } catch (error) {
       if (mounted.current) void robotsQuery.refetch();
@@ -893,7 +881,6 @@ function EnterpriseConnections({
   };
 
   const robots = robotsQuery.data?.robots ?? [];
-  const canPair = storeNames.length > 0;
 
   return (
     <PageSection
@@ -914,7 +901,6 @@ function EnterpriseConnections({
               void robotsQuery.refetch().then((result) => {
                 if (!result.isError && mounted.current) {
                   setNotice("wecomConnectionsRefreshed");
-                  onChanged?.();
                 }
               });
             }}
@@ -937,9 +923,6 @@ function EnterpriseConnections({
         {robotsQuery.isSuccess && robots.length === 0 ? (
           <p className={styles.hint}>{w("wecomConnectionsEmpty")}</p>
         ) : null}
-        {!canPair ? (
-          <p className={styles.hint}>{w("wecomNoStoresForPair")}</p>
-        ) : null}
         {pairing === null ? null : (
           <PairingCodePanel
             pairing={pairing}
@@ -947,18 +930,12 @@ function EnterpriseConnections({
           />
         )}
         {robots.map((robot) => (
-          <RobotPanel
-            key={robot.id}
-            robot={robot}
-            canPair={canPair}
-            onAction={open}
-          />
+          <RobotPanel key={robot.id} robot={robot} onAction={open} />
         ))}
       </div>
       {action === null ? null : (
         <ConnectionActionDialog
           action={action}
-          storeNames={storeNames}
           trigger={trigger}
           onClose={close}
           onResult={runOperation}
@@ -971,14 +948,12 @@ function EnterpriseConnections({
 
 function ConnectionActionDialog({
   action,
-  storeNames,
   trigger,
   onClose,
   onResult,
   onPaired,
 }: {
   readonly action: RobotAction;
-  readonly storeNames: readonly string[];
   readonly trigger: HTMLElement | null;
   readonly onClose: () => void;
   readonly onResult: (
@@ -1008,7 +983,6 @@ function ConnectionActionDialog({
       return (
         <PairDialog
           robot={action.robot}
-          storeNames={storeNames}
           onClose={onClose}
           onResult={onResult}
           onPaired={onPaired}
