@@ -359,7 +359,11 @@ describe("自动任务页", () => {
     ).toBeInTheDocument();
   });
 
-  it("按服务端周更回执展示总部与门店状态，并区分客户端不兼容和漏跑", async () => {
+  it.each([
+    ["1.0.19", "0.30.0", true],
+    ["1.2.0", "0.34.0", false],
+    ["1.3.14", "0.34.0", false],
+  ])("周更回执与兼容提示 %s / %s", async (pkg, client, warn) => {
     const view = dailyView({
       capability: {
         id: "enterprise-workflows-v1",
@@ -406,8 +410,8 @@ describe("自动任务页", () => {
             deviceAlias: "执行电脑",
             host: "codex",
             platform: "macos",
-            launcherVersion: "0.30.0",
-            workflowPackageVersion: "1.0.19",
+            launcherVersion: client,
+            workflowPackageVersion: pkg,
             state: "enabled",
             hostSnapshot: null,
             readinessChecks: [],
@@ -425,8 +429,13 @@ describe("自动任务页", () => {
     );
     expect(updates.getByText(/核对原动作回执/)).toBeVisible();
     expect(updates.getByText(/check-2/)).toBeVisible();
-    expect(screen.getByText(/客户端或工作流版本不兼容/)).toBeVisible();
+    const checkWarning = (pattern: RegExp) => {
+      if (warn) expect(screen.getByText(pattern)).toBeVisible();
+      else expect(screen.queryByText(pattern)).toBeNull();
+    };
+    checkWarning(/客户端或工作流版本不兼容/);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
+    checkWarning(/client or workflow version is incompatible/i);
     expect(updates.getByText(/Group headquarters/)).toBeVisible();
     expect(updates.getByText(/门店A/)).toBeVisible();
     expect(updates.getByText("Awaiting confirmation")).toBeVisible();
