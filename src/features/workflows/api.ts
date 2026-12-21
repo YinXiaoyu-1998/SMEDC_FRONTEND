@@ -3,6 +3,8 @@ import {
   permissionsEnterprisesListResponseSchema,
   permissionsStoresListResponseSchema,
   webApiRoutes,
+  workflowsWecomNotificationsBodySchema,
+  workflowsWecomNotificationsResponseSchema,
   workflowsWecomRobotsBodySchema,
   workflowsWecomRobotsResponseSchema,
   workflowsGetEnterpriseWorkflowResponseSchema,
@@ -13,6 +15,7 @@ import {
   workflowsSaveEnterpriseWorkflowResponseSchema,
 } from "@/api/generated/contract";
 import type {
+  WorkflowsWecomNotificationsBody,
   PermissionsEnterprisesListResponse,
   PermissionsStoresListResponse,
   WorkflowsGetEnterpriseWorkflowBody,
@@ -275,4 +278,20 @@ export async function readWorkflowActions(
         (action): action is RecordedWorkflowAction => "identity" in action,
       )
     : [];
+}
+
+export function wecomNotifications(
+  client: WorkflowClient,
+  body: WorkflowsWecomNotificationsBody,
+) {
+  return requestWebApi(
+    {
+      method: "POST",
+      path: webApiRoutes["workflows.wecomNotifications"].path,
+      params: { orgId: client.orgId },
+      csrfToken: client.csrfToken,
+      body: workflowsWecomNotificationsBodySchema.parse(body),
+    },
+    workflowsWecomNotificationsResponseSchema,
+  );
 }

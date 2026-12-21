@@ -200,16 +200,6 @@ export function WeComDeliveryFields({
     activeDiscovery != null && !isWeComDiscoveryFresh(activeDiscovery);
   const bots = stale ? [] : (activeDiscovery?.bots ?? []);
   const bot = bots.find(({ botId }) => botId === delivery.botId);
-  const options = bots.map((candidate) => ({
-    value: candidate.botId,
-    label: botLabel(candidate, bots),
-  }));
-  if (delivery.botId !== undefined && bot === undefined) {
-    options.push({
-      value: delivery.botId,
-      label: savedBotLabel(delivery.botId, bots, w),
-    });
-  }
   const modeOptions = [
     { value: "host", label: w("wecomModeHost") },
     ...(serverWecomSupported === true || isServer
@@ -293,21 +283,11 @@ export function WeComDeliveryFields({
               )}
             </p>
           ) : null}
-          <SelectField
-            label={w("wecomBot")}
-            value={delivery.botId ?? ""}
-            options={options}
-            placeholder={w("choose")}
-            required
-            onChange={(botId) => onChange(changeWeComBot(delivery, botId))}
+          <WeComDestinationFields
+            delivery={delivery}
+            bots={bots}
+            onChange={onChange}
           />
-          {delivery.botId === undefined ? null : (
-            <WeComTargetChecklist
-              candidates={bot?.targets ?? []}
-              selected={delivery.targets}
-              onChange={(targets) => onChange({ ...delivery, targets })}
-            />
-          )}
           {isServer ? (
             <TextField
               label={w("wecomEffectiveFrom")}
@@ -371,5 +351,47 @@ export function WeComDeliveryFields({
         </>
       ) : null}
     </div>
+  );
+}
+
+export function WeComDestinationFields({
+  delivery,
+  bots,
+  onChange,
+}: {
+  readonly delivery: WeComDelivery;
+  readonly bots: readonly WeComBot[];
+  readonly onChange: (value: WeComDelivery) => void;
+}) {
+  const { w } = useWorkflowText();
+  const bot = bots.find(({ botId }) => botId === delivery.botId);
+  const options = bots.map((candidate) => ({
+    value: candidate.botId,
+    label: botLabel(candidate, bots),
+  }));
+  if (delivery.botId !== undefined && bot === undefined) {
+    options.push({
+      value: delivery.botId,
+      label: savedBotLabel(delivery.botId, bots, w),
+    });
+  }
+  return (
+    <>
+      <SelectField
+        label={w("wecomBot")}
+        value={delivery.botId ?? ""}
+        options={options}
+        placeholder={w("choose")}
+        required
+        onChange={(botId) => onChange(changeWeComBot(delivery, botId))}
+      />
+      {delivery.botId === undefined ? null : (
+        <WeComTargetChecklist
+          candidates={bot?.targets ?? []}
+          selected={delivery.targets}
+          onChange={(targets) => onChange({ ...delivery, targets })}
+        />
+      )}
+    </>
   );
 }

@@ -162,6 +162,10 @@ export const workflowMessages = {
     "已有相同的记录，请检查标识。",
     "A record with this identity already exists.",
   ],
+  noticeReview: [
+    "请核对投递范围和收件会话后确认。",
+    "Review the delivery scope and conversations before confirming.",
+  ],
   recordImpactReview: [
     "此变更影响任务执行。请核对影响范围后确认。",
     "This change affects task execution. Review the impact before confirming.",
@@ -198,14 +202,14 @@ export const workflowMessages = {
     "In-store scope: complete settled business day. This is not an all-status order snapshot.",
   ],
   cleanupIngestion: [
-    "仅清理已确认完成的文件；正常结果保持安静，需要处理时通知。",
-    "Clean up confirmed files only. Stay quiet on normal results; notify when action is needed.",
+    "仅清理已确认完成的文件。",
+    "Clean up confirmed files only.",
   ],
   channels: ["评价采集渠道", "Review collection channels"],
   publicationEnabled: ["启用自动回复", "Allow automatic replies"],
   publicationScope: [
-    "所有采集门店的评价都会入库。开启后，系统只为白名单内的门店拟稿并自动发布回复。新稿邮件也仅限这些门店。",
-    "Reviews from all selected stores are saved. When automatic replies are on, drafting, new draft emails and publishing are limited to whitelisted stores.",
+    "所有采集门店的评价都会入库。开启后，系统只为白名单内的门店拟稿并自动发布回复。新稿通知也仅限这些门店。",
+    "Reviews from all selected stores are saved. When automatic replies are on, drafting, new draft notifications and publishing are limited to whitelisted stores.",
   ],
   publicationStores: ["自动回复门店白名单", "Automatic reply store whitelist"],
   brandFacts: ["品牌资料", "Brand facts"],
@@ -229,6 +233,107 @@ export const workflowMessages = {
     "Emails include only new drafts for stores on the automatic reply whitelist. Turning off automatic replies also stops these emails.",
   ],
   delivery: ["驾驶舱邮件交付", "Cockpit email delivery"],
+  dailyNotice: ["入库结果企业微信通知", "WeCom ingestion results"],
+  dailyNoticeHelp: [
+    "每轮定时任务结束后，所有选中会话都会收到整轮同步和入库详情，包括失败与阻塞原因。不会发送原始数据。",
+    "After each scheduled run, every selected conversation receives the full sync and ingestion results, including failures and blockers. Source data is excluded.",
+  ],
+  reviewNotice: ["新稿企业微信通知", "WeCom draft notifications"],
+  reviewNoticeHelp: [
+    "按门店发送与新稿邮件相同的内容。仅限自动回复白名单内的门店，无新稿时不发送。邮件可独立开关。",
+    "Send the same content as draft emails, grouped by store. Only stores with automatic replies can send new drafts. Email is independent.",
+  ],
+  ledgerNotice: ["企业微信自动投递", "Automatic WeCom delivery"],
+  ledgerNoticeHelp: [
+    "每日定时生成结束后，先发送汇总，再逐份发送本轮新生成的台账 PDF 原件。历史补传和运维重绘不会发送。",
+    "After daily processing, send a summary followed by the original ledger PDFs generated in that run. Historical backfills and manual repairs are excluded.",
+  ],
+  ledgerNoticeConfirm: [
+    "请核对门店和收件会话。每个会话都会收到所选门店的完整台账 PDF。",
+    "Check the stores and conversations. Each destination will receive the complete PDF files for its assigned stores.",
+  ],
+  noticeRule: ["投递规则", "Delivery rule"],
+  noticeRules: ["投递规则", "Delivery rules"],
+  noticeAdd: ["添加投递规则", "Add delivery rule"],
+  noticeRemove: ["移除规则", "Remove rule"],
+  noticeSelect: [
+    "每条规则都需要选择门店、机器人和至少一个有效会话。",
+    "Select stores, a bot and at least one available conversation for each rule.",
+  ],
+  noticeDailyInvalid: [
+    "请选择机器人和至少一个有效会话。",
+    "Select a bot and at least one available conversation.",
+  ],
+  noticePublication: [
+    "请先启用自动回复并选择白名单门店。",
+    "Enable automatic replies and select eligible stores first.",
+  ],
+  noticePublicationImpact: [
+    "保存后，从白名单移除的门店也会从新稿企微投递规则中移除。关闭自动回复或移除最后一家收件门店时，企微通知会一并关闭。",
+    "Saving removes unchecked stores from WeCom draft rules. Turning off automatic replies or removing the last eligible store turns off WeCom notifications.",
+  ],
+  noticePublicationConflict: [
+    "请先调整新稿企业微信通知中的门店，或关闭该通知。",
+    "Update the stores in WeCom draft notifications or turn off those notifications first.",
+  ],
+  noticeInstallation: [
+    "启用通知前，请为任务指定执行电脑，安装任务包 1.3.0 或以上版本和客户端 0.35.0 或以上版本。",
+    "Before enabling notifications, assign a computer running workflow package 1.3.0+ and launcher 0.35.0+.",
+  ],
+  noticeTextEmpty: [
+    "暂无可用会话。请在「第三方接入」绑定会话并验证文字发送。",
+    "No conversations are available. Bind a conversation and verify text delivery in Third-party integrations.",
+  ],
+  noticeReceipts: ["最近的企业微信投递记录", "Recent WeCom delivery records"],
+  noticeRefresh: ["刷新投递记录", "Refresh delivery records"],
+  noticeWhen: ["记录时间", "Recorded"],
+  noticePart: ["内容", "Content"],
+  noticePart_summary: ["汇总", "Summary"],
+  noticePart_draft: ["评价新稿", "Review draft"],
+  noticePart_pdf: ["台账 PDF", "Ledger PDF"],
+  noticeAttempt: ["尝试次数", "Attempts"],
+  noticeState: ["投递结果", "Delivery result"],
+  noticeState_confirmed: ["企微已受理", "Accepted by WeCom"],
+  noticeState_unknown: [
+    "结果未知，请先核对原会话",
+    "Unknown. Check the original conversation first.",
+  ],
+  noticeState_queued: ["待发送", "Queued"],
+  noticeState_waiting: ["等待中", "Waiting"],
+  noticeState_preparing: ["准备中", "Preparing"],
+  noticeState_sending: ["发送中", "Sending"],
+  noticeState_failed: ["发送失败", "Failed"],
+  noticeState_blocked: ["已阻止", "Blocked"],
+  notice_CONTROL_REVOKED: [
+    "配置已停用或投递范围已变更。",
+    "Delivery was disabled or its scope changed.",
+  ],
+  notice_PERMISSION_DENIED: [
+    "当前操作或业务范围未获授权。",
+    "The current action or scope is not authorized.",
+  ],
+  notice_EXPIRED: ["投递已过期。", "Delivery expired."],
+  notice_REPLACED: [
+    "这份台账已更新或失效。",
+    "This ledger was updated or is no longer valid.",
+  ],
+  notice_TOO_LARGE: [
+    "文件超出企微附件大小限制。",
+    "This file exceeds the WeCom attachment size limit.",
+  ],
+  notice_INVALID: ["文件校验失败。", "File verification failed."],
+  notice_REJECTED: [
+    "企微拒绝发送。请检查机器人及绑定状态。",
+    "WeCom rejected the message. Check the bot and binding.",
+  ],
+  noticeUnavailable: [
+    "连接或绑定不可用，请检查「第三方接入」。",
+    "Check the connection and binding in Third-party integrations.",
+  ],
+  noticeFailed: [
+    "请核对原会话和投递规则。",
+    "Check the original conversation and delivery rules.",
+  ],
   wecomDelivery: ["驾驶舱企业微信交付", "Cockpit WeCom delivery"],
   wecomEnabled: ["启用企业微信", "Enable WeCom"],
   wecomBot: ["企业微信机器人", "WeCom bot"],
@@ -505,8 +610,8 @@ export const workflowMessages = {
   datasetGroupWeekly: ["每周更新", "Weekly updates"],
   menuHelp: ["采集时间、范围与权限", "Schedule, scope and permissions"],
   menuVersions: [
-    "菜单数据源需要自动任务包 1.1.0+ 和客户端 0.32.0+。使用自动任务包 1.2.0+ 时，客户端需为 0.34.0+。",
-    "Menu data sources require workflow package 1.1.0+ and client 0.32.0+. Workflow package 1.2.0+ requires client 0.34.0+.",
+    "菜单数据源需要自动任务包 1.1.0+ 和客户端 0.32.0+。自动任务包 1.2.0 需要客户端 0.34.0+，1.3.0 需要客户端 0.35.0+。",
+    "Menu data sources require workflow package 1.1.0+ and client 0.32.0+. Workflow package 1.2.0 requires client 0.34.0+, and 1.3.0 requires client 0.35.0+.",
   ],
   menuDatasetsUnsupported: [
     "当前服务端尚未提供新增数据源。升级服务端并刷新页面后即可选择。",
@@ -635,8 +740,8 @@ export const workflowMessages = {
   wecomRotateSecret: ["轮换密钥", "Rotate secret"],
   wecomRotateTitle: ["轮换企业微信机器人密钥", "Rotate the WeCom bot secret"],
   wecomRotateHelp: [
-    "轮换后，服务端会用新密钥重新认证连接；原有发送验证需要重新确认，确认前不会发送周报。",
-    "After rotation, the server reconnects with the new secret. Existing send verification must be confirmed again before any weekly report is sent.",
+    "轮换后，服务端会用新密钥重新认证连接；周报、通知和台账投递需重新验证发送能力。",
+    "After rotation, the server reconnects with the new secret. Verify delivery again for weekly reports, notifications and ledger PDFs.",
   ],
   wecomRotateAck: [
     "我确认已经更新该机器人的密钥，并轮换服务端保存的凭据",
@@ -769,8 +874,8 @@ export const workflowMessages = {
     "Revoke the WeCom conversation binding",
   ],
   wecomRevokeTargetHelp: [
-    "撤销后该会话不能接收周报；已确认的发送记录继续保留。",
-    "After revocation this conversation cannot receive weekly reports. Confirmed send records remain.",
+    "撤销后，该绑定停止接收周报、通知和台账 PDF。已确认的发送记录继续保留。",
+    "Revoking this binding stops weekly reports, notifications and ledger PDFs to this conversation. Confirmed send records remain.",
   ],
   wecomDisable: ["停用连接", "Disable connection"],
   wecomDisableTitle: [

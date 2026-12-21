@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { FormEvent } from "react";
 
 import type { LedgerContextResponse } from "@/api/generated/contract";
+import { useSession } from "@/api/session";
 import { PageFrame } from "@/app/PageFrame";
 import { ledgerPdfUrl } from "@/features/ledger/api";
 import { ledgerErrorKey } from "@/features/ledger/errors";
@@ -30,6 +31,7 @@ import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Field } from "@/ui/Field";
 import { PageSection } from "@/ui/PageSection";
 
+import { LedgerNotifications } from "./LedgerNotifications";
 import { StorePicker } from "./StorePicker";
 import styles from "./Page.module.css";
 
@@ -44,19 +46,45 @@ const TASK_STATUS_KEYS: ReadonlySet<string> = new Set([
 
 export function LedgerPage() {
   const { t } = useText();
-  const contextQuery = useLedgerContextQuery();
+  const session = useSession().data;
+  const admin =
+    session?.canManageSettings && session.identity.role === "admin"
+      ? session
+      : null;
+  return (
+    <PageFrame title={t("pages.ledger.title")}>
+      <div className={styles.stack}>
+        <LedgerDownloads keepManagementVisible={admin !== null} />
+        {admin ? (
+          <LedgerNotifications
+            key={JSON.stringify([
+              admin.identity.orgId,
+              admin.identity.userAccountId,
+            ])}
+            client={{ orgId: admin.identity.orgId, csrfToken: admin.csrfToken }}
+          />
+        ) : null}
+      </div>
+    </PageFrame>
+  );
+}
+
+function LedgerDownloads({
+  keepManagementVisible,
+}: {
+  keepManagementVisible: boolean;
+}) {
+  const { t } = useText();
+  // 下载权限与企业管理员的自动投递配置权限相互独立。
+  const contextQuery = useLedgerContextQuery(keepManagementVisible);
 
   if (contextQuery.isPending) {
-    return (
-      <PageFrame title={t("pages.ledger.title")}>
-        <LoadingStatus>{t("ledger.loading")}</LoadingStatus>
-      </PageFrame>
-    );
+    return <LoadingStatus>{t("ledger.loading")}</LoadingStatus>;
   }
 
   if (contextQuery.isError) {
     return (
-      <PageFrame title={t("pages.ledger.title")}>
+      <>
         <div role="alert" className={styles.loadError}>
           <p>{t("ledger.loadFailed")}</p>
           <p>{t(ledgerErrorKey(contextQuery.error))}</p>
@@ -67,7 +95,7 @@ export function LedgerPage() {
             void contextQuery.refetch();
           }}
         />
-      </PageFrame>
+      </>
     );
   }
 
@@ -147,7 +175,7 @@ function LedgerWorkspaceView({
         : t("ledger.empty");
 
   return (
-    <PageFrame title={t("pages.ledger.title")}>
+    <>
       <div className={styles.stack}>
         <PageSection title={t("ledger.filters.title")}>
           <form className={styles.filters} onSubmit={handleSearch} noValidate>
@@ -527,7 +555,7 @@ function LedgerWorkspaceView({
           </div>
         )}
       </ConfirmDialog>
-    </PageFrame>
+    </>
   );
 }
 

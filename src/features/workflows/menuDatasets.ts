@@ -57,7 +57,9 @@ export function supportsMenuInstallation(
   const { workflowPackageVersion, launcherVersion } = installation;
   if (!versionAtLeast(workflowPackageVersion, 1, 1, 0)) return false;
 
-  // The package raised its launcher minimum in 1.2, including daily ingestion.
+  // Workflow packages carry their own launcher floor, even on older tasks.
+  if (versionAtLeast(workflowPackageVersion, 1, 3, 0))
+    return versionAtLeast(launcherVersion, 0, 35, 0);
   return versionAtLeast(workflowPackageVersion, 1, 2, 0)
     ? versionAtLeast(launcherVersion, 0, 34, 0)
     : versionAtLeast(launcherVersion, 0, 32, 0);

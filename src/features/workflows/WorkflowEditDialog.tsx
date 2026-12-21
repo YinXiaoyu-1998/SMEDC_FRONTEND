@@ -19,6 +19,7 @@ export function WorkflowEditDialog({
   title,
   description,
   actionLabel,
+  reviewHelp,
   destructive = false,
   disabled = false,
   onClose,
@@ -31,6 +32,7 @@ export function WorkflowEditDialog({
   readonly title: string;
   readonly description?: ReactNode;
   readonly actionLabel: string;
+  readonly reviewHelp?: string;
   readonly destructive?: boolean;
   readonly disabled?: boolean;
   readonly onClose: () => void;
@@ -42,6 +44,7 @@ export function WorkflowEditDialog({
 }) {
   const { w } = useWorkflowText();
   const pending = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<Exclude<
     WorkflowEditResult,
@@ -61,6 +64,10 @@ export function WorkflowEditDialog({
         onSaved?.();
         onClose();
       } else {
+        if (reviewHelp && content.current) {
+          content.current.focus();
+          content.current.scrollTop = 0;
+        }
         setReview(result);
       }
     } catch (caught) {
@@ -81,6 +88,7 @@ export function WorkflowEditDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
         <Dialog.Content
+          ref={content}
           className={`${theme.theme} ${dialog.content} ${styles.dialog}`}
           {...(description === undefined
             ? { "aria-describedby": undefined }
@@ -116,11 +124,9 @@ export function WorkflowEditDialog({
             {review === null ? null : (
               <section className={styles.review} aria-live="polite">
                 <p>
-                  {w(
-                    review.status === "conflict"
-                      ? "conflict"
-                      : "recordImpactReview",
-                  )}
+                  {review.status === "conflict"
+                    ? w("conflict")
+                    : (reviewHelp ?? w("recordImpactReview"))}
                 </p>
                 {review.wecomImpact === undefined ? null : (
                   <WeComDeliveryImpactReview impact={review.wecomImpact} />
