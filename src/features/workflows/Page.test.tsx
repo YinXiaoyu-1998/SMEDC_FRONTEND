@@ -362,7 +362,8 @@ describe("自动任务页", () => {
   it.each([
     ["1.0.19", "0.30.0", true],
     ["1.2.0", "0.34.0", false],
-    ["1.3.14", "0.34.0", false],
+    ["1.3.14", "0.34.0", true],
+    ["1.3.0", "0.35.0", false],
   ])("周更回执与兼容提示 %s / %s", async (pkg, client, warn) => {
     const view = dailyView({
       capability: {

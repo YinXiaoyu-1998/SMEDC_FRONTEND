@@ -153,10 +153,10 @@ export interface LedgerWorkspace {
   readonly resubmitConflict: () => void;
 }
 
-export function useLedgerContextQuery() {
+export function useLedgerContextQuery(keepManagementVisible = false) {
   return useQuery({
     queryKey: CONTEXT_QUERY_KEY,
-    queryFn: ({ signal }) => readLedgerContext(signal),
+    queryFn: ({ signal }) => readLedgerContext(signal, keepManagementVisible),
     retry: false,
     staleTime: 30_000,
   });

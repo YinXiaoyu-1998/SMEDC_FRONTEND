@@ -207,3 +207,18 @@ it("accepts only Monday dates and validates the server package and launcher floo
     }),
   ).toBe(false);
 });
+
+it("requires the new launcher even for weekly delivery on package 1.3", () => {
+  expect(
+    serverWeComInstallationCompatible({
+      workflowPackageVersion: "1.3.0",
+      launcherVersion: "0.34.0",
+    }),
+  ).toBe(false);
+  expect(
+    serverWeComInstallationCompatible({
+      workflowPackageVersion: "1.3.0",
+      launcherVersion: "0.35.0",
+    }),
+  ).toBe(true);
+});

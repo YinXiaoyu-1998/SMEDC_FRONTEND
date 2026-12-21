@@ -6,7 +6,10 @@ import {
   type WeComDelivery,
   type WorkflowCapability,
 } from "@/features/workflows/model";
-import { versionAtLeast } from "@/features/workflows/menuDatasets";
+import {
+  supportsMenuInstallation,
+  versionAtLeast,
+} from "@/features/workflows/menuDatasets";
 export type WeComRobotResponse = WorkflowsWecomRobotsResponse;
 export type WeComRobotOperation = WorkflowsWecomRobotsBody["operation"];
 export type WeComRobot = WeComRobotResponse["robots"][number];
@@ -22,7 +25,7 @@ export function serverWeComInstallationCompatible(installation: {
 }): boolean {
   return (
     versionAtLeast(installation.workflowPackageVersion, 1, 2, 0) &&
-    versionAtLeast(installation.launcherVersion, 0, 34, 0)
+    supportsMenuInstallation(installation)
   );
 }
 

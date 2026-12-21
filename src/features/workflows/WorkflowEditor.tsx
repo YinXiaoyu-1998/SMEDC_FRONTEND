@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { appPaths } from "@/app/paths";
+import { PageSection } from "@/ui/PageSection";
+import { BusinessNotifications } from "./BusinessNotifications";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { ConfigurationSection } from "@/features/workflows/ConfigurationSection";
 import { ControlSection } from "@/features/workflows/ControlSection";
@@ -37,6 +39,7 @@ import {
 import { useWorkflowText } from "@/features/workflows/text";
 import {
   supportsMenuDatasets,
+  versionAtLeast,
   usesMenuDatasets,
 } from "@/features/workflows/menuDatasets";
 import {
@@ -152,7 +155,7 @@ export function WorkflowEditor({
       : discoveryQuery.data.server
     : undefined;
 
-  const weeklyStatusQuery = useQuery({
+  const statusQuery = useQuery({
     queryKey: [
       "workflows",
       "status",
@@ -160,8 +163,7 @@ export function WorkflowEditor({
       view?.workflowId,
       statusRevision,
     ],
-    enabled:
-      selected === "weekly-business-report" && view?.workflowId !== undefined,
+    enabled: view?.workflowId !== undefined,
     retry: false,
     queryFn: async () => {
       if (view?.workflowId === undefined) throw new Error("缺少任务标识");
@@ -174,15 +176,15 @@ export function WorkflowEditor({
   const serverWecomSupported = serverWeComSupported(
     view?.capability ?? bundle.capability,
   );
-  const assignedInstallation = weeklyStatusQuery.data?.installations.find(
+  const assignedInstallation = statusQuery.data?.installations.find(
     (installation) =>
       installation.installationId === view?.assignedInstallationId,
   );
   const serverWecomBlockedReason = !serverWecomSupported
     ? undefined
-    : weeklyStatusQuery.isPending && view !== undefined
+    : statusQuery.isPending && view !== undefined
       ? "loading"
-      : weeklyStatusQuery.isError
+      : statusQuery.isError
         ? "unavailable"
         : view?.assignedInstallationId === null ||
             view?.assignedInstallationId === undefined ||
@@ -193,6 +195,23 @@ export function WorkflowEditor({
             ? "serverWecomVersionIncompatible"
             : undefined;
 
+  const noticeBlocked = !serverWecomSupported
+    ? "serverWecomUnsupported"
+    : statusQuery.isPending
+      ? "loading"
+      : statusQuery.isError
+        ? "unavailable"
+        : !assignedInstallation ||
+            assignedInstallation.state === "revoked" ||
+            !serverWeComInstallationCompatible(assignedInstallation) ||
+            !versionAtLeast(
+              assignedInstallation.workflowPackageVersion,
+              1,
+              3,
+              0,
+            )
+          ? "noticeInstallation"
+          : undefined;
   const configuration = configurationFor(bundle.views, selected);
   const product = workflowSourceProduct(selected);
   const integration =
@@ -303,6 +322,38 @@ export function WorkflowEditor({
         submitEdit={submitEdit}
       />
 
+      {configuration.type !== "weekly-business-report" &&
+      view?.configuration &&
+      (serverWecomSupported || configuration.wecomNotification?.enabled) ? (
+        <PageSection
+          title={w(
+            configuration.type === "meituan-daily-ingestion"
+              ? "dailyNotice"
+              : "reviewNotice",
+          )}
+          description={w(
+            configuration.type === "meituan-daily-ingestion"
+              ? "dailyNoticeHelp"
+              : "reviewNoticeHelp",
+          )}
+        >
+          <BusinessNotifications
+            key={configuration.type}
+            enterpriseName={enterpriseName}
+            enterpriseKey={enterpriseKey}
+            kind={
+              configuration.type === "meituan-daily-ingestion"
+                ? "daily"
+                : "review"
+            }
+            client={client}
+            configuration={configuration}
+            discovery={view.serverWecomDiscovery ?? undefined}
+            blocked={noticeBlocked}
+            submitEdit={submitEdit}
+          />
+        </PageSection>
+      ) : null}
       {product === null ? null : (
         <IntegrationSection
           key={product}

@@ -334,6 +334,17 @@ export function validateConfiguration(
     ) {
       errors.publication = "publicationInvalid";
     }
+    if (
+      configuration.wecomNotification?.enabled &&
+      (!publication.enabled ||
+        configuration.wecomNotification.rules.some((rule) =>
+          rule.storeNames.some(
+            (name) => !publication.storeNames.includes(name),
+          ),
+        ))
+    ) {
+      errors.publication = "noticePublicationConflict";
+    }
     validateMail(configuration.draftNotification, errors);
   } else {
     const names = configuration.groups.map((group) => group.name);

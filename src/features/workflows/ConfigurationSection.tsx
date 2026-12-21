@@ -43,6 +43,7 @@ import {
   usesMenuDatasets,
   type DailyScope,
 } from "@/features/workflows/menuDatasets";
+import { applyPublication } from "./notificationModel";
 import { ReportGroups } from "@/features/workflows/ReportGroups";
 import { ReviewExclusions } from "@/features/workflows/ReviewExclusions";
 import {
@@ -636,7 +637,7 @@ export function ConfigurationSection({
             blockedReason={blockedReason}
             submitEdit={submitEdit}
             read={(config) => config.publication}
-            update={(config, publication) => ({ ...config, publication })}
+            update={applyPublication}
             detail={(publication) => (
               <RecordDetails
                 fields={[
@@ -673,6 +674,17 @@ export function ConfigurationSection({
                     onChange({ ...publication, storeNames })
                   }
                 />
+                {configuration.wecomNotification?.enabled &&
+                (!publication.enabled ||
+                  configuration.wecomNotification.rules.some((rule) =>
+                    rule.storeNames.some(
+                      (name) => !publication.storeNames.includes(name),
+                    ),
+                  )) ? (
+                  <p className={styles.notice}>
+                    {w("noticePublicationImpact")}
+                  </p>
+                ) : null}
                 <p className={styles.hint}>{w("policy")}</p>
               </>
             )}

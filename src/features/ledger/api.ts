@@ -26,11 +26,13 @@ const requestDownloadUrlRoute = webApiRoutes["ledger.requests.downloadUrl"];
 
 export function readLedgerContext(
   signal?: AbortSignal,
+  handleForbiddenLocally = false,
 ): Promise<LedgerContextResponse> {
   return requestWebApi(
     {
       method: contextRoute.method,
       path: contextRoute.path,
+      handleForbiddenLocally,
       query: { includeStores: "1" },
       ...(signal === undefined ? {} : { signal }),
     },
