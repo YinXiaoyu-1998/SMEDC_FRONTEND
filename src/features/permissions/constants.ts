@@ -16,6 +16,7 @@ export const FIXED_BUSINESS_CATEGORY_KEYS = [
   "supplier_catalog",
   "cost_cards",
   "store_reviews",
+  "profit_statements",
   "delivery_ledger",
   "quarantine_certificate",
   INSPECTION_CATEGORY_KEY,

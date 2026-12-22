@@ -1658,6 +1658,40 @@ describe("权限设置页", () => {
       expect(screen.getByText(name)).toBeVisible();
     expect(screen.getByText(/Store-level access covers weekly/)).toBeVisible();
   });
+  it("展示门店利润表固定类别的名称、说明和仅门店范围", async () => {
+    const state = createState();
+    state.categories.push({
+      ...state.categories[0]!,
+      id: "cat-profit-statements",
+      key: "profit_statements",
+      name: "门店利润表",
+      allowStore: true,
+      allowGroup: false,
+    });
+    renderPermissions({ state });
+    await screen.findByRole("heading", { name: "固定类别" });
+    const row = screen.getByRole("row", { name: /门店利润表/ });
+    expect(within(row).getByText("门店利润表")).toBeVisible();
+    expect(
+      within(row).getByText("按门店授权，可查看门店利润表。"),
+    ).toBeVisible();
+    expect(within(row).getByText("门店资料")).toBeVisible();
+    expect(within(row).queryByText("集团资料")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    const englishRow = screen.getByRole("row", {
+      name: /Store profit statements/,
+    });
+    expect(
+      within(englishRow).getByText("Store profit statements"),
+    ).toBeVisible();
+    expect(
+      within(englishRow).getByText(
+        "Grant access by store to view store profit statements.",
+      ),
+    ).toBeVisible();
+    expect(within(englishRow).getByText("Store materials")).toBeVisible();
+  });
   it("切换语言后分区与按钮使用英文词组", async () => {
     const state = createState();
     state.mode = "suspended";

@@ -55,6 +55,7 @@ const describedCategoryKeys = new Set([
   "store_cost_cards",
   "dish_catalog",
   "cost_cards",
+  "profit_statements",
 ]);
 
 export function categoryDescription(
