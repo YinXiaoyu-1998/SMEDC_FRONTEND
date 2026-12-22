@@ -103,6 +103,10 @@ export const permissionsMessages = {
     "总部成本卡及配方按集团授权，与经营明细分开授权。",
     "Grant group-wide access to headquarters cost cards and recipes separately from business details.",
   ],
+  "permissions.categoryDescription.profit_statements": [
+    "按门店授权，可查看门店利润表。",
+    "Grant access by store to view store profit statements.",
+  ],
   "permissions.internalLedger": [
     "原始配送台账仅供内部处理，不提供原始明细、汇总或原件读取。",
     "Raw delivery ledgers remain internal and do not expose rows, summaries or originals.",
@@ -135,6 +139,10 @@ export const permissionsMessages = {
   "permissions.category.dish_catalog": ["菜品目录", "Dish catalog"],
   "permissions.category.supplier_catalog": ["供应商目录", "Supplier catalog"],
   "permissions.category.store_reviews": ["店铺评价", "Store reviews"],
+  "permissions.category.profit_statements": [
+    "门店利润表",
+    "Store profit statements",
+  ],
   "permissions.category.cost_cards": ["集团成本卡", "Group cost cards"],
   "permissions.category.takeaway_orders": [
     "平台外卖订单明细",

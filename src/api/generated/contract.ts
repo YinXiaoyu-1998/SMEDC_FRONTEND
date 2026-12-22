@@ -9750,6 +9750,13 @@ export const permissionsMeReadResponseSchema = z.strictObject({
       dimensions: z.object({}).catchall(rPermissionsMeReadSchema1Schema),
     }),
   ),
+  profitStatementEnterprises: z
+    .strictObject({
+      complete: z.literal(true),
+      read: z.array(rPermissionsMeReadSchema3Schema),
+      write: z.array(rPermissionsMeReadSchema3Schema),
+    })
+    .optional(),
   storeReviewEnterprises: z.strictObject({
     complete: z.literal(true),
     write: z.array(rPermissionsMeReadSchema3Schema),
