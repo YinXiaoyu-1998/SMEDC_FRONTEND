@@ -9345,6 +9345,29 @@
               "additionalProperties": false
             }
           },
+          "profitStatementEnterprises": {
+            "type": "object",
+            "properties": {
+              "complete": {
+                "type": "boolean",
+                "const": true
+              },
+              "read": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_permissions_me_read___schema3"
+                }
+              },
+              "write": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_permissions_me_read___schema3"
+                }
+              }
+            },
+            "required": ["complete", "read", "write"],
+            "additionalProperties": false
+          },
           "storeReviewEnterprises": {
             "type": "object",
             "properties": {
