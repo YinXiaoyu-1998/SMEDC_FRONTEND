@@ -3,6 +3,7 @@ import { registrationMessages } from "@/features/registration/messages";
 import { ledgerMessages } from "@/features/ledger/messages";
 import { permissionsMessages } from "@/features/permissions/messages";
 import { shelfLifeMessages } from "@/features/shelf-life/messages";
+import { storeProfileMessages } from "@/features/store-profile/messages";
 import type { TextDictionary } from "@/i18n/text";
 
 // 这里只放跨业务复用的通用 UI 文案；业务文案由各 feature 通过 mergeText 合并进字典
@@ -27,6 +28,7 @@ export const baseMessages = {
   "nav.operations": ["企业经营", "Operations"],
   "nav.operationsSections": ["企业经营子导航", "Operations sections"],
   "nav.storeInspections": ["门店巡检", "Store inspections"],
+  "nav.storeProfiles": ["门店资料", "Store profiles"],
   "nav.orgSkills": ["共享技能", "Shared skills"],
   "nav.ledger": ["台账下载中心", "Ledger downloads"],
   "nav.supplyChain": ["供应链", "Supply chain"],
@@ -85,6 +87,7 @@ export const baseMessages = {
   "pages.ledger.title": ["台账下载中心", "Ledger downloads"],
   "pages.shelfLife.title": ["保质期管理", "Shelf life"],
   "pages.inspections.title": ["门店巡检", "Store inspections"],
+  "pages.storeProfiles.title": ["门店资料", "Store profiles"],
   "pages.inspectionTemplates.title": ["巡检模板", "Inspection templates"],
   "errors.notFound.title": ["页面不存在", "Page not found"],
   "errors.notFound.description": [
@@ -172,4 +175,6 @@ export const baseMessages = {
   ...permissionsMessages,
   // 保质期管理页的业务文案由 feature 自带的元组补充
   ...shelfLifeMessages,
+  // 门店资料页与详情抽屉的业务文案由 feature 自带的元组补充
+  ...storeProfileMessages,
 } as const satisfies TextDictionary;

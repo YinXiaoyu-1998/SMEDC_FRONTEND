@@ -116,8 +116,16 @@ describe("会话模块", () => {
         String(url).split("?")[1],
       ]),
     ).toEqual([
+      [
+        "POST",
+        "includeInspection=true&includeOrgSkills=true&includeStoreProfiles=true",
+      ],
       ["POST", "includeInspection=true&includeOrgSkills=true"],
       ["POST", "includeInspection=true"],
+      [
+        "GET",
+        "includeInspection=true&includeOrgSkills=true&includeStoreProfiles=true",
+      ],
       ["GET", "includeInspection=true&includeOrgSkills=true"],
       ["GET", "includeInspection=true"],
     ]);
@@ -137,6 +145,62 @@ describe("会话模块", () => {
       status: 401,
     });
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("旧服务只拒绝门店资料参数时保留巡检与共享技能能力", async () => {
+    fetchMock.mockImplementation(async (input) =>
+      new URL(String(input), "http://localhost").searchParams.has(
+        "includeStoreProfiles",
+      )
+        ? jsonResponse(
+            {
+              error: {
+                code: "WEB_API_INVALID_REQUEST",
+                message: "请求参数无效：query",
+              },
+            },
+            400,
+          )
+        : jsonResponse(sessionPayload),
+    );
+
+    expect(await read()).toEqual(sessionPayload);
+    expect(
+      fetchMock.mock.calls.map(([url, init]) => [
+        init?.method,
+        String(url).split("?")[1],
+      ]),
+    ).toEqual([
+      [
+        "GET",
+        "includeInspection=true&includeOrgSkills=true&includeStoreProfiles=true",
+      ],
+      ["GET", "includeInspection=true&includeOrgSkills=true"],
+    ]);
+  });
+
+  it("当前服务一次接受全部能力参数，缺字段按无权限处理", async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({
+        ...sessionPayload,
+        canReadInspections: true,
+        canReadStoreProfiles: true,
+        canWriteStoreProfiles: false,
+      }),
+    );
+
+    const session = await read();
+    expect(session?.canReadStoreProfiles).toBe(true);
+    expect(session?.canWriteStoreProfiles).toBe(false);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "includeStoreProfiles=true",
+    );
+
+    fetchMock.mockClear().mockResolvedValue(jsonResponse(sessionPayload));
+    const legacy = await read();
+    expect(legacy?.canReadStoreProfiles).toBeUndefined();
+    expect(legacy?.canWriteStoreProfiles).toBeUndefined();
   });
 
   it("登录后 useSession 拿到身份，登出后清除", async () => {

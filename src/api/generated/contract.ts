@@ -1278,6 +1278,25 @@ export const bPermissionsAccountsUpdateSchema10Schema = z
   .array(bPermissionsAccountsUpdateSchema11Schema)
   .max(200);
 
+export const bPermissionsAccountsUpdateSchema15Schema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  readStores: z.union([
+    z.strictObject({
+      kind: z.literal("all"),
+    }),
+    z.strictObject({
+      kind: z.literal("fixed"),
+      storeIds: bPermissionsAccountsUpdateSchema12Schema,
+    }),
+  ]),
+  writeStoreIds: bPermissionsAccountsUpdateSchema12Schema,
+  confirmLoseFutureStores: z.literal(true).optional(),
+});
+
+export const bPermissionsAccountsUpdateSchema14Schema = z
+  .array(bPermissionsAccountsUpdateSchema15Schema)
+  .max(200);
+
 export const rPermissionsAccountsUpdateSchema1Schema = z.string().min(1);
 
 export const rPermissionsAccountsUpdateSchema0Schema = z.union([
@@ -1353,9 +1372,15 @@ export const rPermissionsMeReadSchema1Schema = z.union([
   }),
 ]);
 
-export const rPermissionsMeReadSchema3Schema = z.strictObject({
+export const rPermissionsMeReadSchema4Schema = z.strictObject({
   enterpriseKey: z.string(),
   enterpriseName: z.string(),
+});
+
+export const rPermissionsMeReadSchema3Schema = z.strictObject({
+  complete: z.literal(true),
+  read: z.array(rPermissionsMeReadSchema4Schema),
+  write: z.array(rPermissionsMeReadSchema4Schema),
 });
 
 export const bPermissionsStoresUpsertSchema0Schema = z.string().min(1).max(255);
@@ -1382,6 +1407,434 @@ export const rShelfLifeSaveSchema0Schema = z
   .int()
   .min(0)
   .max(9007199254740991);
+
+export const bStoreProfilesAreaSaveSchema0Schema = z.strictObject({
+  id: z.string().min(1).max(32).optional(),
+  metric: z.enum(["buildingAreaM2", "usableAreaM2"]),
+  effectiveFrom: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    ),
+  areaM2: z.union([
+    z.string().regex(new RegExp("^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$")),
+    z.null(),
+  ]),
+});
+
+export const rStoreProfilesAreaSaveSchema0Schema = z.strictObject({
+  id: z.string().min(1).max(32),
+  metric: z.enum(["buildingAreaM2", "usableAreaM2"]),
+  effectiveFrom: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    ),
+  areaM2: z.union([
+    z.string().regex(new RegExp("^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$")),
+    z.null(),
+  ]),
+});
+
+export const bStoreProfilesQuerySchema0Schema = z.enum(["summary", "detail"]);
+
+export const bStoreProfilesQuerySchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bStoreProfilesQuerySchema2Schema = z.enum([
+  "active",
+  "historical",
+  "all",
+]);
+
+export const bStoreProfilesQuerySchema3Schema = z.string().min(1).max(256);
+
+export const bStoreProfilesQuerySchema4Schema = z.string().min(1).max(128);
+
+export const bStoreProfilesQuerySchema6Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bStoreProfilesQuerySchema5Schema = z
+  .array(bStoreProfilesQuerySchema6Schema)
+  .min(1)
+  .max(200);
+
+export const bStoreProfilesQuerySchema7Schema = z.string().min(1).max(4096);
+
+export const bStoreProfilesQuerySchema8Schema = z.number().int().min(1).max(50);
+
+export const rStoreProfilesQuerySchema0Schema = z.enum(["summary", "detail"]);
+
+export const rStoreProfilesQuerySchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const rStoreProfilesQuerySchema2Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rStoreProfilesQuerySchema3Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rStoreProfilesQuerySchema4Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rStoreProfilesQuerySchema8Schema = z.string().min(1).max(32);
+
+export const rStoreProfilesQuerySchema9Schema = z
+  .string()
+  .regex(new RegExp("^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"));
+
+export const rStoreProfilesQuerySchema7Schema = z.strictObject({
+  id: rStoreProfilesQuerySchema8Schema,
+  metric: z.enum(["buildingAreaM2", "usableAreaM2"]),
+  effectiveFrom: rStoreProfilesQuerySchema1Schema,
+  areaM2: z.union([rStoreProfilesQuerySchema9Schema, z.null()]),
+});
+
+export const rStoreProfilesQuerySchema10Schema = z.union([
+  z.number().int().min(1).max(65535),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema11Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema12Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema13Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema14Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema15Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema16Schema = z.union([
+  z.string().min(1).max(32),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema17Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema18Schema = z.union([
+  z.string().min(1).max(1000),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema19Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema20Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema21Schema = z.union([
+  z.enum(["gcj02", "bd09", "wgs84"]),
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema22Schema = z.union([
+  rStoreProfilesQuerySchema9Schema,
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema23Schema = z.union([
+  rStoreProfilesQuerySchema9Schema,
+  z.null(),
+]);
+
+export const rStoreProfilesQuerySchema24Schema = z.strictObject({
+  id: rStoreProfilesQuerySchema8Schema,
+  voidedAt: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  rentPerSqmDay: z
+    .string()
+    .regex(new RegExp("^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$")),
+  effectiveFrom: rStoreProfilesQuerySchema1Schema,
+  note: z.union([z.string().min(1).max(1000), z.null()]),
+});
+
+export const rStoreProfilesQuerySchema25Schema = z.strictObject({
+  id: rStoreProfilesQuerySchema8Schema,
+  kind: z.enum(["floor_plan"]),
+  title: z.union([z.string().min(1).max(255), z.null()]),
+  originalFileName: z.string().min(1).max(512),
+  contentType: z.enum([
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ]),
+  byteSize: z.number().int().min(1).max(52428800),
+  checksumSha256: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+  createdAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      ),
+    ),
+});
+
+export const rStoreProfilesQuerySchema6Schema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  officialName: z.string().min(1).max(255),
+  historical: z.boolean(),
+  attachmentCount: z.number().int().min(0).max(9007199254740991),
+  buildingAreaEffectiveFrom: z.union([
+    rStoreProfilesQuerySchema1Schema,
+    z.null(),
+  ]),
+  usableAreaEffectiveFrom: z.union([
+    rStoreProfilesQuerySchema1Schema,
+    z.null(),
+  ]),
+  areaHistory: z.array(rStoreProfilesQuerySchema7Schema).max(50),
+  profile: z.union([
+    z.strictObject({
+      floorCount: rStoreProfilesQuerySchema10Schema,
+      province: rStoreProfilesQuerySchema11Schema,
+      city: rStoreProfilesQuerySchema12Schema,
+      district: rStoreProfilesQuerySchema13Schema,
+      streetAddress: rStoreProfilesQuerySchema14Schema,
+      buildingName: rStoreProfilesQuerySchema15Schema,
+      floorLabel: rStoreProfilesQuerySchema16Schema,
+      unitLabel: rStoreProfilesQuerySchema17Schema,
+      entranceNote: rStoreProfilesQuerySchema18Schema,
+      latitude: rStoreProfilesQuerySchema19Schema,
+      longitude: rStoreProfilesQuerySchema20Schema,
+      coordinateSystem: rStoreProfilesQuerySchema21Schema,
+      buildingAreaM2: rStoreProfilesQuerySchema22Schema,
+      usableAreaM2: rStoreProfilesQuerySchema23Schema,
+    }),
+    z.null(),
+  ]),
+  currentRent: z.union([rStoreProfilesQuerySchema24Schema, z.null()]),
+  rentHistory: z.array(rStoreProfilesQuerySchema24Schema).max(50),
+  attachments: z.array(rStoreProfilesQuerySchema25Schema).max(50),
+  canWrite: z.boolean(),
+  version: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
+});
+
+export const rStoreProfilesQuerySchema5Schema = z
+  .array(rStoreProfilesQuerySchema6Schema)
+  .max(50);
+
+export const rStoreProfilesQuerySchema26Schema = z.union([
+  z.string().min(1).max(4096),
+  z.null(),
+]);
+
+export const bStoreProfilesRentSaveSchema0Schema = z
+  .string()
+  .max(20)
+  .regex(new RegExp("^(0|[1-9]\\d*)$"));
+
+export const bStoreProfilesRentSaveSchema1Schema = z.string().min(1).max(32);
+
+export const bStoreProfilesSaveSchema0Schema = z.string().min(1).max(128);
+
+export const bStoreProfilesSaveSchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bStoreProfilesSaveSchema3Schema = z
+  .string()
+  .max(20)
+  .regex(new RegExp("^(0|[1-9]\\d*)$"));
+
+export const bStoreProfilesSaveSchema2Schema = z.union([
+  bStoreProfilesSaveSchema3Schema,
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema4Schema = z.union([
+  z.number().int().min(1).max(65535),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema5Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema6Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema7Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema8Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema9Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema10Schema = z.union([
+  z.string().min(1).max(32),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema11Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema12Schema = z.union([
+  z.string().min(1).max(1000),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema13Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema14Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const bStoreProfilesSaveSchema15Schema = z.union([
+  z.enum(["gcj02", "bd09", "wgs84"]),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema0Schema = z.union([
+  z.number().int().min(1).max(65535),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema1Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema2Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema3Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema4Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema5Schema = z.union([
+  z.string().min(1).max(255),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema6Schema = z.union([
+  z.string().min(1).max(32),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema7Schema = z.union([
+  z.string().min(1).max(64),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema8Schema = z.union([
+  z.string().min(1).max(1000),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema9Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema10Schema = z.union([
+  z.string().regex(new RegExp("^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$")),
+  z.null(),
+]);
+
+export const rStoreProfilesSaveSchema11Schema = z.union([
+  z.enum(["gcj02", "bd09", "wgs84"]),
+  z.null(),
+]);
 
 export const rWorkflowsGetEnterpriseWorkflowSchema0Schema = z
   .string()
@@ -8873,6 +9326,7 @@ export type PermissionsAccountsListParams = z.infer<
 
 export const permissionsAccountsListQuerySchema = z.strictObject({
   includeInspection: z.enum(["true", "false"]).optional(),
+  includeStoreProfiles: z.enum(["true", "false"]).optional(),
 });
 
 export type PermissionsAccountsListQuery = z.infer<
@@ -8933,6 +9387,23 @@ export const permissionsAccountsListResponseSchema = z.strictObject({
           }),
         )
         .optional(),
+      storeProfilePermissions: z
+        .array(
+          z.strictObject({
+            enterpriseKey: z.string().min(1).max(128),
+            readStores: z.union([
+              z.strictObject({
+                kind: z.literal("all"),
+              }),
+              z.strictObject({
+                kind: z.literal("fixed"),
+                storeIds: rPermissionsAccountsListSchema3Schema,
+              }),
+            ]),
+            writeStoreIds: rPermissionsAccountsListSchema3Schema,
+          }),
+        )
+        .optional(),
       displayName: z.string(),
       email: z.string(),
       id: z.string(),
@@ -8961,6 +9432,7 @@ export type PermissionsAccountsReadParams = z.infer<
 
 export const permissionsAccountsReadQuerySchema = z.strictObject({
   includeInspection: z.enum(["true", "false"]).optional(),
+  includeStoreProfiles: z.enum(["true", "false"]).optional(),
 });
 
 export type PermissionsAccountsReadQuery = z.infer<
@@ -9017,6 +9489,23 @@ export const permissionsAccountsReadResponseSchema = z.strictObject({
       }),
     )
     .optional(),
+  storeProfilePermissions: z
+    .array(
+      z.strictObject({
+        enterpriseKey: z.string().min(1).max(128),
+        readStores: z.union([
+          z.strictObject({
+            kind: z.literal("all"),
+          }),
+          z.strictObject({
+            kind: z.literal("fixed"),
+            storeIds: rPermissionsAccountsReadSchema3Schema,
+          }),
+        ]),
+        writeStoreIds: rPermissionsAccountsReadSchema3Schema,
+      }),
+    )
+    .optional(),
 });
 
 export type PermissionsAccountsReadResponse = z.infer<
@@ -9029,10 +9518,16 @@ export const permissionsAccountsUpdateBodySchema = z.union([
     clearance: z.number().int().min(0).max(3),
     grants: z.array(bPermissionsAccountsUpdateSchema1Schema).max(100),
     inspectionPermissions: bPermissionsAccountsUpdateSchema10Schema.optional(),
+    storeProfilePermissions:
+      bPermissionsAccountsUpdateSchema14Schema.optional(),
   }),
   z.strictObject({
     expectedVersion: bPermissionsAccountsUpdateSchema0Schema,
     inspectionPermissions: bPermissionsAccountsUpdateSchema10Schema,
+  }),
+  z.strictObject({
+    expectedVersion: bPermissionsAccountsUpdateSchema0Schema,
+    storeProfilePermissions: bPermissionsAccountsUpdateSchema14Schema,
   }),
 ]);
 
@@ -9087,6 +9582,23 @@ export const permissionsAccountsUpdateResponseSchema = z.strictObject({
           ]),
           writeStoreIds: rPermissionsAccountsUpdateSchema2Schema,
           manageTemplates: z.boolean(),
+        }),
+      )
+      .optional(),
+    storeProfilePermissions: z
+      .array(
+        z.strictObject({
+          enterpriseKey: z.string().min(1).max(128),
+          readStores: z.union([
+            z.strictObject({
+              kind: z.literal("all"),
+            }),
+            z.strictObject({
+              kind: z.literal("fixed"),
+              storeIds: rPermissionsAccountsUpdateSchema2Schema,
+            }),
+          ]),
+          writeStoreIds: rPermissionsAccountsUpdateSchema2Schema,
         }),
       )
       .optional(),
@@ -9834,18 +10346,9 @@ export const permissionsMeReadResponseSchema = z.strictObject({
       dimensions: z.object({}).catchall(rPermissionsMeReadSchema1Schema),
     }),
   ),
-  profitStatementEnterprises: z
-    .strictObject({
-      complete: z.literal(true),
-      read: z.array(rPermissionsMeReadSchema3Schema),
-      write: z.array(rPermissionsMeReadSchema3Schema),
-    })
-    .optional(),
-  storeReviewEnterprises: z.strictObject({
-    complete: z.literal(true),
-    write: z.array(rPermissionsMeReadSchema3Schema),
-    read: z.array(rPermissionsMeReadSchema3Schema),
-  }),
+  storeProfileEnterprises: rPermissionsMeReadSchema3Schema.optional(),
+  profitStatementEnterprises: rPermissionsMeReadSchema3Schema.optional(),
+  storeReviewEnterprises: rPermissionsMeReadSchema3Schema,
 });
 
 export type PermissionsMeReadResponse = z.infer<
@@ -9993,6 +10496,8 @@ export const registrationCompleteResponseSchema = z.union([
     canReadInspections: z.boolean().optional(),
     canFillInspections: z.boolean().optional(),
     canManageInspectionTemplates: z.boolean().optional(),
+    canReadStoreProfiles: z.boolean().optional(),
+    canWriteStoreProfiles: z.boolean().optional(),
   }),
 ]);
 
@@ -10146,6 +10651,7 @@ export type SessionLoginParams = z.infer<typeof sessionLoginParamsSchema>;
 export const sessionLoginQuerySchema = z.strictObject({
   includeOrgSkills: z.enum(["true", "false"]).optional(),
   includeInspection: z.enum(["true", "false"]).optional(),
+  includeStoreProfiles: z.enum(["true", "false"]).optional(),
 });
 
 export type SessionLoginQuery = z.infer<typeof sessionLoginQuerySchema>;
@@ -10166,6 +10672,8 @@ export const sessionLoginResponseSchema = z.strictObject({
   canReadInspections: z.boolean().optional(),
   canFillInspections: z.boolean().optional(),
   canManageInspectionTemplates: z.boolean().optional(),
+  canReadStoreProfiles: z.boolean().optional(),
+  canWriteStoreProfiles: z.boolean().optional(),
 });
 
 export type SessionLoginResponse = z.infer<typeof sessionLoginResponseSchema>;
@@ -10199,6 +10707,7 @@ export type SessionReadParams = z.infer<typeof sessionReadParamsSchema>;
 export const sessionReadQuerySchema = z.strictObject({
   includeOrgSkills: z.enum(["true", "false"]).optional(),
   includeInspection: z.enum(["true", "false"]).optional(),
+  includeStoreProfiles: z.enum(["true", "false"]).optional(),
 });
 
 export type SessionReadQuery = z.infer<typeof sessionReadQuerySchema>;
@@ -10219,6 +10728,8 @@ export const sessionReadResponseSchema = z.strictObject({
   canReadInspections: z.boolean().optional(),
   canFillInspections: z.boolean().optional(),
   canManageInspectionTemplates: z.boolean().optional(),
+  canReadStoreProfiles: z.boolean().optional(),
+  canWriteStoreProfiles: z.boolean().optional(),
 });
 
 export type SessionReadResponse = z.infer<typeof sessionReadResponseSchema>;
@@ -10275,6 +10786,574 @@ export const shelfLifeSaveResponseSchema = z.strictObject({
 });
 
 export type ShelfLifeSaveResponse = z.infer<typeof shelfLifeSaveResponseSchema>;
+
+export const storeProfilesAreaSaveBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  expectedVersion: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
+  records: z.array(bStoreProfilesAreaSaveSchema0Schema).min(1).max(2),
+});
+
+export type StoreProfilesAreaSaveBody = z.infer<
+  typeof storeProfilesAreaSaveBodySchema
+>;
+
+export const storeProfilesAreaSaveParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesAreaSaveParams = z.infer<
+  typeof storeProfilesAreaSaveParamsSchema
+>;
+
+export const storeProfilesAreaSaveQuerySchema = z.strictObject({});
+
+export type StoreProfilesAreaSaveQuery = z.infer<
+  typeof storeProfilesAreaSaveQuerySchema
+>;
+
+export const storeProfilesAreaSaveResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  records: z.array(rStoreProfilesAreaSaveSchema0Schema).min(1).max(2),
+});
+
+export type StoreProfilesAreaSaveResponse = z.infer<
+  typeof storeProfilesAreaSaveResponseSchema
+>;
+
+export const storeProfilesAttachmentsArchiveBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  attachmentId: z.string().min(1).max(32),
+  expectedVersion: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
+  confirm: z.literal(true),
+});
+
+export type StoreProfilesAttachmentsArchiveBody = z.infer<
+  typeof storeProfilesAttachmentsArchiveBodySchema
+>;
+
+export const storeProfilesAttachmentsArchiveParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesAttachmentsArchiveParams = z.infer<
+  typeof storeProfilesAttachmentsArchiveParamsSchema
+>;
+
+export const storeProfilesAttachmentsArchiveQuerySchema = z.strictObject({});
+
+export type StoreProfilesAttachmentsArchiveQuery = z.infer<
+  typeof storeProfilesAttachmentsArchiveQuerySchema
+>;
+
+export const storeProfilesAttachmentsArchiveResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  attachmentId: z.string().min(1).max(32),
+  archivedAt: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      ),
+    ),
+});
+
+export type StoreProfilesAttachmentsArchiveResponse = z.infer<
+  typeof storeProfilesAttachmentsArchiveResponseSchema
+>;
+
+export const storeProfilesAttachmentsContentBodySchema = z.strictObject({});
+
+export type StoreProfilesAttachmentsContentBody = z.infer<
+  typeof storeProfilesAttachmentsContentBodySchema
+>;
+
+export const storeProfilesAttachmentsContentParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesAttachmentsContentParams = z.infer<
+  typeof storeProfilesAttachmentsContentParamsSchema
+>;
+
+export const storeProfilesAttachmentsContentQuerySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  attachmentId: z.string().min(1).max(32),
+  disposition: z.enum(["inline", "attachment"]),
+});
+
+export type StoreProfilesAttachmentsContentQuery = z.infer<
+  typeof storeProfilesAttachmentsContentQuerySchema
+>;
+
+export const storeProfilesAttachmentsContentResponseSchema = z.unknown();
+
+export type StoreProfilesAttachmentsContentResponse = z.infer<
+  typeof storeProfilesAttachmentsContentResponseSchema
+>;
+
+export const storeProfilesAttachmentsDownloadUrlBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  attachmentId: z.string().min(1).max(32),
+});
+
+export type StoreProfilesAttachmentsDownloadUrlBody = z.infer<
+  typeof storeProfilesAttachmentsDownloadUrlBodySchema
+>;
+
+export const storeProfilesAttachmentsDownloadUrlParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesAttachmentsDownloadUrlParams = z.infer<
+  typeof storeProfilesAttachmentsDownloadUrlParamsSchema
+>;
+
+export const storeProfilesAttachmentsDownloadUrlQuerySchema = z.strictObject(
+  {},
+);
+
+export type StoreProfilesAttachmentsDownloadUrlQuery = z.infer<
+  typeof storeProfilesAttachmentsDownloadUrlQuerySchema
+>;
+
+export const storeProfilesAttachmentsDownloadUrlResponseSchema = z.strictObject(
+  {
+    attachmentId: z.string().min(1).max(32),
+    downloadUrl: z.string(),
+    expiresAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+  },
+);
+
+export type StoreProfilesAttachmentsDownloadUrlResponse = z.infer<
+  typeof storeProfilesAttachmentsDownloadUrlResponseSchema
+>;
+
+export const storeProfilesAttachmentsUploadBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  expectedVersion: z
+    .string()
+    .max(20)
+    .regex(new RegExp("^(0|[1-9]\\d*)$"))
+    .optional(),
+  kind: z.enum(["floor_plan"]),
+  title: z.string().min(1).max(255).optional(),
+});
+
+export type StoreProfilesAttachmentsUploadBody = z.infer<
+  typeof storeProfilesAttachmentsUploadBodySchema
+>;
+
+export const storeProfilesAttachmentsUploadParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesAttachmentsUploadParams = z.infer<
+  typeof storeProfilesAttachmentsUploadParamsSchema
+>;
+
+export const storeProfilesAttachmentsUploadQuerySchema = z.strictObject({});
+
+export type StoreProfilesAttachmentsUploadQuery = z.infer<
+  typeof storeProfilesAttachmentsUploadQuerySchema
+>;
+
+export const storeProfilesAttachmentsUploadResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  attachment: z.strictObject({
+    id: z.string().min(1).max(32),
+    kind: z.enum(["floor_plan"]),
+    title: z.union([z.string().min(1).max(255), z.null()]),
+    originalFileName: z.string().min(1).max(512),
+    contentType: z.enum([
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ]),
+    byteSize: z.number().int().min(1).max(52428800),
+    checksumSha256: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+    createdAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+  }),
+});
+
+export type StoreProfilesAttachmentsUploadResponse = z.infer<
+  typeof storeProfilesAttachmentsUploadResponseSchema
+>;
+
+export const storeProfilesContextBodySchema = z.strictObject({});
+
+export type StoreProfilesContextBody = z.infer<
+  typeof storeProfilesContextBodySchema
+>;
+
+export const storeProfilesContextParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesContextParams = z.infer<
+  typeof storeProfilesContextParamsSchema
+>;
+
+export const storeProfilesContextQuerySchema = z.strictObject({});
+
+export type StoreProfilesContextQuery = z.infer<
+  typeof storeProfilesContextQuerySchema
+>;
+
+export const storeProfilesContextResponseSchema = z.strictObject({
+  enterprises: z.array(
+    z.strictObject({
+      enterpriseKey: z.string().min(1).max(128),
+      enterpriseName: z.string().min(1).max(255),
+    }),
+  ),
+  businessDate: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    ),
+});
+
+export type StoreProfilesContextResponse = z.infer<
+  typeof storeProfilesContextResponseSchema
+>;
+
+export const storeProfilesQueryBodySchema = z.strictObject({
+  view: bStoreProfilesQuerySchema0Schema.optional(),
+  asOf: bStoreProfilesQuerySchema1Schema.optional(),
+  status: bStoreProfilesQuerySchema2Schema.optional(),
+  search: bStoreProfilesQuerySchema3Schema.optional(),
+  enterpriseKey: bStoreProfilesQuerySchema4Schema,
+  storeIds: bStoreProfilesQuerySchema5Schema.optional(),
+  cursor: bStoreProfilesQuerySchema7Schema.optional(),
+  limit: bStoreProfilesQuerySchema8Schema.optional(),
+});
+
+export type StoreProfilesQueryBody = z.infer<
+  typeof storeProfilesQueryBodySchema
+>;
+
+export const storeProfilesQueryParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesQueryParams = z.infer<
+  typeof storeProfilesQueryParamsSchema
+>;
+
+export const storeProfilesQueryQuerySchema = z.strictObject({});
+
+export type StoreProfilesQueryQuery = z.infer<
+  typeof storeProfilesQueryQuerySchema
+>;
+
+export const storeProfilesQueryResponseSchema = z.strictObject({
+  view: rStoreProfilesQuerySchema0Schema,
+  asOf: rStoreProfilesQuerySchema1Schema,
+  businessDate: rStoreProfilesQuerySchema1Schema,
+  readableCount: rStoreProfilesQuerySchema2Schema,
+  writableCount: rStoreProfilesQuerySchema3Schema,
+  matchedCount: rStoreProfilesQuerySchema4Schema,
+  items: rStoreProfilesQuerySchema5Schema,
+  nextCursor: rStoreProfilesQuerySchema26Schema,
+});
+
+export type StoreProfilesQueryResponse = z.infer<
+  typeof storeProfilesQueryResponseSchema
+>;
+
+export const storeProfilesRentSaveBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  expectedVersion: z.union([bStoreProfilesRentSaveSchema0Schema, z.null()]),
+  id: bStoreProfilesRentSaveSchema1Schema.optional(),
+  rentPerSqmDay: z
+    .string()
+    .regex(new RegExp("^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$")),
+  effectiveFrom: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    ),
+  note: z.union([z.string().min(1).max(1000), z.null()]),
+});
+
+export type StoreProfilesRentSaveBody = z.infer<
+  typeof storeProfilesRentSaveBodySchema
+>;
+
+export const storeProfilesRentSaveParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesRentSaveParams = z.infer<
+  typeof storeProfilesRentSaveParamsSchema
+>;
+
+export const storeProfilesRentSaveQuerySchema = z.strictObject({});
+
+export type StoreProfilesRentSaveQuery = z.infer<
+  typeof storeProfilesRentSaveQuerySchema
+>;
+
+export const storeProfilesRentSaveResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  record: z.strictObject({
+    id: z.string().min(1).max(32),
+    voidedAt: z.union([
+      z
+        .string()
+        .regex(
+          new RegExp(
+            "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          ),
+        ),
+      z.null(),
+    ]),
+    rentPerSqmDay: z
+      .string()
+      .regex(new RegExp("^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$")),
+    effectiveFrom: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    note: z.union([z.string().min(1).max(1000), z.null()]),
+  }),
+});
+
+export type StoreProfilesRentSaveResponse = z.infer<
+  typeof storeProfilesRentSaveResponseSchema
+>;
+
+export const storeProfilesRentVoidBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  expectedVersion: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  id: z.string().min(1).max(32),
+  confirm: z.literal(true),
+});
+
+export type StoreProfilesRentVoidBody = z.infer<
+  typeof storeProfilesRentVoidBodySchema
+>;
+
+export const storeProfilesRentVoidParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesRentVoidParams = z.infer<
+  typeof storeProfilesRentVoidParamsSchema
+>;
+
+export const storeProfilesRentVoidQuerySchema = z.strictObject({});
+
+export type StoreProfilesRentVoidQuery = z.infer<
+  typeof storeProfilesRentVoidQuerySchema
+>;
+
+export const storeProfilesRentVoidResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  record: z.strictObject({
+    id: z.string().min(1).max(32),
+    voidedAt: z.union([
+      z
+        .string()
+        .regex(
+          new RegExp(
+            "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          ),
+        ),
+      z.null(),
+    ]),
+    rentPerSqmDay: z
+      .string()
+      .regex(new RegExp("^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$")),
+    effectiveFrom: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    note: z.union([z.string().min(1).max(1000), z.null()]),
+  }),
+});
+
+export type StoreProfilesRentVoidResponse = z.infer<
+  typeof storeProfilesRentVoidResponseSchema
+>;
+
+export const storeProfilesSaveBodySchema = z.strictObject({
+  enterpriseKey: bStoreProfilesSaveSchema0Schema,
+  storeId: bStoreProfilesSaveSchema1Schema,
+  expectedVersion: bStoreProfilesSaveSchema2Schema,
+  floorCount: bStoreProfilesSaveSchema4Schema,
+  province: bStoreProfilesSaveSchema5Schema,
+  city: bStoreProfilesSaveSchema6Schema,
+  district: bStoreProfilesSaveSchema7Schema,
+  streetAddress: bStoreProfilesSaveSchema8Schema,
+  buildingName: bStoreProfilesSaveSchema9Schema,
+  floorLabel: bStoreProfilesSaveSchema10Schema,
+  unitLabel: bStoreProfilesSaveSchema11Schema,
+  entranceNote: bStoreProfilesSaveSchema12Schema,
+  latitude: bStoreProfilesSaveSchema13Schema,
+  longitude: bStoreProfilesSaveSchema14Schema,
+  coordinateSystem: bStoreProfilesSaveSchema15Schema,
+});
+
+export type StoreProfilesSaveBody = z.infer<typeof storeProfilesSaveBodySchema>;
+
+export const storeProfilesSaveParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesSaveParams = z.infer<
+  typeof storeProfilesSaveParamsSchema
+>;
+
+export const storeProfilesSaveQuerySchema = z.strictObject({});
+
+export type StoreProfilesSaveQuery = z.infer<
+  typeof storeProfilesSaveQuerySchema
+>;
+
+export const storeProfilesSaveResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  profile: z.strictObject({
+    floorCount: rStoreProfilesSaveSchema0Schema,
+    province: rStoreProfilesSaveSchema1Schema,
+    city: rStoreProfilesSaveSchema2Schema,
+    district: rStoreProfilesSaveSchema3Schema,
+    streetAddress: rStoreProfilesSaveSchema4Schema,
+    buildingName: rStoreProfilesSaveSchema5Schema,
+    floorLabel: rStoreProfilesSaveSchema6Schema,
+    unitLabel: rStoreProfilesSaveSchema7Schema,
+    entranceNote: rStoreProfilesSaveSchema8Schema,
+    latitude: rStoreProfilesSaveSchema9Schema,
+    longitude: rStoreProfilesSaveSchema10Schema,
+    coordinateSystem: rStoreProfilesSaveSchema11Schema,
+  }),
+});
+
+export type StoreProfilesSaveResponse = z.infer<
+  typeof storeProfilesSaveResponseSchema
+>;
 
 export const workflowsGetEnterpriseWorkflowBodySchema = z.strictObject({
   enterpriseKey: z.string().min(1).max(128),
@@ -12734,6 +13813,7 @@ export const webApiRoutes = {
       "INSPECTION_FUTURE_STORES_CONFIRMATION_REQUIRED",
       "INTERNAL_ERROR",
       "INVALID_PERMISSION_CONFIGURATION",
+      "STORE_PROFILE_FUTURE_STORES_CONFIRMATION_REQUIRED",
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "按期望版本保存账号密级与业务授权",
@@ -13139,6 +14219,187 @@ export const webApiRoutes = {
     ],
     summary:
       "管理员按原值批量新增、修改或删除保质期，同步最近30天台账并安排受影响的PDF更新",
+  },
+  "storeProfiles.area.save": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/area/save",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_DATE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_LIMIT_EXCEEDED",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "按生效日新增或更正建筑面积、使用面积，允许显式清空",
+  },
+  "storeProfiles.attachments.archive": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/attachments/archive",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "显式确认后软归档平面图附件，不再出现在普通列表与下载入口",
+  },
+  "storeProfiles.attachments.content": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/attachments/content",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary:
+      "实时鉴权后以同源流式响应预览或下载单个附件（非 JSON），disposition 区分 inline 与 attachment",
+  },
+  "storeProfiles.attachments.downloadUrl": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/attachments/download-url",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_DOWNLOAD_UNAVAILABLE",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "每次签发前重查当前读授权，返回短时附件下载链接",
+  },
+  "storeProfiles.attachments.upload": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/attachments/upload",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_LIMIT_EXCEEDED",
+      "STORE_PROFILE_MEDIA_UNSUPPORTED",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "经写权限与 MIME 加文件头校验后上传一份平面图附件并递增资料版本",
+    maxFileBytes: 52428800,
+  },
+  "storeProfiles.context": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/context",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "读取有门店资料权限的业务企业和上海业务日期",
+  },
+  "storeProfiles.query": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/query",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_LIMIT_EXCEEDED",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary:
+      "查询授权门店摘要或单店详情，按业务日期返回面积与租金。详情按页附历史及附件。",
+  },
+  "storeProfiles.rent.save": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/rent/save",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_DATE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_LIMIT_EXCEEDED",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "按生效日新增租金变更或按 id 带审计更正既有记录，单位固定元/㎡/日",
+  },
+  "storeProfiles.rent.void": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/rent/void",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "确认作废一条租金记录并保留审计",
+  },
+  "storeProfiles.save": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/save",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary:
+      "按期望版本保存门店层数与位置；首次写入传 null 并在同一事务确保授权资源",
   },
   "workflows.getEnterpriseWorkflow": {
     method: "POST",
