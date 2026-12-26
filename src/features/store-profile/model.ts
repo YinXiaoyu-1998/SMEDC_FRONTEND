@@ -11,14 +11,11 @@ import type {
   CoordinateSystem,
   StoreAttachment,
   StoreProfileFields,
-  StoreProfileItem,
   StoreRentRecord,
 } from "./api";
 
 /** 抽屉里的资料草稿：全部按字符串保存，空串表示清空该字段，不把未知当 0。 */
 export interface ProfileDraft {
-  readonly buildingAreaM2: string;
-  readonly usableAreaM2: string;
   readonly floorCount: string;
   readonly province: string;
   readonly city: string;
@@ -34,8 +31,6 @@ export interface ProfileDraft {
 }
 
 export const emptyProfileDraft: ProfileDraft = {
-  buildingAreaM2: "",
-  usableAreaM2: "",
   floorCount: "",
   province: "",
   city: "",
@@ -61,8 +56,6 @@ export const coordinateSystems: readonly {
 
 /** 字段 → 文案键：表格、抽屉、冲突面板共用同一套标签。 */
 export const profileFieldLabelKeys: Readonly<Record<string, string>> = {
-  buildingAreaM2: "storeProfile.field.buildingArea",
-  usableAreaM2: "storeProfile.field.usableArea",
   floorCount: "storeProfile.field.floorCount",
   province: "storeProfile.field.province",
   city: "storeProfile.field.city",
@@ -82,8 +75,6 @@ export function profileDraftFrom(
 ): ProfileDraft {
   if (profile === null) return emptyProfileDraft;
   return {
-    buildingAreaM2: profile.buildingAreaM2 ?? "",
-    usableAreaM2: profile.usableAreaM2 ?? "",
     floorCount: profile.floorCount === null ? "" : String(profile.floorCount),
     province: profile.province ?? "",
     city: profile.city ?? "",
@@ -101,8 +92,6 @@ export function profileDraftFrom(
 
 export function normalizeProfileDraft(draft: ProfileDraft): ProfileDraft {
   return {
-    buildingAreaM2: draft.buildingAreaM2.trim(),
-    usableAreaM2: draft.usableAreaM2.trim(),
     floorCount: draft.floorCount.trim(),
     province: draft.province.trim(),
     city: draft.city.trim(),
@@ -139,8 +128,6 @@ export function profileSaveBody(
     enterpriseKey: scope.enterpriseKey,
     storeId: scope.storeId,
     expectedVersion: scope.expectedVersion,
-    buildingAreaM2: nullableText(normalized.buildingAreaM2),
-    usableAreaM2: nullableText(normalized.usableAreaM2),
     floorCount: floorCount === "" ? null : Number(floorCount),
     province: nullableText(normalized.province),
     city: nullableText(normalized.city),
@@ -188,6 +175,8 @@ export function profileDraftIssues(
       }
     }
   }
+  if (normalized.floorCount && !/^\d+$/.test(normalized.floorCount))
+    issues.floorCount = "storeProfile.invalid.floorCount";
   const coordinateParts = [
     normalized.latitude,
     normalized.longitude,
@@ -300,18 +289,10 @@ export function currentRentOf(
   today: string,
 ): StoreRentRecord | null {
   return (
-    sortRentHistory(records).find((record) => record.effectiveFrom <= today) ??
-    null
+    sortRentHistory(records).find(
+      (record) => !record.voidedAt && record.effectiveFrom <= today,
+    ) ?? null
   );
-}
-
-export function upsertRentRecord(
-  records: readonly StoreRentRecord[],
-  next: StoreRentRecord,
-): StoreRentRecord[] {
-  return records.some((record) => record.id === next.id)
-    ? records.map((record) => (record.id === next.id ? next : record))
-    : [...records, next];
 }
 
 export function locationSummary(
@@ -328,30 +309,6 @@ export function locationSummary(
   return {
     region: parts.join(locale === "zh" ? "" : ", "),
     street,
-  };
-}
-
-export function searchStoreProfiles(
-  items: readonly StoreProfileItem[],
-  needle: string,
-): StoreProfileItem[] {
-  const trimmed = needle.trim().toLowerCase();
-  if (trimmed === "") return [...items];
-  return items.filter(
-    (item) =>
-      item.officialName.toLowerCase().includes(trimmed) ||
-      item.storeId.toLowerCase().includes(trimmed),
-  );
-}
-
-/** 契约没有总数字段：范围摘要只统计已读取的门店，加载更多后同步增长。 */
-export function scopeCounts(items: readonly StoreProfileItem[]): {
-  readonly readable: number;
-  readonly writable: number;
-} {
-  return {
-    readable: items.length,
-    writable: items.filter((item) => item.canWrite).length,
   };
 }
 
@@ -372,14 +329,6 @@ export function formatBytes(bytes: number): string {
   const match = sizeUnits.find((entry) => bytes >= entry.size) ?? sizeUnits[3];
   const value = bytes / match.size;
   return `${match.size === 1 ? String(bytes) : value.toFixed(2)} ${match.unit}`;
-}
-
-export function todayDateString(now: Date = new Date()): string {
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
 }
 
 export interface ProfileConflictField {

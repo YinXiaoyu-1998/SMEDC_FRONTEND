@@ -19,9 +19,68 @@ export const storeProfileMessages = {
     "{readable} readable · {writable} editable",
   ],
   "storeProfile.scopeNote": [
-    "范围摘要统计已读取的门店；加载更多后同步更新。",
-    "The summary covers loaded stores and updates as you load more.",
+    "按所选日期查看面积和租金。位置、层数和平面图始终显示当前资料。",
+    "Area and rent are shown for the selected date. Location, floors and plans always reflect current data.",
   ],
+  "storeProfile.matches": ["匹配 {count} 家", "{count} matched"],
+  "storeProfile.status": ["门店状态", "Store status"],
+  "storeProfile.status.active": ["在用门店", "Active stores"],
+  "storeProfile.status.historical": ["历史或已停用", "Historical or inactive"],
+  "storeProfile.status.all": ["全部门店", "All stores"],
+  "storeProfile.asOf": ["查询日期（上海）", "As of (Shanghai)"],
+  "storeProfile.detailDate": [
+    "面积和租金按 {date} 显示。",
+    "Area and rent as of {date}.",
+  ],
+  "storeProfile.historical": [
+    "历史或已停用门店仅可查看。",
+    "Historical and inactive stores are read only.",
+  ],
+  "storeProfile.error.dateConflict": [
+    "该生效日已有记录，请核对后更正原记录或选择其他日期。",
+    "A record already exists for this date. Correct it or select another date.",
+  ],
+  "storeProfile.error.unknown": [
+    "提交结果未知，请先刷新并核对记录。",
+    "The outcome is unknown. Refresh and check records before submitting again.",
+  ],
+  "storeProfile.area.add": ["新增面积变更", "Add area change"],
+  "storeProfile.area.history": ["面积变更历史", "Area history"],
+  "storeProfile.area.none": ["暂无面积变更记录。", "No area changes yet."],
+  "storeProfile.area.date": ["面积生效日期", "Area effective date"],
+  "storeProfile.area.save": ["保存面积变更", "Save area change"],
+  "storeProfile.area.saved": ["面积变更已保存。", "Area change saved."],
+  "storeProfile.area.correct": ["更正面积", "Correct area"],
+  "storeProfile.area.change": ["修改数值", "Set a value"],
+  "storeProfile.area.clear": ["设为未知", "Mark as unknown"],
+  "storeProfile.area.skip": ["保持不变", "Keep unchanged"],
+  "storeProfile.area.hint": [
+    "只提交需要变更的面积。设为未知后，该项从生效日起不再沿用旧值。",
+    "Only edited areas will be saved. Marking a value unknown ends the previous value on the effective date.",
+  ],
+  "storeProfile.area.warning": [
+    "使用面积大于建筑面积，请核对测量口径。",
+    "Usable area exceeds building area. Check the measurement methods.",
+  ],
+  "storeProfile.unknown": ["未知", "Unknown"],
+  "storeProfile.rent.asOf": ["所选日期租金", "Rent on selected date"],
+  "storeProfile.rent.void": ["作废", "Void"],
+  "storeProfile.rent.voidTitle": ["作废租金记录", "Void rent record"],
+  "storeProfile.rent.voided": ["已作废", "Voided"],
+  "storeProfile.rent.voidImpact": [
+    "作废后，从 {date} 起至下一条有效记录生效前，租金为 {replacement}。原记录保留，无法恢复。",
+    "Once voided, rent from {date} until the next effective record will be {replacement}. The original stays on file and cannot be restored.",
+  ],
+  "storeProfile.rent.voidDone": ["租金记录已作废。", "Rent record voided."],
+  "storeProfile.rent.voidConflict": [
+    "记录已作废，请核对最新历史后重新录入。",
+    "This record has been voided. Check the latest history before adding a new record.",
+  ],
+  "storeProfile.conflict.section": [
+    "{name}版本冲突",
+    "{name} version conflict",
+  ],
+  "storeProfile.refresh": ["刷新资料", "Refresh profile"],
   "storeProfile.loading": ["正在读取门店资料…", "Loading store profiles…"],
   "storeProfile.loadFailed": [
     "门店资料读取失败。",
@@ -80,8 +139,11 @@ export const storeProfileMessages = {
     "复制失败，请手动选择该编号。",
     "Copy failed. Select the identifier manually.",
   ],
-  "storeProfile.section.area": ["面积与楼层", "Area and floors"],
-  "storeProfile.section.location": ["位置", "Location"],
+  "storeProfile.section.area": ["面积", "Area"],
+  "storeProfile.section.location": [
+    "当前楼层与位置",
+    "Current floors and location",
+  ],
   "storeProfile.section.rent": ["租金", "Rent"],
   "storeProfile.section.attachments": ["平面图", "Floor plans"],
   "storeProfile.areaHint": [
@@ -260,10 +322,6 @@ export const storeProfileMessages = {
     "浏览器拦截了新窗口，请允许弹出窗口后重试在线查看。",
     "The browser blocked the new tab. Allow pop-ups and try viewing again.",
   ],
-  "storeProfile.attachment.needProfile": [
-    "该门店还没有资料版本，请先保存面积或位置后再上传平面图。",
-    "This store has no profile version yet. Save area or location before uploading a floor plan.",
-  ],
   "storeProfile.attachment.retry": ["重试", "Try again"],
   "storeProfile.attachment.tooLarge": [
     "文件超过上传上限 {limit}。",
@@ -292,8 +350,8 @@ export const storeProfileMessages = {
     "The store or attachment is no longer available. Refresh the list.",
   ],
   "storeProfile.error.limit": [
-    "已达到数量上限，请先归档旧记录。",
-    "The limit was reached. Archive older records first.",
+    "记录数量或文件大小超过上限。",
+    "The record count or file size exceeds the limit.",
   ],
   "storeProfile.error.media": [
     "文件类型或内容不被接受。",

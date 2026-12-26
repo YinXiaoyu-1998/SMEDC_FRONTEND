@@ -1,46 +1,44 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-
-import { WebApiError } from "@/api/client";
-import { FormDrawer } from "@/features/admin/FormDrawer";
+import { useEffect, useId, useState, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Panel } from "@/features/permissions/panel";
+import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
+import { Button } from "@/ui/Button";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { ConflictPanel } from "@/ui/ConflictPanel";
 import { Field } from "@/ui/Field";
 import { LoadingStatus } from "@/ui/LoadingStatus";
-import { canSaveDraft, useDraft } from "@/ui/useDraft";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
 import { useDrawerExit } from "@/ui/useDrawerExit";
-
 import {
-  queryStoreProfiles,
+  readDetail,
   saveStoreProfile,
   type StoreProfileClient,
   type StoreProfileItem,
-  type StoreProfilesSaveResponse,
 } from "./api";
 import { AttachmentSection } from "./AttachmentSection";
+import { AreaSection } from "./AreaSection";
 import { DrawerSection, ReadOnlyFields } from "./DrawerSection";
-import { isStoreProfileConflict, storeProfileErrorKey } from "./errors";
+import {
+  isStoreProfileAccessError,
+  isStoreProfileConflict,
+  storeProfileErrorKey,
+  writeErrorKey,
+} from "./errors";
 import {
   coordinateSystems,
-  currentRentOf,
-  formatArea,
-  formatFloorCount,
-  normalizeProfileDraft,
   profileConflictFields,
   profileDraftFrom,
   profileDraftIssues,
   profileFieldLabelKeys,
   profileSaveBody,
   sameProfileDraft,
-  todayDateString,
-  upsertRentRecord,
   type ProfileDraft,
 } from "./model";
 import styles from "./Page.module.css";
 import { RentSection } from "./RentSection";
-
+import { useSectionDraft, type EditorActions } from "./drafts";
 const readOnlyLocationKeys = [
   "province",
   "city",
@@ -58,6 +56,8 @@ const readOnlyLocationKeys = [
  */
 export function StoreProfileDrawer({
   item,
+  asOf,
+  onRevoked,
   enterpriseKey,
   enterpriseName,
   client,
@@ -66,6 +66,8 @@ export function StoreProfileDrawer({
   onSaved,
   returnFocusRef,
 }: {
+  readonly asOf: string;
+  readonly onRevoked: () => void;
   readonly item: StoreProfileItem;
   readonly enterpriseKey: string;
   readonly enterpriseName: string;
@@ -76,175 +78,153 @@ export function StoreProfileDrawer({
   readonly returnFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { t } = useText();
-  const [record, setRecord] = useState(item);
-  const [baseline, setBaseline] = useState<ProfileDraft>(() =>
-    profileDraftFrom(item.profile),
-  );
-  const draft = useDraft(baseline, baseline, normalizeProfileDraft);
-  const [version, setVersionState] = useState<string | null>(item.version);
-  // 写入载荷只认同步更新的版本引用：冲突后重新应用时不会带上旧版本号。
-  const versionRef = useRef<string | null>(item.version);
-  const [conflictServer, setConflictServer] = useState<StoreProfileItem | null>(
-    null,
-  );
-  const [conflictError, setConflictError] = useState<unknown>(null);
-  const [reloading, setReloading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+
+  const instance = useId();
+  const detail = useQuery({
+    queryKey: [
+      "store-profile-detail",
+      client.orgId,
+      enterpriseKey,
+      item.storeId,
+      asOf,
+      instance,
+    ],
+    queryFn: async ({ signal }) => {
+      try {
+        return await readDetail(
+          client,
+          enterpriseKey,
+          item.storeId,
+          asOf,
+          signal,
+        );
+      } catch (error) {
+        if (!signal.aborted && isStoreProfileAccessError(error)) onRevoked();
+        throw error;
+      }
+    },
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const [profileDirty, setProfileDirty] = useState(false);
   const [rentDirty, setRentDirty] = useState(false);
-  const [sectionBusy, setSectionBusy] = useState(false);
+  const [areaDirty, setAreaDirty] = useState(false);
+  const [uploadDirty, setUploadDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dirty = profileDirty || rentDirty || areaDirty || uploadDirty;
+  useEffect(() => {
+    onDirtyChange(dirty || busy);
+    return () => onDirtyChange(false);
+  }, [dirty, busy, onDirtyChange]);
+  const exit = useDrawerExit({ dirty, busy, onDiscard: onClose });
+  const record = detail.data?.item;
+  const refresh = async () => {
+    onSaved();
+    await detail.refetch();
+  };
+  const actions: EditorActions = {
+    client,
+    scope: { enterpriseKey, storeId: item.storeId },
+    locked: busy || detail.isFetching || detail.isError,
+    onBusy: setBusy,
+    onSaved: refresh,
+    onFailure: async (error) => {
+      if (isStoreProfileAccessError(error)) {
+        onRevoked();
+        return;
+      }
+      if (isStoreProfileConflict(error)) await refresh();
+    },
+  };
+  return (
+    <>
+      <Panel
+        open
+        title={record?.officialName ?? item.officialName}
+        subtitle={enterpriseName}
+        returnFocusRef={returnFocusRef}
+        onRequestClose={() => exit.requestClose()}
+        footer={
+          <ActionButton
+            label={t("permissions.cancel")}
+            variant="secondary"
+            disabled={busy}
+            onRun={() => exit.requestClose()}
+          />
+        }
+      >
+        {detail.isFetching && (
+          <LoadingStatus>{t("storeProfile.loading")}</LoadingStatus>
+        )}
+        {detail.isError && (
+          <div className={styles.errorBlock}>
+            <span role="alert" className={styles.error}>
+              {t(storeProfileErrorKey(detail.error))}
+            </span>
+            <ActionButton
+              label={t("storeProfile.retry")}
+              onRun={() => void refresh()}
+              busy={detail.isFetching}
+            />
+          </div>
+        )}
+        {detail.data && record && (
+          <div className={styles.details}>
+            <StoreHeader
+              record={record}
+              asOf={asOf}
+              onRefresh={refresh}
+              busy={busy || detail.isFetching}
+            />
+            <BasicSection
+              record={record}
+              actions={actions}
+              onDirtyChange={setProfileDirty}
+            />
+            <AreaSection
+              record={record}
+              actions={actions}
+              today={detail.data.businessDate}
+              onDirtyChange={setAreaDirty}
+            />
+            <RentSection
+              record={record}
+              actions={actions}
+              today={detail.data.businessDate}
+              asOf={asOf}
+              onDirtyChange={setRentDirty}
+            />
+            <AttachmentSection
+              record={record}
+              actions={actions}
+              onDirtyChange={setUploadDirty}
+            />
+          </div>
+        )}
+      </Panel>
+      {exit.confirmation}
+    </>
+  );
+}
+
+function StoreHeader({
+  record,
+  asOf,
+  onRefresh,
+  busy,
+}: {
+  record: StoreProfileItem;
+  asOf: string;
+  onRefresh: () => Promise<void>;
+  busy: boolean;
+}) {
+  const { t } = useText();
+  const canWrite = record.canWrite;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
-  const today = todayDateString();
-  const canWrite = record.canWrite;
-  const scope = {
-    enterpriseKey,
-    storeId: record.storeId,
-    expectedVersion: version,
-  };
-  const issues = profileDraftIssues(draft.draft, scope);
-  const conflict = conflictServer !== null || draft.status === "conflicting";
-  const canSave =
-    canWrite &&
-    canSaveDraft(draft.status) &&
-    Object.keys(issues).length === 0 &&
-    !conflict;
-  const dirty = draft.isDirty || conflict || rentDirty;
-
-  const setVersion = (next: string | null) => {
-    versionRef.current = next;
-    setVersionState(next);
-  };
-
-  useEffect(() => {
-    onDirtyChange(dirty);
-    return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
-
-  const reloadLatest = async (keepDraft: boolean) => {
-    const page = await queryStoreProfiles(client, {
-      enterpriseKey,
-      storeIds: [record.storeId],
-      limit: 1,
-    });
-    const latest = page.items[0];
-    if (latest === undefined) {
-      throw new WebApiError({
-        status: 404,
-        code: "STORE_PROFILE_NOT_FOUND",
-        message: "store profile missing",
-      });
-    }
-    setRecord(latest);
-    setVersion(latest.version);
-    if (!keepDraft) {
-      const next = profileDraftFrom(latest.profile);
-      setBaseline(next);
-      draft.setDraft(next);
-    }
-    return latest;
-  };
-
-  const reloadSections = () => {
-    if (reloading) return;
-    setReloading(true);
-    void reloadLatest(false)
-      .catch((caught: unknown) => setConflictError(caught))
-      .finally(() => setReloading(false));
-  };
-
-  const saveFlow = useConfirmFlow<
-    { readonly draft: ProfileDraft; readonly expectedVersion: string | null },
-    StoreProfilesSaveResponse | null
-  >({
-    prepare: () => ({
-      draft: draft.draft,
-      expectedVersion: versionRef.current,
-    }),
-    submit: async (prepared) => {
-      try {
-        const result = await saveStoreProfile(client, {
-          ...profileSaveBody(prepared.draft, {
-            enterpriseKey,
-            storeId: record.storeId,
-            expectedVersion: prepared.expectedVersion,
-          }),
-        });
-        const next = profileDraftFrom(result.profile);
-        setVersion(result.version);
-        setRecord((previous) => ({
-          ...previous,
-          profile: result.profile,
-          version: result.version,
-        }));
-        setBaseline(next);
-        draft.setDraft(next);
-        draft.acknowledgeConflict();
-        setConflictServer(null);
-        setConflictError(null);
-        setNotice(t("storeProfile.saved"));
-        onSaved();
-        return result;
-      } catch (caught) {
-        if (!isStoreProfileConflict(caught)) throw caught;
-        draft.markConflicting();
-        setReloading(true);
-        try {
-          setConflictServer(await reloadLatest(true));
-          setConflictError(null);
-        } catch (reloadError) {
-          setConflictError(reloadError);
-        } finally {
-          setReloading(false);
-        }
-        return null;
-      }
-    },
-  });
-
-  const busy = sectionBusy || saveFlow.isSubmitting;
-  const exit = useDrawerExit({ dirty, busy, onDiscard: onClose });
-
-  const loadServer = () => {
-    if (conflictServer === null) return;
-    const next = profileDraftFrom(conflictServer.profile);
-    setRecord(conflictServer);
-    setVersion(conflictServer.version);
-    setBaseline(next);
-    draft.setDraft(next);
-    draft.acknowledgeConflict();
-    setConflictServer(null);
-    setConflictError(null);
-    setNotice(t("storeProfile.conflict.loaded"));
-  };
-
-  const resubmit = () => {
-    if (conflictServer === null || reloading || saveFlow.isSubmitting) return;
-    const serverDraft = profileDraftFrom(conflictServer.profile);
-    setRecord(conflictServer);
-    setVersion(conflictServer.version);
-    setConflictServer(null);
-    setConflictError(null);
-    draft.acknowledgeConflict();
-    if (sameProfileDraft(draft.draft, serverDraft)) {
-      setBaseline(serverDraft);
-      draft.setDraft(serverDraft);
-      setNotice(t("storeProfile.noChange"));
-      return;
-    }
-    void saveFlow.request();
-  };
-
-  const retryConflict = () => {
-    if (reloading) return;
-    setReloading(true);
-    setConflictError(null);
-    void reloadLatest(true)
-      .then((latest) => setConflictServer(latest))
-      .catch((caught: unknown) => setConflictError(caught))
-      .finally(() => setReloading(false));
-  };
-
   const copyId = async () => {
     try {
       await navigator.clipboard.writeText(record.storeId);
@@ -254,15 +234,140 @@ export function StoreProfileDrawer({
     }
   };
 
-  const changedFields = profileConflictFields(record.profile, draft.draft);
-  const currentRent = currentRentOf(record.rentHistory, today);
-  const savedProfile = profileDraftFrom(record.profile);
-  const locked = !canWrite || saveFlow.isSubmitting;
+  return (
+    <div className={styles.section}>
+      {" "}
+      <div className={styles.idRow}>
+        <span
+          className={
+            canWrite
+              ? `${styles.badge} ${styles.writeBadge}`
+              : `${styles.badge} ${styles.readBadge}`
+          }
+        >
+          {t(canWrite ? "storeProfile.writable" : "storeProfile.readOnly")}
+        </span>
+        <span className={styles.readOnlyLabel}>
+          {t("storeProfile.storeId")}
+        </span>
+        <code className={styles.identifier}>{record.storeId}</code>
+        <ActionButton
+          label={t("storeProfile.copyId")}
+          variant="ghost"
+          onRun={() => void copyId()}
+        />
+        <ActionButton
+          label={t("storeProfile.refresh")}
+          variant="ghost"
+          disabled={busy}
+          onRun={() => void onRefresh()}
+        />
+      </div>
+      {copyState === "idle" ? null : (
+        <p
+          className={copyState === "copied" ? styles.status : styles.error}
+          role="status"
+        >
+          {t(
+            copyState === "copied"
+              ? "storeProfile.copied"
+              : "storeProfile.copyFailed",
+          )}
+        </p>
+      )}
+      {canWrite ? null : (
+        <p className={styles.sectionHint}>
+          {t(
+            record.historical
+              ? "storeProfile.historical"
+              : "storeProfile.readOnlyHint",
+          )}
+        </p>
+      )}
+      <p className={styles.sectionHint}>
+        {formatMessage(t("storeProfile.detailDate"), { date: asOf })}
+      </p>
+    </div>
+  );
+}
 
+function BasicSection({
+  record,
+  actions,
+  onDirtyChange,
+}: {
+  record: StoreProfileItem;
+  actions: EditorActions;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const { t } = useText();
+  const canWrite = record.canWrite;
+  const baseline = profileDraftFrom(record.profile);
+  const editing = useSectionDraft<ProfileDraft>(record, onDirtyChange);
+  const draft = editing.draft ?? baseline;
+  const issues = profileDraftIssues(draft, {
+    ...actions.scope,
+    expectedVersion: record.version,
+  });
+  const [notice, setNotice] = useState("");
+  const locked = actions.locked || !canWrite;
+  const changedFields = profileConflictFields(record.profile, draft);
+  const valid =
+    canWrite &&
+    changedFields.length > 0 &&
+    !Object.keys(issues).length &&
+    !locked;
+  // 显式重提时保留其他人修改的无关字段。
+  const merged = { ...baseline };
+  if (editing.base) {
+    const original = profileDraftFrom(editing.base.profile);
+    const coordinateKeys = [
+      "coordinateSystem",
+      "latitude",
+      "longitude",
+    ] as const;
+    // 坐标系、经度和纬度必须整体采用，避免把两次修改拼成错误坐标。
+    if (coordinateKeys.some((field) => original[field] !== draft[field])) {
+      for (const key of coordinateKeys)
+        Object.assign(merged, { [key]: draft[key] });
+    }
+    for (const key of Object.keys(draft) as (keyof ProfileDraft)[]) {
+      if (original[key] !== draft[key])
+        Object.assign(merged, { [key]: draft[key] });
+    }
+  }
+  const saveFlow = useConfirmFlow({
+    prepare: () => ({
+      value: editing.conflict ? merged : draft,
+      version: record.version,
+    }),
+    submit: async ({ value, version }) => {
+      actions.onBusy(true);
+      try {
+        await saveStoreProfile(
+          actions.client,
+          profileSaveBody(value, {
+            ...actions.scope,
+            expectedVersion: version,
+          }),
+        );
+        editing.reset();
+        setNotice("storeProfile.saved");
+        await actions.onSaved();
+      } catch (error) {
+        await actions.onFailure(error);
+        if (!isStoreProfileConflict(error)) throw error;
+      } finally {
+        actions.onBusy(false);
+      }
+    },
+  });
   const updateField = (key: keyof ProfileDraft, value: string) => {
-    draft.setDraft((previous) => ({ ...previous, [key]: value }));
+    setNotice("");
+    const next = { ...draft, [key]: value };
+    if (sameProfileDraft(next, baseline) && !editing.conflict) editing.reset();
+    else editing.edit(next);
   };
-
   const numberField = (key: keyof ProfileDraft, labelKey: string) => (
     <Field
       key={key}
@@ -273,7 +378,7 @@ export function StoreProfileDrawer({
         type="text"
         inputMode={key === "floorCount" ? "numeric" : "decimal"}
         autoComplete="off"
-        value={draft.draft[key]}
+        value={draft[key]}
         disabled={locked}
         onChange={(event) => updateField(key, event.currentTarget.value)}
       />
@@ -297,7 +402,7 @@ export function StoreProfileDrawer({
         <textarea
           rows={3}
           maxLength={maxLength}
-          value={draft.draft[key]}
+          value={draft[key]}
           disabled={locked}
           onChange={(event) => updateField(key, event.currentTarget.value)}
         />
@@ -306,7 +411,7 @@ export function StoreProfileDrawer({
           type="text"
           autoComplete="off"
           maxLength={maxLength}
-          value={draft.draft[key]}
+          value={draft[key]}
           disabled={locked}
           onChange={(event) => updateField(key, event.currentTarget.value)}
         />
@@ -315,286 +420,140 @@ export function StoreProfileDrawer({
   );
 
   return (
-    <>
-      <FormDrawer
-        open
-        title={record.officialName}
-        subtitle={enterpriseName}
-        submitLabel={t("storeProfile.save")}
-        submitting={saveFlow.isSubmitting}
-        saveDisabled={!canSave || busy}
-        returnFocusRef={returnFocusRef}
-        onClose={() => exit.requestClose()}
-        onSubmit={() => {
-          if (canSave) void saveFlow.request();
+    <DrawerSection title={t("storeProfile.section.location")}>
+      {notice && (
+        <p role="status" className={styles.status}>
+          {t(notice)}
+        </p>
+      )}
+      {canWrite && editing.conflict && (
+        <ConflictPanel
+          fields={changedFields.map((field) => ({
+            ...field,
+            label: t(field.labelKey),
+          }))}
+          onReload={() => {
+            editing.reset();
+            setNotice("storeProfile.conflict.loaded");
+          }}
+          onResubmit={() => {
+            if (sameProfileDraft(merged, baseline)) {
+              editing.reset();
+              setNotice("storeProfile.noChange");
+            } else if (valid) void saveFlow.request();
+          }}
+          disabled={locked}
+        />
+      )}
+      <form
+        className={styles.section}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid && !editing.conflict) void saveFlow.request();
         }}
       >
-        <div className={styles.idRow}>
-          <span
-            className={
-              canWrite
-                ? `${styles.badge} ${styles.writeBadge}`
-                : `${styles.badge} ${styles.readBadge}`
-            }
-          >
-            {t(canWrite ? "storeProfile.writable" : "storeProfile.readOnly")}
-          </span>
-          <span className={styles.readOnlyLabel}>
-            {t("storeProfile.storeId")}
-          </span>
-          <code className={styles.identifier}>{record.storeId}</code>
-          <ActionButton
-            label={t("storeProfile.copyId")}
-            variant="ghost"
-            onRun={() => void copyId()}
-          />
-        </div>
-        {copyState === "idle" ? null : (
-          <p
-            className={copyState === "copied" ? styles.status : styles.error}
-            role="status"
-          >
-            {t(
-              copyState === "copied"
-                ? "storeProfile.copied"
-                : "storeProfile.copyFailed",
+        {canWrite ? (
+          <div className={styles.fields}>
+            {numberField("floorCount", "storeProfile.field.floorCount")}
+            {textField("province", "storeProfile.field.province", 64)}
+            {textField("city", "storeProfile.field.city", 64)}
+            {textField("district", "storeProfile.field.district", 64)}
+            {textField(
+              "streetAddress",
+              "storeProfile.field.streetAddress",
+              255,
             )}
-          </p>
-        )}
-        {canWrite ? null : (
-          <p className={styles.sectionHint}>{t("storeProfile.readOnlyHint")}</p>
-        )}
-        {notice === null ? null : (
-          <p className={styles.status} role="status">
-            {notice}
-          </p>
-        )}
-
-        {conflictServer !== null ? (
-          <ConflictPanel
-            fields={profileConflictFields(
-              conflictServer.profile,
-              draft.draft,
-            ).map((field) => ({
-              key: field.key,
-              label: t(field.labelKey),
-              serverValue: field.serverValue,
-              draftValue: field.draftValue,
-            }))}
-            reloading={reloading}
-            resubmitting={saveFlow.isSubmitting}
-            onReload={loadServer}
-            onResubmit={resubmit}
-          />
-        ) : conflictError !== null ? (
-          <div className={styles.errorBlock} role="alert">
-            <p className={styles.error}>
-              {t(storeProfileErrorKey(conflictError))}
-            </p>
-            <ActionButton
-              label={t("storeProfile.retry")}
-              variant="secondary"
-              busy={reloading}
-              onRun={retryConflict}
-            />
-          </div>
-        ) : null}
-
-        <DrawerSection
-          title={t("storeProfile.section.area")}
-          hint={t("storeProfile.areaHint")}
-        >
-          {canWrite ? (
-            <div className={styles.fields}>
-              {numberField("buildingAreaM2", "storeProfile.field.buildingArea")}
-              {numberField("usableAreaM2", "storeProfile.field.usableArea")}
-              {numberField("floorCount", "storeProfile.field.floorCount")}
-            </div>
-          ) : (
-            <ReadOnlyFields
-              entries={[
-                {
-                  key: "buildingAreaM2",
-                  label: t("storeProfile.field.buildingArea"),
-                  value:
-                    record.profile === null
-                      ? ""
-                      : formatArea(record.profile.buildingAreaM2),
-                },
-                {
-                  key: "usableAreaM2",
-                  label: t("storeProfile.field.usableArea"),
-                  value:
-                    record.profile === null
-                      ? ""
-                      : formatArea(record.profile.usableAreaM2),
-                },
-                {
-                  key: "floorCount",
-                  label: t("storeProfile.field.floorCount"),
-                  value: formatFloorCount(record.profile?.floorCount ?? null),
-                },
-              ]}
-            />
-          )}
-        </DrawerSection>
-
-        <DrawerSection title={t("storeProfile.section.location")}>
-          {canWrite ? (
-            <div className={styles.fields}>
-              {textField("province", "storeProfile.field.province", 64)}
-              {textField("city", "storeProfile.field.city", 64)}
-              {textField("district", "storeProfile.field.district", 64)}
-              {textField(
-                "streetAddress",
-                "storeProfile.field.streetAddress",
-                255,
-              )}
-              {textField(
-                "buildingName",
-                "storeProfile.field.buildingName",
-                255,
-              )}
-              {textField("floorLabel", "storeProfile.field.floorLabel", 32)}
-              {textField("unitLabel", "storeProfile.field.unitLabel", 64)}
-              {textField(
-                "entranceNote",
-                "storeProfile.field.entranceNote",
-                1000,
-                true,
-              )}
-              <details className={styles.spanAll}>
-                <summary>{t("storeProfile.coordinate")}</summary>
-                <p className={styles.sectionHint}>
-                  {t("storeProfile.coordinateHint")}
-                </p>
-                <div className={styles.fields}>
-                  {numberField("latitude", "storeProfile.field.latitude")}
-                  {numberField("longitude", "storeProfile.field.longitude")}
-                  <Field
-                    label={t("storeProfile.field.coordinateSystem")}
-                    {...(issues.coordinateSystem === undefined
-                      ? {}
-                      : { error: t(issues.coordinateSystem) })}
+            {textField("buildingName", "storeProfile.field.buildingName", 255)}
+            {textField("floorLabel", "storeProfile.field.floorLabel", 32)}
+            {textField("unitLabel", "storeProfile.field.unitLabel", 64)}
+            {textField(
+              "entranceNote",
+              "storeProfile.field.entranceNote",
+              1000,
+              true,
+            )}
+            <details className={styles.spanAll}>
+              <summary>{t("storeProfile.coordinate")}</summary>
+              <p className={styles.sectionHint}>
+                {t("storeProfile.coordinateHint")}
+              </p>
+              <div className={styles.fields}>
+                {numberField("latitude", "storeProfile.field.latitude")}
+                {numberField("longitude", "storeProfile.field.longitude")}
+                <Field
+                  label={t("storeProfile.field.coordinateSystem")}
+                  {...(issues.coordinateSystem === undefined
+                    ? {}
+                    : { error: t(issues.coordinateSystem) })}
+                >
+                  <select
+                    value={draft.coordinateSystem}
+                    disabled={locked}
+                    onChange={(event) =>
+                      updateField("coordinateSystem", event.currentTarget.value)
+                    }
                   >
-                    <select
-                      value={draft.draft.coordinateSystem}
-                      disabled={locked}
-                      onChange={(event) =>
-                        updateField(
-                          "coordinateSystem",
-                          event.currentTarget.value,
-                        )
-                      }
-                    >
-                      <option value="">
-                        {t("storeProfile.coordinate.placeholder")}
+                    <option value="">
+                      {t("storeProfile.coordinate.placeholder")}
+                    </option>
+                    {coordinateSystems.map((system) => (
+                      <option key={system.value} value={system.value}>
+                        {t(system.labelKey)}
                       </option>
-                      {coordinateSystems.map((system) => (
-                        <option key={system.value} value={system.value}>
-                          {t(system.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-              </details>
-            </div>
-          ) : (
-            <ReadOnlyFields
-              entries={[
-                ...readOnlyLocationKeys.map((key) => ({
-                  key,
-                  label: t(profileFieldLabelKeys[key]!),
-                  value: savedProfile[key],
-                })),
-                {
-                  key: "coordinates",
-                  label: t("storeProfile.coordinate"),
-                  value:
-                    savedProfile.latitude === ""
-                      ? ""
-                      : `${savedProfile.latitude}, ${savedProfile.longitude} · ${savedProfile.coordinateSystem}`,
-                },
-              ]}
-            />
-          )}
-        </DrawerSection>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </details>
+          </div>
+        ) : (
+          <ReadOnlyFields
+            entries={[
+              {
+                key: "floorCount",
+                label: t("storeProfile.field.floorCount"),
+                value: baseline.floorCount,
+              },
+              ...readOnlyLocationKeys.map((key) => ({
+                key,
+                label: t(profileFieldLabelKeys[key]!),
+                value: baseline[key],
+              })),
+              {
+                key: "coordinates",
+                label: t("storeProfile.coordinate"),
+                value:
+                  baseline.latitude === ""
+                    ? ""
+                    : `${baseline.latitude}, ${baseline.longitude} · ${baseline.coordinateSystem}`,
+              },
+            ]}
+          />
+        )}
 
-        <RentSection
-          client={client}
-          scope={{ enterpriseKey, storeId: record.storeId }}
-          expectedVersion={version}
-          canWrite={canWrite}
-          records={record.rentHistory}
-          currentRent={currentRent}
-          today={today}
-          onDirtyChange={setRentDirty}
-          onBusyChange={setSectionBusy}
-          onReload={reloadSections}
-          onSaved={(result) => {
-            setVersion(result.version);
-            setRecord((previous) => {
-              const rentHistory = upsertRentRecord(
-                previous.rentHistory,
-                result.record,
-              );
-              return {
-                ...previous,
-                version: result.version,
-                rentHistory,
-                currentRent: currentRentOf(rentHistory, today),
-              };
-            });
-            onSaved();
-          }}
-        />
-
-        <AttachmentSection
-          client={client}
-          scope={{ enterpriseKey, storeId: record.storeId }}
-          expectedVersion={version}
-          canWrite={canWrite}
-          attachments={record.attachments}
-          onBusyChange={setSectionBusy}
-          onReload={reloadSections}
-          onUploaded={(result) => {
-            setVersion(result.version);
-            setRecord((previous) => ({
-              ...previous,
-              version: result.version,
-              attachments: [...previous.attachments, result.attachment],
-            }));
-            onSaved();
-          }}
-          onArchived={(result) => {
-            setVersion(result.version);
-            setRecord((previous) => ({
-              ...previous,
-              version: result.version,
-              attachments: previous.attachments.filter(
-                (attachment) => attachment.id !== result.attachmentId,
-              ),
-            }));
-            onSaved();
-          }}
-        />
-
-        {reloading ? (
-          <LoadingStatus>{t("storeProfile.loading")}</LoadingStatus>
-        ) : null}
-      </FormDrawer>
-
+        {canWrite && (
+          <Button
+            type="submit"
+            disabled={!valid || editing.conflict}
+            busy={saveFlow.isSubmitting}
+          >
+            {t("storeProfile.save")}
+          </Button>
+        )}
+      </form>
       <ConfirmDialog
         flow={saveFlow}
         title={t("storeProfile.save")}
-        description={`${record.officialName} · ${enterpriseName}`}
+        description={record.officialName}
         confirmLabel={t("permissions.confirm.action")}
         cancelLabel={t("permissions.cancel")}
         error={null}
       >
         <ul className={styles.timeline}>
-          {changedFields.map((field) => (
+          {profileConflictFields(
+            record.profile,
+            saveFlow.prepared?.value ?? draft,
+          ).map((field) => (
             <li className={styles.timelineRow} key={field.key}>
               <span>{t(field.labelKey)}</span>
               <span>
@@ -605,11 +564,10 @@ export function StoreProfileDrawer({
         </ul>
         {saveFlow.error === null || saveFlow.error === undefined ? null : (
           <p className={styles.error} role="alert">
-            {t(storeProfileErrorKey(saveFlow.error))}
+            {t(writeErrorKey(saveFlow.error))}
           </p>
         )}
       </ConfirmDialog>
-      {exit.confirmation}
-    </>
+    </DrawerSection>
   );
 }

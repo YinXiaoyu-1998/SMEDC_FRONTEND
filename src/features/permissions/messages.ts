@@ -171,11 +171,11 @@ export const permissionsMessages = {
     "Document levels are set per file. Categories define supported ownership and required business conditions.",
   ],
   "permissions.ownership": ["资料归属", "Ownership"],
-  "permissions.store": ["门店资料", "Store materials"],
-  "permissions.group": ["集团资料", "Group materials"],
+  "permissions.store": ["门店级", "Store level"],
+  "permissions.group": ["集团级", "Group level"],
   "permissions.groupHelp": [
-    "集团资料需要单独授权，不等同于全部门店。",
-    "Group materials need a separate grant; all stores does not include group materials.",
+    "集团级资料需要单独授权，不等同于全部门店。",
+    "Grant group-level access separately. All stores covers only store-level data.",
   ],
   "permissions.requiredConditions": ["必需业务条件", "Required conditions"],
   "permissions.businessConditionsHint": [

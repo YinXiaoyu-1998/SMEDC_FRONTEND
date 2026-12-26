@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
   InspectionAccountChange,
+  StoreProfileAccountChange,
   PermissionsAccountsUpdateBody,
   PermissionAccount,
   PermissionCategory,
@@ -1676,8 +1677,8 @@ describe("权限设置页", () => {
     expect(
       within(row).getByText("按门店授权，可查看门店利润表。"),
     ).toBeVisible();
-    expect(within(row).getByText("门店资料")).toBeVisible();
-    expect(within(row).queryByText("集团资料")).toBeNull();
+    expect(within(row).getByText("门店级")).toBeVisible();
+    expect(within(row).queryByText("集团级")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     const englishRow = screen.getByRole("row", {
@@ -1691,7 +1692,7 @@ describe("权限设置页", () => {
         "Grant access by store to view store profit statements.",
       ),
     ).toBeVisible();
-    expect(within(englishRow).getByText("Store materials")).toBeVisible();
+    expect(within(englishRow).getByText("Store level")).toBeVisible();
   });
   it("切换语言后分区与按钮使用英文词组", async () => {
     const state = createState();
@@ -2110,4 +2111,121 @@ it("keeps inspection-only and shared inspection grants out of the general editor
       },
     ]),
   );
+});
+
+it("门店资料专用面板按企业提交三档，重新打开从服务器读取，旧服务缺字段不允许提交", async () => {
+  const state = createState();
+  const storeId = "7f31ac52-b329-4647-8e7e-c103ac448a03";
+  const retiredId = "a7a346a1-262a-4e55-8921-4bdea4713120";
+  state.categories.push({
+    ...state.categories[0]!,
+    name: "门店资料",
+    key: "store_profiles",
+    id: "cat-storeprofiles",
+  });
+  state.stores = [
+    { ...state.stores[0]!, storeId, confirmation: "confirmed" },
+    {
+      ...state.stores[0]!,
+      name: "往期店",
+      storeId: retiredId,
+      confirmation: "confirmed",
+      retired: true,
+    },
+  ];
+  const account = state.accounts[0]!;
+  let saved: StoreProfileAccountChange[] = [];
+  let supported = true;
+  const requests: unknown[] = [];
+  renderPermissions({
+    state,
+    overrides: {
+      "accounts.read": (_state, req) => {
+        const requested =
+          req.searchParams.get("includeStoreProfiles") === "true";
+        if (requested)
+          expect(req.searchParams.has("includeInspection")).toBe(false);
+        return jsonResponse({
+          orgId: ORG,
+          userAccountId: account.id,
+          role: account.role,
+          disabled: account.disabled,
+          clearance: account.clearance,
+          mode: state.mode,
+          categories: account.categories,
+          grants: account.grants,
+          authorizationVersion: state.version,
+          ...(supported && requested ? { storeProfilePermissions: saved } : {}),
+        });
+      },
+      "accounts.update": (_state, req) => {
+        const body = req.body as PermissionsAccountsUpdateBody;
+        requests.push(body);
+        saved =
+          "storeProfilePermissions" in body
+            ? (body.storeProfilePermissions ?? [])
+            : [];
+        state.version = nextVersion(state.version);
+        return jsonResponse({
+          authorizationVersion: state.version,
+          value: {
+            clearance: account.clearance,
+            grants: account.grants,
+            storeProfilePermissions: saved,
+          },
+        });
+      },
+    },
+  });
+  await screen.findByRole("heading", { name: "固定类别" });
+  await openTab("账号授权");
+  const open = async () => {
+    const row = await screen.findByRole("row", { name: /张三/ });
+    fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
+    const accountPanel = await screen.findByRole("dialog", {
+      name: "编辑账号授权",
+    });
+    fireEvent.click(
+      within(accountPanel).getByRole("button", { name: "门店资料权限" }),
+    );
+    return within(await screen.findByRole("dialog", { name: "门店资料权限" }));
+  };
+  let before = "none";
+  for (const next of ["read", "write", "none"]) {
+    const panel = await open();
+    const store = await panel.findByLabelText("一号店 · 门店资料权限");
+    expect(store).toHaveValue(before);
+    const historical = panel.getByLabelText("往期店 · 门店资料权限");
+    expect(
+      within(historical).getByRole("option", { name: "可修改" }),
+    ).toBeDisabled();
+    fireEvent.change(store, { target: { value: next } });
+    const version = state.version;
+    fireEvent.click(panel.getByRole("button", { name: "保存门店资料权限" }));
+    const confirm = await screen.findByRole("dialog", {
+      name: "保存门店资料权限",
+    });
+    fireEvent.click(within(confirm).getByRole("button", { name: "确认变更" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "门店资料权限" })).toBeNull(),
+    );
+    expect(requests.at(-1)).toEqual({
+      expectedVersion: version,
+      storeProfilePermissions: [
+        {
+          enterpriseKey: "ent-1",
+          readStores: {
+            kind: "fixed",
+            storeIds: next === "none" ? [] : [storeId],
+          },
+          writeStoreIds: next === "write" ? [storeId] : [],
+        },
+      ],
+    });
+    before = next;
+  }
+  supported = false;
+  const old = await open();
+  expect(await old.findByText(/门店资料授权数据暂不可用/)).toBeInTheDocument();
+  expect(old.queryByRole("button", { name: "保存门店资料权限" })).toBeNull();
 });

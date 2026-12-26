@@ -26,7 +26,7 @@ import { useDraftSave } from "./useDraftSave";
 import { useRegisterDraft } from "./useRegisterDraft";
 
 type Tier = "none" | "read" | "write";
-type Store = { storeId: string; name: string };
+type Store = { storeId: string; name: string; historical: boolean };
 
 function policyOf(
   entries: StoreProfileAccountPolicy[],
@@ -161,7 +161,13 @@ export function StoreProfileAccountPanel({
     store.enterpriseKey === enterpriseKey &&
     store.storeId !== undefined &&
     (store.confirmation === "confirmed" || store.confirmation === "historical")
-      ? [{ storeId: store.storeId, name: store.officialName ?? store.name }]
+      ? [
+          {
+            storeId: store.storeId,
+            name: store.officialName ?? store.name,
+            historical: store.retired || store.confirmation === "historical",
+          },
+        ]
       : [],
   );
   const category = scope.bundle.categories.find(
@@ -443,7 +449,11 @@ function EnterprisePolicyEditor({
         <Field
           key={store.storeId}
           label={`${store.name} · ${t("permissions.storeProfile.open")}`}
-          optionalLabel={t("permissions.optional")}
+          optionalLabel={t(
+            store.historical
+              ? "storeProfile.historical"
+              : "permissions.optional",
+          )}
         >
           <select
             value={tierFor(save.draft, store.storeId)}
@@ -457,7 +467,9 @@ function EnterprisePolicyEditor({
           >
             <option value="none">{t("permissions.storeProfile.none")}</option>
             <option value="read">{t("permissions.storeProfile.read")}</option>
-            <option value="write">{t("permissions.storeProfile.write")}</option>
+            <option value="write" disabled={store.historical}>
+              {t("permissions.storeProfile.write")}
+            </option>
           </select>
         </Field>
       ))}

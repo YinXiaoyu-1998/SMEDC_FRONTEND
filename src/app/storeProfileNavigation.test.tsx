@@ -20,8 +20,8 @@ type FetchFunction = (
 function stubEmptyApis() {
   const fetchMock = vi.fn<FetchFunction>(async (input) => {
     const url = new URL(String(input), "http://localhost");
-    if (url.pathname.endsWith("/store-profiles/query")) {
-      return jsonResponse({ items: [], nextCursor: null });
+    if (url.pathname.endsWith("/store-profiles/context")) {
+      return jsonResponse({ enterprises: [], businessDate: "2026-12-26" });
     }
     if (url.pathname.endsWith("/inspections/context")) {
       return jsonResponse({ items: [], nextCursor: null });

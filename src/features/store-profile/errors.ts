@@ -3,6 +3,7 @@ import { errorKeyFor } from "@/ui/errors";
 
 /** 门店资料专用错误码 → 文案键；通用码沿用全局映射，不展示服务端原始 message。 */
 const storeProfileErrorKeys: Readonly<Record<string, string>> = {
+  STORE_PROFILE_DATE_CONFLICT: "storeProfile.error.dateConflict",
   STORE_PROFILE_CONFLICT: "storeProfile.error.conflict",
   STORE_PROFILE_FORBIDDEN: "storeProfile.error.forbidden",
   STORE_PROFILE_INVALID: "storeProfile.error.invalid",
@@ -29,7 +30,19 @@ export function isStoreProfileConflict(error: unknown): boolean {
 export function isStoreProfileAccessError(error: unknown): boolean {
   return (
     error instanceof WebApiError &&
-    (error.code === "BROWSER_ACCESS_DENIED" ||
+    ([401, 403, 404].includes(error.status) ||
+      error.code === "BROWSER_ACCESS_DENIED" ||
       error.code === "STORE_PROFILE_FORBIDDEN")
   );
+}
+
+export function writeErrorKey(error: unknown) {
+  if (
+    error instanceof WebApiError &&
+    (error.status === 0 ||
+      error.status >= 500 ||
+      error.code === "INVALID_RESPONSE")
+  )
+    return "storeProfile.error.unknown";
+  return storeProfileErrorKey(error);
 }

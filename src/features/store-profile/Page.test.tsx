@@ -39,6 +39,18 @@ function filledStore(): StoreProfileItem {
   return {
     storeId: STORE_A,
     officialName: "一号店",
+    historical: false,
+    attachmentCount: 1,
+    buildingAreaEffectiveFrom: "2025-01-01",
+    usableAreaEffectiveFrom: "2025-01-01",
+    areaHistory: [
+      {
+        id: "a1",
+        metric: "buildingAreaM2",
+        areaM2: "120.50",
+        effectiveFrom: "2025-01-01",
+      },
+    ],
     profile: {
       buildingAreaM2: "120.50",
       usableAreaM2: "98.00",
@@ -56,6 +68,7 @@ function filledStore(): StoreProfileItem {
       coordinateSystem: null,
     },
     currentRent: {
+      voidedAt: null,
       id: "rent-2",
       rentPerSqmDay: "0.0000",
       effectiveFrom: "2025-07-01",
@@ -63,12 +76,14 @@ function filledStore(): StoreProfileItem {
     },
     rentHistory: [
       {
+        voidedAt: null,
         id: "rent-1",
         rentPerSqmDay: "3.5000",
         effectiveFrom: "2025-01-01",
         note: null,
       },
       {
+        voidedAt: null,
         id: "rent-2",
         rentPerSqmDay: "0.0000",
         effectiveFrom: "2025-07-01",
@@ -96,6 +111,11 @@ function unfilledStore(): StoreProfileItem {
   return {
     storeId: STORE_B,
     officialName: "二号店",
+    historical: false,
+    attachmentCount: 0,
+    buildingAreaEffectiveFrom: null,
+    usableAreaEffectiveFrom: null,
+    areaHistory: [],
     profile: null,
     currentRent: null,
     rentHistory: [],
@@ -141,17 +161,13 @@ function installFetch(
     const override = overrides[route];
     if (override !== undefined) return override(state, request);
 
-    if (url.pathname.endsWith("/inspections/context")) {
+    if (url.pathname.endsWith("/store-profiles/context")) {
       return jsonResponse({
-        items: state.enterpriseKeys.map((enterpriseKey) => ({
-          kind: "enterprise",
+        businessDate: "2030-12-12",
+        enterprises: state.enterpriseKeys.map((enterpriseKey) => ({
           enterpriseKey,
           enterpriseName: enterpriseKey === "ent-1" ? "示例餐饮" : "第二餐饮",
-          canReadInspections: false,
-          canFillInspections: false,
-          canManageInspectionTemplates: false,
         })),
-        nextCursor: null,
       });
     }
     if (url.pathname === QUERY_PATH) {
@@ -161,17 +177,46 @@ function installFetch(
           403,
         );
       }
-      const body = request.body as
-        { storeIds?: string[]; enterpriseKey?: string } | undefined;
-      const items =
-        body?.enterpriseKey === "ent-2"
+      const body = request.body as {
+        storeIds?: string[];
+        enterpriseKey: string;
+        search?: string;
+        status?: string;
+        asOf: string;
+        view: string;
+      };
+      const all =
+        body.enterpriseKey === "ent-2"
           ? []
-          : body?.storeIds === undefined
-            ? state.items
-            : state.items.filter((item) =>
-                body.storeIds!.includes(item.storeId),
-              );
-      return jsonResponse({ items, nextCursor: null });
+          : state.items.filter(
+              (i) =>
+                body.view === "detail" ||
+                body.status === "all" ||
+                i.historical === (body.status === "historical"),
+            );
+      const items = all
+        .filter(
+          (i) =>
+            (!body.storeIds || body.storeIds.includes(i.storeId)) &&
+            (!body.search ||
+              i.officialName.includes(body.search) ||
+              i.storeId.includes(body.search)),
+        )
+        .map((i) =>
+          body.view === "detail"
+            ? i
+            : { ...i, areaHistory: [], rentHistory: [], attachments: [] },
+        );
+      return jsonResponse({
+        view: body.view,
+        businessDate: "2030-12-12",
+        asOf: body.asOf,
+        readableCount: all.length,
+        writableCount: all.filter((i) => i.canWrite).length,
+        matchedCount: items.length,
+        items,
+        nextCursor: null,
+      });
     }
     if (url.pathname.endsWith("/store-profiles/save")) {
       if (state.conflictOnce) {
@@ -196,29 +241,66 @@ function installFetch(
           409,
         );
       }
-      const body = request.body as {
-        expectedVersion: string | null;
-        buildingAreaM2: string | null;
-      };
-      state.version = String(Number(body.expectedVersion ?? "0") + 1);
-      state.items = state.items.map((item) =>
-        item.storeId === STORE_A
+      const { expectedVersion, storeId, enterpriseKey, ...profile } =
+        request.body as import("./api").StoreProfilesSaveBody;
+      expect(enterpriseKey).toBe("ent-1");
+      state.version = String(Number(expectedVersion) + 1);
+      state.items = state.items.map((i) =>
+        i.storeId === storeId
           ? {
-              ...item,
+              ...i,
               version: state.version,
-              profile: {
-                ...item.profile!,
-                buildingAreaM2: body.buildingAreaM2,
-              },
+              profile: { ...i.profile!, ...profile },
             }
-          : item,
+          : i,
       );
-      const saved = state.items.find((item) => item.storeId === STORE_A)!;
-      return jsonResponse({
-        storeId: STORE_A,
-        version: state.version,
-        profile: saved.profile,
-      });
+      return jsonResponse({ version: state.version, storeId, profile });
+    }
+    if (url.pathname.endsWith("/store-profiles/area/save")) {
+      const { expectedVersion, storeId, records } =
+        request.body as import("./api").StoreProfilesAreaSaveBody;
+      state.version = String(Number(expectedVersion) + 1);
+      const saved = records.map((row, id) => ({
+        ...row,
+        id: row.id ?? "new-" + id,
+      }));
+      state.items = state.items.map((i) =>
+        i.storeId === storeId
+          ? {
+              ...i,
+              version: state.version,
+              areaHistory: [
+                ...i.areaHistory.filter(
+                  (row) => !saved.some((entry) => entry.id === row.id),
+                ),
+                ...saved,
+              ],
+            }
+          : i,
+      );
+      return jsonResponse({ version: state.version, storeId, records: saved });
+    }
+    if (url.pathname.endsWith("/store-profiles/rent/void")) {
+      const { expectedVersion, storeId, id } =
+        request.body as import("./api").StoreProfilesRentVoidBody;
+      state.version = String(Number(expectedVersion) + 1);
+      const record = {
+        ...state.items[0]!.rentHistory.find((r) => r.id === id)!,
+        voidedAt: "2030-12-12T00:00:00Z",
+      };
+      state.items = state.items.map((i) =>
+        i.storeId === storeId
+          ? {
+              ...i,
+              version: state.version,
+              rentHistory: i.rentHistory.map((row) =>
+                row.id === id ? record : row,
+              ),
+              currentRent: i.rentHistory[0]!,
+            }
+          : i,
+      );
+      return jsonResponse({ version: state.version, storeId, record });
     }
     if (url.pathname.endsWith("/store-profiles/rent/save")) {
       const body = request.body as {
@@ -230,6 +312,7 @@ function installFetch(
       };
       state.version = String(Number(body.expectedVersion ?? "0") + 1);
       const record = {
+        voidedAt: null,
         id: body.id ?? "rent-new",
         rentPerSqmDay: body.rentPerSqmDay,
         effectiveFrom: body.effectiveFrom,
@@ -363,7 +446,9 @@ function bodyOf(
 async function openStore(name: string) {
   const row = await screen.findByRole("row", { name: new RegExp(name) });
   fireEvent.click(within(row).getByRole("button"));
-  return screen.findByRole("dialog", { name });
+  const panel = await screen.findByRole("dialog", { name });
+  await within(panel).findByText(/门店 UUID|Store UUID/);
+  return panel;
 }
 
 beforeEach(() => {
@@ -379,6 +464,17 @@ afterEach(() => {
 });
 
 describe("门店资料列表", () => {
+  it("仅有资料权限时使用独立企业候选，不依赖巡检或管理员", async () => {
+    const { fetchMock } = renderPage();
+    await screen.findByRole("row", { name: /一号店/ });
+    expect(bodyOf(fetchMock, "POST", "/store-profiles/context")).toEqual([{}]);
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("/inspections/"),
+      ),
+    ).toBe(false);
+  });
+
   it("显示面积、层数、租金 0 与单位、平面图张数，并给出范围摘要", async () => {
     renderPage();
 
@@ -393,17 +489,17 @@ describe("门店资料列表", () => {
     expect(within(row).getByText("2025-07-01 起")).toBeInTheDocument();
     expect(within(row).getByText("1 张")).toBeInTheDocument();
     expect(within(row).getByText("广东省深圳市南山区")).toBeInTheDocument();
-    expect(screen.getAllByText("可读 2 · 可修改 1")).toHaveLength(2);
+    expect(screen.getAllByText("可读 2 · 可修改 1")).toHaveLength(1);
   });
 
-  it("未填写的可读门店显示尚未填写与开始填写，不伪装成空企业", async () => {
+  it("未填写的只读门店显示尚未填写和查看，不伪装成空企业", async () => {
     renderPage();
 
     const row = await screen.findByRole("row", { name: /二号店/ });
     expect(within(row).getByText("尚未填写")).toBeInTheDocument();
     expect(
       within(row).getByRole("button", { name: "查看 二号店" }),
-    ).toHaveTextContent("开始填写");
+    ).toHaveTextContent("查看");
     expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
   });
 
@@ -469,8 +565,8 @@ describe("门店资料列表", () => {
     });
     expect(screen.queryByRole("row", { name: /二号店/ })).toBeNull();
     const drawer = await openStore("一号店");
-    fireEvent.change(within(drawer).getByLabelText("建筑面积（㎡）"), {
-      target: { value: "130.25" },
+    fireEvent.change(within(drawer).getByLabelText("层数"), {
+      target: { value: "4" },
     });
 
     fireEvent.change(screen.getByLabelText("业务企业"), {
@@ -492,7 +588,7 @@ describe("门店资料列表", () => {
 });
 
 describe("门店资料抽屉", () => {
-  it("只读门店不渲染输入框，保存按钮不可用", async () => {
+  it("只读门店不渲染输入框和保存按钮", async () => {
     renderPage();
     const drawer = await openStore("二号店");
 
@@ -501,8 +597,8 @@ describe("门店资料抽屉", () => {
       within(drawer).queryByLabelText("建筑面积（㎡）"),
     ).not.toBeInTheDocument();
     expect(
-      within(drawer).getByRole("button", { name: "保存资料" }),
-    ).toBeDisabled();
+      within(drawer).queryByRole("button", { name: "保存资料" }),
+    ).toBeNull();
     expect(
       within(drawer).queryByRole("button", { name: "新增租金变更" }),
     ).toBeNull();
@@ -517,19 +613,19 @@ describe("门店资料抽屉", () => {
     const drawer = await openStore("一号店");
 
     expect(within(drawer).getByText("可修改")).toBeInTheDocument();
-    const area = within(drawer).getByLabelText("建筑面积（㎡）");
-    expect(area).toHaveValue("120.50");
+    const area = within(drawer).getByLabelText("层数");
+    expect(area).toHaveValue("2");
     expect(
       within(drawer).getByRole("button", { name: "保存资料" }),
     ).toBeDisabled();
 
-    fireEvent.change(area, { target: { value: "130.25" } });
+    fireEvent.change(area, { target: { value: "4" } });
     const save = within(drawer).getByRole("button", { name: "保存资料" });
     expect(save).toBeEnabled();
     fireEvent.click(save);
 
     const confirm = await screen.findByRole("dialog", { name: "保存资料" });
-    expect(within(confirm).getByText("建筑面积（㎡）")).toBeInTheDocument();
+    expect(within(confirm).getByText("层数")).toBeInTheDocument();
     fireEvent.click(within(confirm).getByRole("button", { name: "确认变更" }));
 
     await waitFor(() =>
@@ -538,22 +634,21 @@ describe("门店资料抽屉", () => {
           enterpriseKey: "ent-1",
           storeId: STORE_A,
           expectedVersion: "3",
-          buildingAreaM2: "130.25",
-          usableAreaM2: "98.00",
-          floorCount: 2,
+          floorCount: 4,
         }),
       ]),
     );
     expect(await within(drawer).findByText("资料已保存。")).toBeInTheDocument();
-    expect(within(drawer).getByLabelText("建筑面积（㎡）")).toHaveValue(
-      "130.25",
-    );
+    expect(within(drawer).getByLabelText("层数")).toHaveValue("4");
   });
 
-  it("校验失败时就地提示，保存不可用", async () => {
+  it("面积校验失败时就地提示，保存不可用", async () => {
     renderPage();
     const drawer = await openStore("一号店");
 
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "新增面积变更" }),
+    );
     fireEvent.change(within(drawer).getByLabelText("建筑面积（㎡）"), {
       target: { value: "-1" },
     });
@@ -563,7 +658,7 @@ describe("门店资料抽屉", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(drawer).getByRole("button", { name: "保存资料" }),
+      within(drawer).getByRole("button", { name: "保存面积变更" }),
     ).toBeDisabled();
   });
 
@@ -591,8 +686,8 @@ describe("门店资料抽屉", () => {
     const { fetchMock } = renderPage({ state });
     const drawer = await openStore("一号店");
 
-    fireEvent.change(within(drawer).getByLabelText("建筑面积（㎡）"), {
-      target: { value: "130.25" },
+    fireEvent.change(within(drawer).getByLabelText("层数"), {
+      target: { value: "4" },
     });
     fireEvent.click(within(drawer).getByRole("button", { name: "保存资料" }));
     const confirm = await screen.findByRole("dialog", { name: "保存资料" });
@@ -603,7 +698,7 @@ describe("门店资料抽屉", () => {
     });
     expect(within(conflict).getByText("广州市")).toBeInTheDocument();
     expect(within(conflict).getByText("深圳市")).toBeInTheDocument();
-    expect(within(conflict).getByText("130.25")).toBeInTheDocument();
+    expect(within(conflict).getByText("4")).toBeInTheDocument();
 
     // 重新应用：以最新快照为基线，带上新的 expectedVersion
     fireEvent.click(
@@ -616,7 +711,11 @@ describe("门店资料抽屉", () => {
     await waitFor(() =>
       expect(bodyOf(fetchMock, "POST", "/store-profiles/save")).toEqual([
         expect.objectContaining({ expectedVersion: "3" }),
-        expect.objectContaining({ expectedVersion: "4" }),
+        expect.objectContaining({
+          expectedVersion: "4",
+          city: "广州市",
+          floorCount: 4,
+        }),
       ]),
     );
   });
@@ -627,8 +726,8 @@ describe("门店资料抽屉", () => {
     renderPage({ state });
     const drawer = await openStore("一号店");
 
-    fireEvent.change(within(drawer).getByLabelText("建筑面积（㎡）"), {
-      target: { value: "130.25" },
+    fireEvent.change(within(drawer).getByLabelText("层数"), {
+      target: { value: "4" },
     });
     fireEvent.click(within(drawer).getByRole("button", { name: "保存资料" }));
     const confirm = await screen.findByRole("dialog", { name: "保存资料" });
@@ -639,9 +738,7 @@ describe("门店资料抽屉", () => {
     fireEvent.click(within(conflict).getByRole("button", { name: "重新加载" }));
 
     await waitFor(() =>
-      expect(within(drawer).getByLabelText("建筑面积（㎡）")).toHaveValue(
-        "120.50",
-      ),
+      expect(within(drawer).getByLabelText("层数")).toHaveValue("2"),
     );
     expect(
       within(drawer).getByRole("button", { name: "保存资料" }),
@@ -651,8 +748,8 @@ describe("门店资料抽屉", () => {
   it("有未保存改动时关闭抽屉先确认，保留草稿不丢", async () => {
     renderPage();
     const drawer = await openStore("一号店");
-    fireEvent.change(within(drawer).getByLabelText("建筑面积（㎡）"), {
-      target: { value: "130.25" },
+    fireEvent.change(within(drawer).getByLabelText("层数"), {
+      target: { value: "4" },
     });
 
     fireEvent.click(within(drawer).getByRole("button", { name: "取消" }));
@@ -665,9 +762,7 @@ describe("门店资料抽屉", () => {
         screen.queryByRole("dialog", { name: "放弃未保存的更改？" }),
       ).not.toBeInTheDocument(),
     );
-    expect(within(drawer).getByLabelText("建筑面积（㎡）")).toHaveValue(
-      "130.25",
-    );
+    expect(within(drawer).getByLabelText("层数")).toHaveValue("4");
 
     fireEvent.click(within(drawer).getByRole("button", { name: "取消" }));
     const again = await screen.findByRole("dialog", {
@@ -690,7 +785,7 @@ describe("租金分区", () => {
     expect(within(rent).queryByText(/自有/)).toBeNull();
     expect(within(rent).getByText("2025-07-01 起")).toBeInTheDocument();
     // 历史按生效日倒序：最新一条在前
-    const dates = within(drawer)
+    const dates = within(rent.closest("section")!)
       .getAllByText(/^2025-\d\d-\d\d$/)
       .map((node) => node.textContent);
     expect(dates).toEqual(["2025-07-01", "2025-01-01"]);
@@ -770,7 +865,7 @@ describe("平面图分区", () => {
       ) => {
         closed: boolean;
       }
-    >(() => ({ closed: false }));
+    >(() => ({ closed: false, location: { replace: vi.fn() } }));
     vi.stubGlobal("open", openWindow);
     const { fetchMock } = renderPage();
     const drawer = await openStore("一号店");
@@ -780,7 +875,7 @@ describe("平面图分区", () => {
     );
 
     await waitFor(() => expect(openWindow).toHaveBeenCalledOnce());
-    expect(openWindow.mock.calls[0]?.[0]).toBe("blob:plan");
+    expect(openWindow.mock.calls[0]?.[0]).toBe("about:blank");
     const contentCall = fetchMock.mock.calls.find(([input]) =>
       String(input).includes("/attachments/content"),
     );
@@ -789,7 +884,14 @@ describe("平面图分区", () => {
     expect(createObjectURL.mock.calls[0]?.[0].type).toBe("application/pdf");
   });
 
-  it("下载走短时签名链接，不强制在线查看下载", async () => {
+  it("下载走当次授权的同源字节流", async () => {
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = vi.fn(() => "blob:download");
+        static revokeObjectURL = vi.fn();
+      },
+    );
     const clickAnchor = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
@@ -802,9 +904,9 @@ describe("平面图分区", () => {
 
     await waitFor(() => expect(clickAnchor).toHaveBeenCalledOnce());
     expect(bodyOf(fetchMock, "POST", "/attachments/download-url")).toHaveLength(
-      1,
+      0,
     );
-    expect(bodyOf(fetchMock, "POST", "/attachments/content")).toHaveLength(0);
+    expect(bodyOf(fetchMock, "POST", "/attachments/content")).toHaveLength(1);
   });
 
   it("归档先确认对象与影响，提交带 confirm", async () => {
@@ -869,7 +971,7 @@ describe("平面图分区", () => {
     expect(
       await within(drawer).findByText("平面图上传完成。"),
     ).toBeInTheDocument();
-    expect(within(drawer).getByText("plan2.png")).toBeInTheDocument();
+    expect(await within(drawer).findByText("plan2.png")).toBeInTheDocument();
   });
 });
 
@@ -887,14 +989,347 @@ describe("双语", () => {
       screen.getByRole("heading", { name: "Store profiles" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Search stores")).toBeInTheDocument();
-    expect(screen.getAllByText("2 readable · 0 editable")).toHaveLength(2);
+    expect(screen.getAllByText("2 readable · 0 editable")).toHaveLength(1);
 
     const drawer = await openStore("一号店");
     expect(within(drawer).getByText("Read only")).toBeInTheDocument();
     expect(
-      within(drawer).getByRole("button", { name: "Save profile" }),
-    ).toBeDisabled();
+      within(drawer).queryByRole("button", { name: "Save profile" }),
+    ).toBeNull();
     const rent = within(drawer).getByText("Current rent").closest("div")!;
     expect(within(rent).getByText(/0 CNY\/㎡\/day/)).toBeInTheDocument();
+  });
+});
+
+describe("摘要、详情与授权边界", () => {
+  it("第 51 家店直接按服务端搜索，选定日期传入详情，历史店只读", async () => {
+    const state = createState();
+    const target = { ...unfilledStore(), officialName: "第五十一店" };
+    const { fetchMock } = renderPage({
+      state,
+      overrides: {
+        "POST query": (_state, req) => {
+          const body = req.body as import("./api").StoreProfilesQueryBody;
+          const historical =
+            body.status === "historical" || body.view === "detail";
+          const items = historical
+            ? [{ ...target, historical: true }]
+            : body.search
+              ? [target]
+              : [filledStore()];
+          return jsonResponse({
+            businessDate: "2030-12-12",
+            view: body.view,
+            asOf: body.asOf,
+            readableCount: 51,
+            writableCount: 9,
+            matchedCount: body.search ? 1 : 51,
+            items,
+            nextCursor: body.search || body.view === "detail" ? null : "cursor",
+          });
+        },
+      },
+    });
+    expect(
+      await screen.findByText(/可读 51 · 可修改 9 · 匹配 51 家/),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("搜索门店"), {
+      target: { value: "五十一" },
+    });
+    await screen.findByRole("row", { name: /第五十一店/ });
+    fireEvent.change(screen.getByLabelText("门店状态"), {
+      target: { value: "historical" },
+    });
+    fireEvent.change(screen.getByLabelText("查询日期（上海）"), {
+      target: { value: "2025-01-01" },
+    });
+    const drawer = await openStore("第五十一店");
+    expect(
+      within(drawer).getByText(/历史或已停用门店仅可查看/),
+    ).toBeInTheDocument();
+    expect(within(drawer).queryByText("新增面积变更")).toBeNull();
+    const queries = bodyOf(fetchMock, "POST", "/store-profiles/query");
+    expect(queries.at(-2)).toEqual({
+      enterpriseKey: "ent-1",
+      view: "summary",
+      status: "historical",
+      search: "五十一",
+      asOf: "2025-01-01",
+      limit: 50,
+    });
+    expect(queries.at(-1)).toEqual({
+      enterpriseKey: "ent-1",
+      view: "detail",
+      storeIds: [STORE_B],
+      asOf: "2025-01-01",
+      limit: 50,
+    });
+  });
+  it("详情取完全部续页，使用详情新版本", async () => {
+    const { fetchMock } = renderPage({
+      overrides: {
+        "POST query": (_state, req) => {
+          const body = req.body as import("./api").StoreProfilesQueryBody;
+          const item = filledStore();
+          if (body.view === "detail") {
+            item.version = "5";
+            item.rentHistory = body.cursor
+              ? [item.rentHistory[0]!]
+              : [item.rentHistory[1]!];
+            if (body.cursor) {
+              item.attachments = [];
+              item.areaHistory = [];
+            }
+          }
+          return jsonResponse({
+            businessDate: "2030-12-12",
+            view: body.view,
+            asOf: body.asOf,
+            readableCount: 1,
+            writableCount: 1,
+            matchedCount: 1,
+            items: [item],
+            nextCursor:
+              body.view === "detail" && !body.cursor ? "second" : null,
+          });
+        },
+      },
+    });
+    const drawer = await openStore("一号店");
+    expect(
+      within(drawer).getByRole("button", { name: "更正 2025-01-01" }),
+    ).toBeEnabled();
+    expect(
+      within(drawer).getByRole("button", { name: "更正 2025-07-01" }),
+    ).toBeEnabled();
+    expect(
+      bodyOf(fetchMock, "POST", "/store-profiles/query").at(-1),
+    ).toMatchObject({ cursor: "second", view: "detail" });
+  });
+  it("撤权后清空抽屉与列表，放弃过期响应", async () => {
+    let resolveSummary: (value: Response) => void = () => undefined;
+    let summaries = 0;
+    renderPage({
+      overrides: {
+        "POST query": (_state, req) => {
+          const body = req.body as import("./api").StoreProfilesQueryBody;
+          if (body.view === "detail" && summaries > 1)
+            return jsonResponse(
+              { error: { code: "STORE_PROFILE_NOT_FOUND", message: "gone" } },
+              404,
+            );
+          if (body.view === "summary" && ++summaries > 1)
+            return new Promise<Response>((resolve) => {
+              resolveSummary = resolve;
+            });
+          return jsonResponse({
+            businessDate: "2030-12-12",
+            view: body.view,
+            asOf: body.asOf,
+            readableCount: 1,
+            writableCount: 1,
+            matchedCount: 1,
+            items: [filledStore()],
+            nextCursor: null,
+          });
+        },
+      },
+    });
+    const drawer = await openStore("一号店");
+    fireEvent.click(within(drawer).getByRole("button", { name: "刷新资料" }));
+    await screen.findByText(/当前账号没有可查看的门店资料/);
+    resolveSummary(
+      jsonResponse({
+        businessDate: "2030-12-12",
+        view: "summary",
+        asOf: "2030-12-12",
+        readableCount: 1,
+        writableCount: 1,
+        matchedCount: 1,
+        items: [filledStore()],
+        nextCursor: null,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("一号店")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("独立草稿与业务日期", () => {
+  it("面积新增可只改使用面积，业务日来自服务端，更正只提交原记录与明确清空", async () => {
+    const { fetchMock } = renderPage();
+    const drawer = within(await openStore("一号店"));
+    fireEvent.click(drawer.getByRole("button", { name: "新增面积变更" }));
+    expect(drawer.getByLabelText("面积生效日期")).toHaveValue("2030-12-12");
+    fireEvent.change(drawer.getByLabelText("使用面积（㎡）"), {
+      target: { value: "150" },
+    });
+    expect(drawer.getByText(/使用面积大于建筑面积/)).toBeInTheDocument();
+    fireEvent.click(drawer.getByRole("button", { name: "保存面积变更" }));
+    await drawer.findByText("面积变更已保存。");
+    const edit = await drawer.findByRole("button", {
+      name: "更正面积 建筑面积（㎡） 2025-01-01",
+    });
+    await waitFor(() => expect(edit).toBeEnabled());
+    fireEvent.click(edit);
+    fireEvent.click(
+      drawer.getByRole("checkbox", { name: "建筑面积（㎡） · 设为未知" }),
+    );
+    fireEvent.click(drawer.getByRole("button", { name: "保存面积变更" }));
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, "POST", "/area/save")).toEqual([
+        expect.objectContaining({
+          expectedVersion: "3",
+          records: [
+            {
+              metric: "usableAreaM2",
+              areaM2: "150",
+              effectiveFrom: "2030-12-12",
+            },
+          ],
+        }),
+        expect.objectContaining({
+          expectedVersion: "4",
+          records: [
+            {
+              id: "a1",
+              metric: "buildingAreaM2",
+              areaM2: null,
+              effectiveFrom: "2025-01-01",
+            },
+          ],
+        }),
+      ]),
+    );
+  });
+  it("租金作废确认给出原值及替代值，保留历史，允许同日录入", async () => {
+    const { fetchMock } = renderPage();
+    const drawer = within(await openStore("一号店"));
+    fireEvent.click(drawer.getByRole("button", { name: "作废 2025-07-01" }));
+    const confirm = within(
+      await screen.findByRole("dialog", { name: "作废租金记录" }),
+    );
+    expect(confirm.getByText(/2025-07-01 · 0 元/)).toBeInTheDocument();
+    expect(confirm.getByText(/3.5 元/)).toBeInTheDocument();
+    fireEvent.click(confirm.getByRole("button", { name: "作废" }));
+    await drawer.findByText(/已作废 · /);
+    expect(
+      drawer.queryByRole("button", { name: "更正 2025-07-01" }),
+    ).toBeNull();
+    expect(bodyOf(fetchMock, "POST", "/rent/void")).toEqual([
+      {
+        enterpriseKey: "ent-1",
+        storeId: STORE_A,
+        id: "rent-2",
+        expectedVersion: "3",
+        confirm: true,
+      },
+    ]);
+    const add = drawer.getByRole("button", { name: "新增租金变更" });
+    await waitFor(() => expect(add).toBeEnabled());
+    fireEvent.click(add);
+    expect(drawer.getByLabelText("生效日期")).toHaveValue("2030-12-12");
+    fireEvent.change(drawer.getByLabelText("生效日期"), {
+      target: { value: "2025-07-01" },
+    });
+    fireEvent.change(drawer.getByLabelText("单价（元/㎡/日）"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(drawer.getByRole("button", { name: "保存租金变更" }));
+    await drawer.findByText("租金变更已保存。");
+    expect(bodyOf(fetchMock, "POST", "/rent/save")[0]).toMatchObject({
+      expectedVersion: "4",
+      effectiveFrom: "2025-07-01",
+      rentPerSqmDay: "0",
+    });
+  });
+  it("同时更正同一租金需要明确重提，地址草稿不能被刷新覆盖或取得新版本", async () => {
+    const { fetchMock } = renderPage({
+      overrides: {
+        "POST rent/save": (state, req) => {
+          const item = state.items[0]!;
+          const body = req.body as import("./api").StoreProfilesRentSaveBody;
+          if (body.expectedVersion === "3") {
+            item.version = "4";
+            item.rentHistory[0]!.rentPerSqmDay = "9.50";
+            return jsonResponse(
+              { error: { code: "STORE_PROFILE_CONFLICT", message: "changed" } },
+              409,
+            );
+          }
+          item.version = "5";
+          item.rentHistory[0]!.rentPerSqmDay = body.rentPerSqmDay;
+          return jsonResponse({
+            version: "5",
+            storeId: STORE_A,
+            record: item.rentHistory[0],
+          });
+        },
+      },
+    });
+    const drawer = within(await openStore("一号店"));
+    fireEvent.change(drawer.getByLabelText("街道门牌"), {
+      target: { value: "保留我的地址" },
+    });
+    fireEvent.click(drawer.getByRole("button", { name: "更正 2025-01-01" }));
+    fireEvent.change(drawer.getByLabelText("单价（元/㎡/日）"), {
+      target: { value: "3.8" },
+    });
+    fireEvent.click(drawer.getByRole("button", { name: "保存租金变更" }));
+    const conflict = within(
+      await drawer.findByRole("alert", { name: "租金版本冲突" }),
+    );
+    expect(conflict.getByText(/9.5 元/)).toBeInTheDocument();
+    expect(conflict.getByText(/3.8 元/)).toBeInTheDocument();
+    expect(drawer.getByRole("button", { name: "保存租金变更" })).toBeDisabled();
+    expect(drawer.getByLabelText("街道门牌")).toHaveValue("保留我的地址");
+    fireEvent.click(
+      conflict.getByRole("button", { name: "用我的改动重新提交" }),
+    );
+    await drawer.findByText("租金变更已保存。");
+    expect(bodyOf(fetchMock, "POST", "/rent/save")).toEqual([
+      expect.objectContaining({ expectedVersion: "3" }),
+      expect.objectContaining({ expectedVersion: "4" }),
+    ]);
+    expect(drawer.getByRole("button", { name: "保存资料" })).toBeDisabled();
+    expect(drawer.getByLabelText("街道门牌")).toHaveValue("保留我的地址");
+  });
+  it("重复生效日单独提示，不误导用户刷新版本", async () => {
+    renderPage({
+      overrides: {
+        "POST rent/save": () =>
+          jsonResponse(
+            { error: { code: "STORE_PROFILE_DATE_CONFLICT", message: "date" } },
+            409,
+          ),
+      },
+    });
+    const drawer = within(await openStore("一号店"));
+    fireEvent.click(drawer.getByRole("button", { name: "新增租金变更" }));
+    fireEvent.change(drawer.getByLabelText("单价（元/㎡/日）"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(drawer.getByRole("button", { name: "保存租金变更" }));
+    await drawer.findByText(/该生效日已有记录/);
+    expect(drawer.queryByText("版本冲突")).toBeNull();
+  });
+  it("空门店可先传平面图，省略首次版本字段", async () => {
+    const state = createState();
+    state.items = [{ ...unfilledStore(), storeId: STORE_A, canWrite: true }];
+    const { fetchMock } = renderPage({ state });
+    const drawer = within(await openStore("二号店"));
+    fireEvent.change(drawer.getByLabelText("选择文件"), {
+      target: {
+        files: [new File(["image"], "一楼.png", { type: "image/png" })],
+      },
+    });
+    fireEvent.click(drawer.getByRole("button", { name: "上传平面图" }));
+    await drawer.findByText("平面图上传完成。");
+    const input = bodyOf(
+      fetchMock,
+      "POST",
+      "/attachments/upload",
+    )[0] as FormData;
+    expect(input.has("expectedVersion")).toBe(false);
   });
 });

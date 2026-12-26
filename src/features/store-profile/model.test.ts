@@ -20,11 +20,7 @@ import {
   rentDraftIssues,
   rentSaveBody,
   sameProfileDraft,
-  scopeCounts,
-  searchStoreProfiles,
   sortRentHistory,
-  todayDateString,
-  upsertRentRecord,
   type ProfileDraft,
 } from "./model";
 
@@ -57,7 +53,7 @@ function rent(
   rentPerSqmDay: string,
   note: string | null = null,
 ): StoreRentRecord {
-  return { id, effectiveFrom, rentPerSqmDay, note };
+  return { id, effectiveFrom, rentPerSqmDay, note, voidedAt: null };
 }
 
 describe("租金与面积显示", () => {
@@ -92,14 +88,18 @@ describe("租金与面积显示", () => {
     ]);
   });
 
-  it("更正按 id 原地替换，新增追加一条", () => {
-    const records = [rent("r1", "2025-01-01", "1.0000")];
+  it("作废记录不参与生效计算", () => {
     expect(
-      upsertRentRecord(records, rent("r1", "2025-01-01", "2.0000")),
-    ).toEqual([rent("r1", "2025-01-01", "2.0000")]);
-    expect(
-      upsertRentRecord(records, rent("r2", "2025-06-01", "3.0000")),
-    ).toHaveLength(2);
+      currentRentOf(
+        [
+          {
+            ...rent("old", "2024-02-02", "2"),
+            voidedAt: "2026-01-01T00:00:00Z",
+          },
+        ],
+        "2024-02-02",
+      ),
+    ).toBeNull();
   });
 });
 
@@ -108,7 +108,7 @@ describe("资料草稿", () => {
     const draft = profileDraftFrom(null);
     expect(draft).toEqual(emptyProfileDraft);
     const body = profileSaveBody(draft, scope);
-    expect(body.buildingAreaM2).toBeNull();
+    expect(body).not.toHaveProperty("buildingAreaM2");
     expect(body.floorCount).toBeNull();
     expect(body.coordinateSystem).toBeNull();
     expect(body.expectedVersion).toBe("3");
@@ -119,7 +119,7 @@ describe("资料草稿", () => {
     expect(draft.floorCount).toBe("2");
     expect(draft.coordinateSystem).toBe("gcj02");
     const body = profileSaveBody(draft, scope);
-    expect(body.buildingAreaM2).toBe("120.50");
+    expect(body).not.toHaveProperty("usableAreaM2");
     expect(body.floorCount).toBe(2);
     expect(body.latitude).toBe("22.5430960");
     expect(profileDraftIssues(draft, scope)).toEqual({});
@@ -137,16 +137,8 @@ describe("资料草稿", () => {
     expect(sameProfileDraft({ ...draft, city: "广州市" }, draft)).toBe(false);
   });
 
-  it("校验面积、层数与坐标三元组", () => {
+  it("校验层数与坐标三元组", () => {
     const draft = profileDraftFrom(profile);
-    expect(
-      profileDraftIssues({ ...draft, buildingAreaM2: "-1" }, scope)
-        .buildingAreaM2,
-    ).toBe("storeProfile.invalid.buildingAreaM2");
-    expect(
-      profileDraftIssues({ ...draft, usableAreaM2: "1.234" }, scope)
-        .usableAreaM2,
-    ).toBe("storeProfile.invalid.usableAreaM2");
     expect(
       profileDraftIssues({ ...draft, floorCount: "0" }, scope).floorCount,
     ).toBe("storeProfile.invalid.floorCount");
@@ -227,42 +219,7 @@ describe("租金草稿", () => {
   });
 });
 
-describe("列表范围与搜索", () => {
-  const items = [
-    {
-      storeId: "7f31ac52-b329-4647-8e7e-c103ac448a03",
-      officialName: "一号店",
-      profile,
-      currentRent: rent("r2", "2025-07-01", "3.5000"),
-      rentHistory: [],
-      attachments: [],
-      canWrite: true,
-      version: "3",
-    },
-    {
-      storeId: "a7a346a1-262a-4e55-8921-4bdea4713120",
-      officialName: "二号店",
-      profile: null,
-      currentRent: null,
-      rentHistory: [],
-      attachments: [],
-      canWrite: false,
-      version: null,
-    },
-  ];
-
-  it("范围摘要统计可读与可修改门店", () => {
-    expect(scopeCounts(items)).toEqual({ readable: 2, writable: 1 });
-    expect(scopeCounts([])).toEqual({ readable: 0, writable: 0 });
-  });
-
-  it("搜索按名称或 UUID，忽略大小写与空白", () => {
-    expect(searchStoreProfiles(items, " 一号 ")).toHaveLength(1);
-    expect(searchStoreProfiles(items, "A7A346A1")).toHaveLength(1);
-    expect(searchStoreProfiles(items, "")).toHaveLength(2);
-    expect(searchStoreProfiles(items, "不存在")).toHaveLength(0);
-  });
-
+describe("列表位置", () => {
   it("位置摘要按语言拼接，缺失时为空", () => {
     expect(locationSummary(profile, "zh")).toEqual({
       region: "广东省深圳市南山区",
@@ -294,9 +251,5 @@ describe("附件显示", () => {
     expect(formatBytes(2048)).toBe("2.00 KiB");
     expect(formatBytes(0)).toBe("0 B");
     expect(formatBytes(-1)).toBe("—");
-  });
-
-  it("业务日期按本地日历生成", () => {
-    expect(todayDateString(new Date(2026, 11, 25))).toBe("2026-12-25");
   });
 });

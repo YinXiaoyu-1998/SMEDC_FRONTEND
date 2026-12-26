@@ -1,20 +1,24 @@
-import { useEffect, useState } from "react";
-import type { KeyboardEvent } from "react";
-
+import { useRef, useState } from "react";
 import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
+import { Button } from "@/ui/Button";
+import { ConflictPanel } from "@/ui/ConflictPanel";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Field } from "@/ui/Field";
-
+import { useConfirmFlow } from "@/ui/useConfirmFlow";
 import {
   saveRentRecord,
-  type StoreProfileClient,
-  type StoreProfilesRentSaveResponse,
+  voidRent,
+  type StoreProfileItem,
   type StoreRentRecord,
 } from "./api";
 import { DrawerSection } from "./DrawerSection";
-import { isStoreProfileConflict, storeProfileErrorKey } from "./errors";
+import { DraftDiscard } from "./DraftDiscard";
+import { useSectionDraft, type EditorActions } from "./drafts";
+import { isStoreProfileConflict, writeErrorKey } from "./errors";
 import {
+  currentRentOf,
   emptyRentDraft,
   formatRentAmount,
   rentDraftFrom,
@@ -25,98 +29,117 @@ import {
 } from "./model";
 import styles from "./Page.module.css";
 
-export interface RentScope {
-  readonly enterpriseKey: string;
-  readonly storeId: string;
-}
-
-/**
- * 租金分区：当前租金卡片 + 按生效日倒序的历史 + 新增/更正小表单。
- * 单位固定元/㎡/日；0 就是 0，不标注自有，也不估算月租总额。
- */
 export function RentSection({
-  client,
-  scope,
-  expectedVersion,
-  canWrite,
-  records,
-  currentRent,
+  record,
+  actions,
   today,
-  onSaved,
+  asOf,
   onDirtyChange,
-  onBusyChange,
-  onReload,
 }: {
-  readonly client: StoreProfileClient;
-  readonly scope: RentScope;
-  readonly expectedVersion: string | null;
-  readonly canWrite: boolean;
-  readonly records: readonly StoreRentRecord[];
-  readonly currentRent: StoreRentRecord | null;
-  readonly today: string;
-  readonly onSaved: (result: StoreProfilesRentSaveResponse) => void;
-  readonly onDirtyChange: (dirty: boolean) => void;
-  readonly onBusyChange: (busy: boolean) => void;
-  readonly onReload: () => void;
+  record: StoreProfileItem;
+  actions: EditorActions;
+  today: string;
+  asOf: string;
+  onDirtyChange: (v: boolean) => void;
 }) {
   const { t } = useText();
-  const [draft, setDraft] = useState<RentDraft | null>(null);
+  const { canWrite, currentRent, rentHistory } = record;
+  const editing = useSectionDraft<RentDraft>(record, onDirtyChange);
+  const draft = editing.draft ?? null;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const issues: Readonly<Record<string, string>> =
-    draft === null ? {} : rentDraftIssues(draft, { ...scope, expectedVersion });
+  const target = useRef<StoreRentRecord | null>(null);
+  const scope = { ...actions.scope, expectedVersion: record.version };
+  const issues: Readonly<Record<string, string>> = draft
+    ? rentDraftIssues(draft, scope)
+    : {};
+  const server = draft?.id
+    ? rentHistory.find((entry) => entry.id === draft.id)
+    : draft
+      ? currentRentOf(rentHistory, draft.effectiveFrom)
+      : null;
+  const unchanged =
+    !!draft?.id &&
+    server &&
+    server.effectiveFrom === draft.effectiveFrom &&
+    Number(server.rentPerSqmDay) === Number(draft.rentPerSqmDay) &&
+    (server.note ?? "") === draft.note.trim();
   const canSubmit =
-    draft !== null && Object.keys(issues).length === 0 && !submitting;
-  const dirty =
+    canWrite &&
     draft !== null &&
-    (draft.id !== null ||
-      draft.rentPerSqmDay.trim() !== "" ||
-      draft.note.trim() !== "" ||
-      draft.effectiveFrom !== today);
-
-  useEffect(() => {
-    onDirtyChange(dirty);
-    return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
-  useEffect(() => {
-    onBusyChange(submitting);
-    return () => onBusyChange(false);
-  }, [submitting, onBusyChange]);
-
+    !unchanged &&
+    !server?.voidedAt &&
+    !Object.keys(issues).length &&
+    !submitting &&
+    !actions.locked;
+  const setDraft = (value: RentDraft) => {
+    setError(null);
+    editing.edit(value);
+  };
+  const reset = () => {
+    editing.reset();
+    setError(null);
+  };
   const submit = async () => {
-    if (draft === null || !canSubmit) return;
+    if (!canSubmit || !draft) return;
     setSubmitting(true);
+    actions.onBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const result = await saveRentRecord(
-        client,
-        rentSaveBody(draft, { ...scope, expectedVersion }),
-      );
-      setDraft(null);
+      await saveRentRecord(actions.client, rentSaveBody(draft, scope));
+      reset();
       setNotice(t("storeProfile.rent.saved"));
-      onSaved(result);
+      await actions.onSaved();
     } catch (caught) {
-      setError(caught);
+      if (!isStoreProfileConflict(caught)) setError(caught);
+      await actions.onFailure(caught);
     } finally {
       setSubmitting(false);
+      actions.onBusy(false);
     }
   };
-
-  // 抽屉外层是资料表单：回车只提交最内层的租金表单，不冒泡触发资料保存。
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Enter") return;
-    const target = event.target as HTMLElement;
-    if (target.tagName !== "INPUT") return;
-    event.preventDefault();
-    event.stopPropagation();
-    void submit();
-  };
-
-  const history = sortRentHistory(records);
-
+  const rentText = (entry: StoreRentRecord) =>
+    entry.effectiveFrom +
+    " · " +
+    formatRentAmount(entry.rentPerSqmDay) +
+    " " +
+    t("storeProfile.unit.rent") +
+    (entry.note ? " · " + entry.note : "");
+  const voidFlow = useConfirmFlow({
+    prepare: () => {
+      const selected = target.current;
+      if (!selected || !record.version) throw new Error("Missing rent");
+      const replacement = currentRentOf(
+        rentHistory.filter((row) => row.id !== selected.id),
+        selected.effectiveFrom,
+      );
+      return { selected, expectedVersion: record.version, replacement };
+    },
+    submit: async ({ selected, expectedVersion }) => {
+      setNotice(null);
+      setError(null);
+      actions.onBusy(true);
+      try {
+        await voidRent(actions.client, {
+          ...actions.scope,
+          expectedVersion,
+          id: selected.id,
+          confirm: true,
+        });
+        setNotice(t("storeProfile.rent.voidDone"));
+        await actions.onSaved();
+      } catch (caught) {
+        await actions.onFailure(caught);
+        if (isStoreProfileConflict(caught)) setError(caught);
+        else throw caught;
+      } finally {
+        actions.onBusy(false);
+      }
+    },
+  });
+  const history = sortRentHistory(rentHistory);
   return (
     <DrawerSection
       title={t("storeProfile.section.rent")}
@@ -126,7 +149,7 @@ export function RentSection({
           <ActionButton
             label={t("storeProfile.rent.add")}
             variant="secondary"
-            disabled={submitting}
+            disabled={actions.locked}
             onRun={() => {
               setNotice(null);
               setError(null);
@@ -138,10 +161,20 @@ export function RentSection({
     >
       <div className={styles.rentCard}>
         <span className={styles.readOnlyLabel}>
-          {t("storeProfile.rent.current")}
+          {t(
+            asOf === today
+              ? "storeProfile.rent.current"
+              : "storeProfile.rent.asOf",
+          )}
         </span>
         {currentRent === null ? (
-          <span className={styles.muted}>{t("storeProfile.rent.empty")}</span>
+          <span className={styles.muted}>
+            {t(
+              rentHistory.length
+                ? "storeProfile.unknown"
+                : "storeProfile.rent.empty",
+            )}
+          </span>
         ) : (
           <>
             <span className={styles.rentAmount}>
@@ -163,22 +196,45 @@ export function RentSection({
       )}
       {error === null ? null : (
         <div className={styles.errorBlock} role="alert">
-          <p className={styles.error}>{t(storeProfileErrorKey(error))}</p>
-          {isStoreProfileConflict(error) ? (
-            <ActionButton
-              label={t("ui.conflict.reload")}
-              variant="secondary"
-              onRun={() => {
-                setError(null);
-                onReload();
-              }}
-            />
-          ) : null}
+          <p className={styles.error}>{t(writeErrorKey(error))}</p>
         </div>
       )}
-
-      {draft === null ? null : (
-        <div className={styles.rentForm} onKeyDown={onKeyDown}>
+      {draft === null || !canWrite ? null : (
+        <form
+          className={styles.rentForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editing.conflict) void submit();
+          }}
+        >
+          {editing.conflict && server?.voidedAt && (
+            <p className={styles.error} role="alert">
+              {t("storeProfile.rent.voidConflict")}
+            </p>
+          )}
+          {editing.conflict && canSubmit && (
+            <ConflictPanel
+              title={formatMessage(t("storeProfile.conflict.section"), {
+                name: t("storeProfile.section.rent"),
+              })}
+              fields={[
+                {
+                  key: "rent",
+                  label: t("storeProfile.section.rent"),
+                  serverValue: server ? rentText(server) : "—",
+                  draftValue: [
+                    draft.effectiveFrom,
+                    draft.rentPerSqmDay + " " + t("storeProfile.unit.rent"),
+                    draft.note,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                },
+              ]}
+              onReload={reset}
+              onResubmit={() => void submit()}
+            />
+          )}
           <p className={styles.sectionHint}>
             {draft.id === null
               ? t("storeProfile.rent.add")
@@ -200,7 +256,7 @@ export function RentSection({
               <input
                 type="date"
                 value={draft.effectiveFrom}
-                disabled={submitting}
+                disabled={actions.locked}
                 onChange={(event) =>
                   setDraft({
                     ...draft,
@@ -221,7 +277,7 @@ export function RentSection({
                 inputMode="decimal"
                 autoComplete="off"
                 value={draft.rentPerSqmDay}
-                disabled={submitting}
+                disabled={actions.locked}
                 onChange={(event) =>
                   setDraft({
                     ...draft,
@@ -240,33 +296,57 @@ export function RentSection({
                 rows={2}
                 maxLength={1000}
                 value={draft.note}
-                disabled={submitting}
+                disabled={actions.locked}
                 onChange={(event) =>
                   setDraft({ ...draft, note: event.currentTarget.value })
                 }
               />
             </Field>
           </div>
-          <div className={styles.actions}>
-            <ActionButton
-              label={t("storeProfile.rent.cancel")}
-              variant="secondary"
-              disabled={submitting}
-              onRun={() => {
-                setDraft(null);
-                setError(null);
-              }}
-            />
-            <ActionButton
-              label={t("storeProfile.rent.submit")}
-              busy={submitting}
-              disabled={!canSubmit}
-              onRun={() => void submit()}
-            />
-          </div>
-        </div>
-      )}
 
+          <div className={styles.actions}>
+            <DraftDiscard disabled={actions.locked} onDiscard={reset} />
+            <Button
+              type="submit"
+              busy={submitting}
+              disabled={!canSubmit || editing.conflict}
+            >
+              {t("storeProfile.rent.submit")}
+            </Button>
+          </div>
+        </form>
+      )}
+      <ConfirmDialog
+        flow={voidFlow}
+        title={t("storeProfile.rent.voidTitle")}
+        destructive
+        confirmLabel={t("storeProfile.rent.void")}
+        cancelLabel={t("permissions.cancel")}
+        error={null}
+      >
+        {voidFlow.prepared && (
+          <>
+            <p>
+              {record.officialName +
+                " · " +
+                rentText(voidFlow.prepared.selected)}
+            </p>
+            <p>
+              {formatMessage(t("storeProfile.rent.voidImpact"), {
+                date: voidFlow.prepared.selected.effectiveFrom,
+                replacement: voidFlow.prepared.replacement
+                  ? rentText(voidFlow.prepared.replacement)
+                  : t("storeProfile.unknown"),
+              })}
+            </p>
+          </>
+        )}
+        {voidFlow.error != null && (
+          <p className={styles.error} role="alert">
+            {t(writeErrorKey(voidFlow.error))}
+          </p>
+        )}
+      </ConfirmDialog>
       <div className={styles.section}>
         <h4 className={styles.sectionTitle}>
           {t("storeProfile.rent.history")}
@@ -291,18 +371,36 @@ export function RentSection({
                     <span className={styles.subText}>{record.note}</span>
                   )}
                 </div>
-                {canWrite ? (
-                  <ActionButton
-                    label={t("storeProfile.rent.correct")}
-                    variant="ghost"
-                    aria-label={`${t("storeProfile.rent.correct")} ${record.effectiveFrom}`}
-                    disabled={submitting}
-                    onRun={() => {
-                      setNotice(null);
-                      setError(null);
-                      setDraft(rentDraftFrom(record));
-                    }}
-                  />
+                {record.voidedAt ? (
+                  <span className={styles.subText}>
+                    {t("storeProfile.rent.voided") + " · " + record.voidedAt}
+                  </span>
+                ) : canWrite ? (
+                  <div className={styles.actions}>
+                    <ActionButton
+                      label={t("storeProfile.rent.correct")}
+                      variant="ghost"
+                      aria-label={`${t("storeProfile.rent.correct")} ${record.effectiveFrom}`}
+                      disabled={actions.locked || !!draft}
+                      onRun={() => {
+                        setNotice(null);
+                        setError(null);
+                        setDraft(rentDraftFrom(record));
+                      }}
+                    />
+                    <ActionButton
+                      label={t("storeProfile.rent.void")}
+                      aria-label={
+                        t("storeProfile.rent.void") + " " + record.effectiveFrom
+                      }
+                      variant="danger"
+                      disabled={actions.locked || !!draft}
+                      onRun={() => {
+                        target.current = record;
+                        void voidFlow.request();
+                      }}
+                    />
+                  </div>
                 ) : null}
               </li>
             ))}

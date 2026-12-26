@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { WebApiError } from "@/api/client";
 import { useSession, type Session } from "@/api/session";
 import { PageFrame } from "@/app/PageFrame";
 import { canReadStoreProfiles } from "@/app/paths";
@@ -15,7 +16,7 @@ import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
 
 import {
-  listReadableEnterprises,
+  readContext,
   queryStoreProfiles,
   type EnterpriseChoice,
   type StoreProfileItem,
@@ -26,8 +27,6 @@ import {
   formatFloorCount,
   formatRentAmount,
   locationSummary,
-  scopeCounts,
-  searchStoreProfiles,
 } from "./model";
 import styles from "./Page.module.css";
 import { StoreProfileDrawer } from "./StoreProfileDrawer";
@@ -37,6 +36,8 @@ const PAGE_LIMIT = 50;
 export function StoreProfilesPage() {
   const { t } = useText();
   const session = useSession().data;
+  const [revision, setRevision] = useState(0);
+  const [revoked, setRevoked] = useState(false);
 
   return (
     <PageFrame
@@ -46,13 +47,29 @@ export function StoreProfilesPage() {
       {session === undefined || session === null ? (
         <LoadingStatus>{t("storeProfile.loading")}</LoadingStatus>
       ) : canReadStoreProfiles(session) ? (
-        <StoreProfileWorkspace
-          key={JSON.stringify([
-            session.identity.orgId,
-            session.identity.userAccountId,
-          ])}
-          session={session}
-        />
+        revoked ? (
+          <div className={styles.workspace}>
+            <NoAccess />
+            <ActionButton
+              label={t("storeProfile.retry")}
+              onRun={() => {
+                setRevision((v) => v + 1);
+                setRevoked(false);
+              }}
+            />
+          </div>
+        ) : (
+          <StoreProfileWorkspace
+            key={JSON.stringify([
+              session.identity.orgId,
+              session.identity.userAccountId,
+              revision,
+            ])}
+            session={session}
+            revision={revision}
+            onRevoked={() => setRevoked(true)}
+          />
+        )
       ) : (
         <NoAccess />
       )}
@@ -69,13 +86,26 @@ function NoAccess() {
   );
 }
 
-function StoreProfileWorkspace({ session }: { readonly session: Session }) {
+function StoreProfileWorkspace({
+  session,
+  revision,
+  onRevoked,
+}: {
+  readonly session: Session;
+  revision: number;
+  onRevoked: () => void;
+}) {
   const { t, locale } = useText();
   const orgId = session.identity.orgId;
   const client = { orgId, csrfToken: session.csrfToken };
+
+  const [status, setStatus] = useState<"active" | "historical" | "all">(
+    "active",
+  );
+  const [date, setDate] = useState("");
   const [chosen, setChosen] = useState("");
   const [search, setSearch] = useState("");
-  const [openStoreId, setOpenStoreId] = useState<string | null>(null);
+  const [openStore, setOpenStore] = useState<StoreProfileItem | null>(null);
   const [drawerDirty, setDrawerDirty] = useState(false);
   const pendingEnterprise = useRef<string | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -85,15 +115,28 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
       "store-profile-enterprises",
       orgId,
       session.identity.userAccountId,
-      session.canManageSettings,
+      revision,
     ],
-    queryFn: ({ signal }) =>
-      listReadableEnterprises(orgId, session.canManageSettings, signal),
+    queryFn: async ({ signal }) => {
+      try {
+        return await readContext(client, signal);
+      } catch (error) {
+        if (!signal.aborted && isStoreProfileAccessError(error)) onRevoked();
+        throw error;
+      }
+    },
     retry: false,
+    gcTime: 0,
+    refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   });
-  const choices: readonly EnterpriseChoice[] = enterprises.data ?? [];
-  const enterpriseKey = chosen || singleEnterpriseKey(choices);
+  const choices: readonly EnterpriseChoice[] =
+    enterprises.data?.enterprises ?? [];
+  const enterpriseKey = choices.some((e) => e.enterpriseKey === chosen)
+    ? chosen
+    : singleEnterpriseKey(choices);
+  const asOf = date || enterprises.data?.businessDate || "";
+  const term = search.trim();
   const enterpriseName =
     choices.find((choice) => choice.enterpriseKey === enterpriseKey)
       ?.enterpriseName ?? enterpriseKey;
@@ -104,40 +147,61 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
       orgId,
       session.identity.userAccountId,
       enterpriseKey,
+      revision,
+      term,
+      status,
+      asOf,
     ],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      queryStoreProfiles(
-        client,
-        {
-          enterpriseKey,
-          limit: PAGE_LIMIT,
-          ...(pageParam === undefined ? {} : { cursor: pageParam }),
-        },
-        signal,
-      ),
+    queryFn: async ({ pageParam, signal }) => {
+      try {
+        return await queryStoreProfiles(
+          client,
+          {
+            enterpriseKey,
+            view: "summary",
+            status,
+            asOf,
+            ...(term ? { search: term } : {}),
+            limit: PAGE_LIMIT,
+            ...(pageParam === undefined ? {} : { cursor: pageParam }),
+          },
+          signal,
+        );
+      } catch (error) {
+        if (
+          !signal.aborted &&
+          (isStoreProfileAccessError(error) ||
+            (pageParam !== undefined &&
+              error instanceof WebApiError &&
+              error.status === 400))
+        )
+          onRevoked();
+        throw error;
+      }
+    },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: enterpriseKey !== "",
+    enabled: enterpriseKey !== "" && asOf !== "",
     retry: false,
+    gcTime: 0,
+    refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   });
-  const loaded: StoreProfileItem[] =
-    items.data?.pages.flatMap((page) => page.items) ?? [];
-  const visible = searchStoreProfiles(loaded, search);
-  const counts = scopeCounts(loaded);
-  const openItem =
-    openStoreId === null
-      ? null
-      : (loaded.find((item) => item.storeId === openStoreId) ?? null);
-
+  const visible = items.data?.pages.flatMap((page) => page.items) ?? [];
+  const totals = items.data?.pages[0];
+  const clearFilters = () => {
+    setSearch("");
+    setStatus("active");
+    setDate("");
+  };
   const switchEnterprise = useConfirmFlow<void, void>({
     prepare: () => undefined,
     submit: () => {
       const next = pendingEnterprise.current;
       pendingEnterprise.current = null;
-      setOpenStoreId(null);
+      setOpenStore(null);
       setDrawerDirty(false);
-      setSearch("");
+      clearFilters();
       setChosen(next ?? "");
     },
   });
@@ -149,8 +213,8 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
       void switchEnterprise.request();
       return;
     }
-    setOpenStoreId(null);
-    setSearch("");
+    setOpenStore(null);
+    clearFilters();
     setChosen(next);
   };
 
@@ -158,6 +222,22 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
     void items.refetch();
   };
 
+  const scopeLabel = totals
+    ? formatMessage(t("storeProfile.scope"), {
+        readable: totals.readableCount,
+        writable: totals.writableCount,
+      })
+    : "";
+  const selectedDate =
+    asOf !== (totals?.businessDate ?? enterprises.data?.businessDate);
+  const rowAction = (item: StoreProfileItem) =>
+    t(
+      item.canWrite
+        ? item.profile
+          ? "storeProfile.edit"
+          : "storeProfile.startFill"
+        : "storeProfile.view",
+    );
   return (
     <div className={styles.workspace}>
       <div className={styles.filters}>
@@ -185,18 +265,56 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </Field>
-        <div className={styles.summary}>
-          <span className={styles.summaryValue}>
-            {formatMessage(t("storeProfile.scope"), {
-              readable: counts.readable,
-              writable: counts.writable,
-            })}
-          </span>
-          <span className={styles.summaryNote}>
-            {t("storeProfile.scopeNote")}
-          </span>
-        </div>
+        <Field label={t("storeProfile.status")}>
+          <select
+            value={status}
+            onChange={(event) =>
+              setStatus(event.currentTarget.value as typeof status)
+            }
+            disabled={!enterpriseKey}
+          >
+            {(["active", "historical", "all"] as const).map((value) => (
+              <option key={value} value={value}>
+                {t("storeProfile.status." + value)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("storeProfile.asOf")}>
+          <input
+            type="date"
+            value={asOf}
+            min="1000-01-01"
+            max="9999-12-31"
+            disabled={!enterpriseKey}
+            onChange={(e) => setDate(e.currentTarget.value)}
+          />
+        </Field>
       </div>
+      {enterpriseKey && (
+        <div className={styles.tableFoot}>
+          <div className={styles.summary}>
+            {totals && (
+              <span className={styles.summaryValue}>
+                {scopeLabel} ·{" "}
+                {formatMessage(t("storeProfile.matches"), {
+                  count: totals.matchedCount,
+                })}
+              </span>
+            )}
+            <span className={styles.summaryNote}>
+              {t("storeProfile.scopeNote")}
+            </span>
+          </div>
+          {(term || date || status !== "active") && (
+            <ActionButton
+              label={t("storeProfile.clearSearch")}
+              variant="secondary"
+              onRun={clearFilters}
+            />
+          )}
+        </div>
+      )}
 
       {enterprises.isPending ? (
         <LoadingStatus>{t("storeProfile.loading")}</LoadingStatus>
@@ -226,21 +344,17 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
       {enterpriseKey !== "" ? (
         <>
           {items.isError ? (
-            isStoreProfileAccessError(items.error) ? (
-              <NoAccess />
-            ) : (
-              <div className={styles.errorBlock}>
-                <p role="alert">{t(storeProfileErrorKey(items.error))}</p>
-                <ActionButton
-                  label={t("storeProfile.retry")}
-                  variant="secondary"
-                  busy={items.isFetching}
-                  onRun={refresh}
-                />
-              </div>
-            )
+            <div className={styles.errorBlock}>
+              <p role="alert">{t(storeProfileErrorKey(items.error))}</p>
+              <ActionButton
+                label={t("storeProfile.retry")}
+                variant="secondary"
+                busy={items.isFetching}
+                onRun={refresh}
+              />
+            </div>
           ) : null}
-          {!items.isError || loaded.length > 0 ? (
+          {!items.isError || visible.length > 0 ? (
             <DataTable<StoreProfileItem>
               columns={[
                 {
@@ -251,6 +365,11 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                       <span className={styles.storeName}>
                         {item.officialName}
                       </span>
+                      {item.historical && (
+                        <span className={styles.subText}>
+                          {t("storeProfile.status.historical")}
+                        </span>
+                      )}
                       {item.profile === null ? (
                         <span
                           className={`${styles.badge} ${styles.unfilledBadge}`}
@@ -285,11 +404,22 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                   header: t("storeProfile.column.buildingArea"),
                   align: "end",
                   cell: (item) => (
-                    <span className={styles.numeric}>
-                      {item.profile === null
-                        ? "—"
-                        : `${formatArea(item.profile.buildingAreaM2)} ${t("storeProfile.unit.area")}`}
-                    </span>
+                    <div className={styles.rentCell}>
+                      <span className={styles.numeric}>
+                        {item.profile?.buildingAreaM2 == null
+                          ? "—"
+                          : formatArea(item.profile.buildingAreaM2) +
+                            " " +
+                            t("storeProfile.unit.area")}
+                      </span>
+                      {item.buildingAreaEffectiveFrom && (
+                        <span className={styles.subText}>
+                          {formatMessage(t("storeProfile.rentFrom"), {
+                            date: item.buildingAreaEffectiveFrom,
+                          })}
+                        </span>
+                      )}
+                    </div>
                   ),
                 },
                 {
@@ -297,11 +427,22 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                   header: t("storeProfile.column.usableArea"),
                   align: "end",
                   cell: (item) => (
-                    <span className={styles.numeric}>
-                      {item.profile === null
-                        ? "—"
-                        : `${formatArea(item.profile.usableAreaM2)} ${t("storeProfile.unit.area")}`}
-                    </span>
+                    <div className={styles.rentCell}>
+                      <span className={styles.numeric}>
+                        {item.profile?.usableAreaM2 == null
+                          ? "—"
+                          : formatArea(item.profile.usableAreaM2) +
+                            " " +
+                            t("storeProfile.unit.area")}
+                      </span>
+                      {item.usableAreaEffectiveFrom && (
+                        <span className={styles.subText}>
+                          {formatMessage(t("storeProfile.rentFrom"), {
+                            date: item.usableAreaEffectiveFrom,
+                          })}
+                        </span>
+                      )}
+                    </div>
                   ),
                 },
                 {
@@ -316,7 +457,11 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                 },
                 {
                   id: "rent",
-                  header: t("storeProfile.column.rent"),
+                  header: t(
+                    selectedDate
+                      ? "storeProfile.rent.asOf"
+                      : "storeProfile.column.rent",
+                  ),
                   align: "end",
                   cell: (item) =>
                     item.currentRent === null ? (
@@ -339,14 +484,14 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                   header: t("storeProfile.column.attachments"),
                   align: "end",
                   cell: (item) =>
-                    item.attachments.length === 0 ? (
+                    item.attachmentCount === 0 ? (
                       <span className={styles.muted}>
                         {t("storeProfile.noAttachments")}
                       </span>
                     ) : (
                       <span className={styles.numeric}>
                         {formatMessage(t("storeProfile.attachmentCount"), {
-                          count: item.attachments.length,
+                          count: item.attachmentCount,
                         })}
                       </span>
                     ),
@@ -358,22 +503,16 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
                   cell: (item) => (
                     <div className={styles.rowActions}>
                       <ActionButton
-                        label={t(
-                          item.profile === null
-                            ? "storeProfile.startFill"
-                            : item.canWrite
-                              ? "storeProfile.edit"
-                              : "storeProfile.view",
-                        )}
+                        label={rowAction(item)}
                         variant="ghost"
-                        aria-label={`${t("storeProfile.view")} ${item.officialName}`}
+                        aria-label={`${rowAction(item)} ${item.officialName}`}
                         onPointerDown={(event) => {
                           opener.current = event.currentTarget;
                         }}
                         onFocus={(event) => {
                           opener.current = event.currentTarget;
                         }}
-                        onRun={() => setOpenStoreId(item.storeId)}
+                        onRun={() => setOpenStore(item)}
                       />
                     </div>
                   ),
@@ -385,27 +524,14 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
               loading={items.isPending}
               loadingLabel={t("storeProfile.loading")}
               emptyLabel={
-                search.trim() === ""
+                !term && status === "active"
                   ? t("storeProfile.emptyEnterprise")
                   : t("storeProfile.noMatch")
               }
             />
           ) : null}
           <div className={styles.tableFoot}>
-            {search.trim() !== "" && visible.length === 0 ? (
-              <ActionButton
-                label={t("storeProfile.clearSearch")}
-                variant="secondary"
-                onRun={() => setSearch("")}
-              />
-            ) : (
-              <span className={styles.muted}>
-                {formatMessage(t("storeProfile.scope"), {
-                  readable: counts.readable,
-                  writable: counts.writable,
-                })}
-              </span>
-            )}
+            <span className={styles.muted}>{scopeLabel}</span>
             {items.hasNextPage ? (
               <ActionButton
                 label={t("storeProfile.loadMore")}
@@ -418,15 +544,17 @@ function StoreProfileWorkspace({ session }: { readonly session: Session }) {
         </>
       ) : null}
 
-      {openItem !== null ? (
+      {openStore !== null ? (
         <StoreProfileDrawer
-          key={`${enterpriseKey}:${openItem.storeId}`}
-          item={openItem}
+          key={`${enterpriseKey}:${openStore.storeId}`}
+          item={openStore}
+          asOf={asOf}
+          onRevoked={onRevoked}
           enterpriseKey={enterpriseKey}
           enterpriseName={enterpriseName}
           client={client}
           onClose={() => {
-            setOpenStoreId(null);
+            setOpenStore(null);
             setDrawerDirty(false);
           }}
           onDirtyChange={setDrawerDirty}

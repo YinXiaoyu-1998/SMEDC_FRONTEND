@@ -5,6 +5,8 @@ import { formatMessage, type Locale } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import { ConflictPanel } from "@/ui/ConflictPanel";
+import { useSectionDraft, type EditorActions } from "./drafts";
 import { Field } from "@/ui/Field";
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
@@ -14,15 +16,17 @@ import {
   attachmentMaxBytes,
   canViewInline,
   fetchAttachmentContent,
-  requestAttachmentDownloadUrl,
+  type StoreProfileItem,
   uploadAttachment,
   type StoreAttachment,
-  type StoreProfileClient,
   type StoreProfilesAttachmentsArchiveResponse,
-  type StoreProfilesAttachmentsUploadResponse,
 } from "./api";
 import { DrawerSection } from "./DrawerSection";
-import { isStoreProfileConflict, storeProfileErrorKey } from "./errors";
+import {
+  isStoreProfileConflict,
+  storeProfileErrorKey,
+  writeErrorKey,
+} from "./errors";
 import { attachmentLabel, formatBytes } from "./model";
 import styles from "./Page.module.css";
 
@@ -57,54 +61,47 @@ function formatDateTime(value: string, locale: Locale): string {
   });
 }
 
-/**
- * 平面图分区：文件卡片、上传、归档确认。
- * 在线查看走同源流式接口（disposition=inline）并在新窗口打开；下载另走短时签名链接。
- */
 export function AttachmentSection({
-  client,
-  scope,
-  expectedVersion,
-  canWrite,
-  attachments,
-  onUploaded,
-  onArchived,
-  onBusyChange,
-  onReload,
+  record,
+  actions,
+  onDirtyChange,
 }: {
-  readonly client: StoreProfileClient;
-  readonly scope: { readonly enterpriseKey: string; readonly storeId: string };
-  readonly expectedVersion: string | null;
-  readonly canWrite: boolean;
-  readonly attachments: readonly StoreAttachment[];
-  readonly onUploaded: (result: StoreProfilesAttachmentsUploadResponse) => void;
-  readonly onArchived: (
-    result: StoreProfilesAttachmentsArchiveResponse,
-  ) => void;
-  readonly onBusyChange: (busy: boolean) => void;
-  readonly onReload: () => void;
+  record: StoreProfileItem;
+  actions: EditorActions;
+  onDirtyChange: (v: boolean) => void;
 }) {
   const { t, locale } = useText();
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("");
+  const { client, scope } = actions;
+  const { attachments, canWrite, version: expectedVersion } = record;
+  const editing = useSectionDraft<{ file: File | null; title: string }>(
+    record,
+    onDirtyChange,
+  );
+  const file = editing.draft?.file ?? null,
+    title = editing.draft?.title ?? "";
+  const update = (file: File | null, title: string) => {
+    if (file || title.trim()) editing.edit({ file, title });
+    else editing.reset();
+  };
+  const clear = () => {
+    editing.reset();
+    setUploadError(null);
+    if (fileInput.current) fileInput.current.value = "";
+  };
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
-  const [conflict, setConflict] = useState(false);
+  const transfer = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const objectUrls = useRef<string[]>([]);
   const pendingArchive = useRef<StoreAttachment | null>(null);
   const [popupBlocked, setPopupBlocked] = useState(false);
 
-  useEffect(() => {
-    onBusyChange(uploading);
-    return () => onBusyChange(false);
-  }, [uploading, onBusyChange]);
-
   useEffect(
     () => () => {
+      transfer.current?.abort();
       for (const url of objectUrls.current) URL.revokeObjectURL(url);
       objectUrls.current = [];
     },
@@ -126,66 +123,72 @@ export function AttachmentSection({
 
   const upload = async () => {
     if (file === null || uploading || uploadIssue !== null) return;
-    if (expectedVersion === null) return;
+    if (actions.locked || !canWrite) return;
+    actions.onBusy(true);
     setUploading(true);
     setUploadError(null);
     setNotice(null);
     try {
       const trimmed = title.trim();
-      const result = await uploadAttachment(client, {
+      await uploadAttachment(client, {
         ...scope,
         expectedVersion,
         file,
         ...(trimmed === "" ? {} : { title: trimmed }),
       });
-      setFile(null);
-      setTitle("");
-      if (fileInput.current !== null) fileInput.current.value = "";
+
+      clear();
       setNotice(t("storeProfile.attachment.uploaded"));
-      onUploaded(result);
+      await actions.onSaved();
     } catch (caught) {
-      setUploadError(caught);
-      if (isStoreProfileConflict(caught)) setConflict(true);
+      if (!isStoreProfileConflict(caught)) setUploadError(caught);
+      await actions.onFailure(caught);
     } finally {
       setUploading(false);
+      actions.onBusy(false);
     }
   };
 
-  const view = async (attachment: StoreAttachment) => {
-    if (busyId !== null) return;
-    setBusyId(attachment.id);
+  // 先在用户手势内打开空白页，再填入取回的 PDF 或图片，避免网络等待导致弹窗被拦截。
+  const openContent = async (
+    attachment: StoreAttachment,
+    disposition: "inline" | "attachment",
+  ) => {
+    if (transfer.current) return;
     setActionError(null);
     setPopupBlocked(false);
+    const popup =
+      disposition === "inline" ? window.open("about:blank", "_blank") : null;
+    if (disposition === "inline" && !popup) {
+      setPopupBlocked(true);
+      return;
+    }
+    if (popup) popup.opener = null;
+    const controller = new AbortController();
+    transfer.current = controller;
+    setBusyId(attachment.id);
     try {
       const blob = await fetchAttachmentContent(
         client,
-        { ...scope, attachmentId: attachment.id, disposition: "inline" },
+        { ...scope, attachmentId: attachment.id, disposition },
         attachment.contentType,
+        controller.signal,
       );
+      controller.signal.throwIfAborted();
+      if (blob.type.split(";")[0] !== attachment.contentType)
+        throw new Error("Unexpected file type");
       const url = URL.createObjectURL(blob);
       objectUrls.current.push(url);
-      setPopupBlocked(window.open(url, "_blank", "noopener") === null);
+      if (popup) popup.location.replace(url);
+      else triggerBrowserDownload(url, attachment.originalFileName);
     } catch (caught) {
-      setActionError(caught);
-      if (isStoreProfileConflict(caught)) setConflict(true);
+      popup?.close();
+      if (!controller.signal.aborted) {
+        setActionError(caught);
+        await actions.onFailure(caught);
+      }
     } finally {
-      setBusyId(null);
-    }
-  };
-
-  const download = async (attachment: StoreAttachment) => {
-    if (busyId !== null) return;
-    setBusyId(attachment.id);
-    setActionError(null);
-    try {
-      const result = await requestAttachmentDownloadUrl(client, {
-        ...scope,
-        attachmentId: attachment.id,
-      });
-      triggerBrowserDownload(result.downloadUrl, attachment.originalFileName);
-    } catch (caught) {
-      setActionError(caught);
-    } finally {
+      transfer.current = null;
       setBusyId(null);
     }
   };
@@ -203,6 +206,7 @@ export function AttachmentSection({
       return { attachment, expectedVersion };
     },
     submit: async (prepared) => {
+      actions.onBusy(true);
       try {
         const result = await archiveAttachment(client, {
           ...scope,
@@ -211,12 +215,18 @@ export function AttachmentSection({
           confirm: true,
         });
         setNotice(t("storeProfile.attachment.archived"));
-        setConflict(false);
-        onArchived(result);
+
+        await actions.onSaved();
         return result;
       } catch (caught) {
-        if (isStoreProfileConflict(caught)) setConflict(true);
+        await actions.onFailure(caught);
+        if (isStoreProfileConflict(caught)) {
+          setActionError(caught);
+          return null;
+        }
         throw caught;
+      } finally {
+        actions.onBusy(false);
       }
     },
   });
@@ -251,25 +261,6 @@ export function AttachmentSection({
           <p className={styles.error}>{t(storeProfileErrorKey(actionError))}</p>
         </div>
       )}
-      {conflict ? (
-        <div className={styles.errorBlock}>
-          <p className={styles.error} role="alert">
-            {t("storeProfile.error.conflict")}
-          </p>
-          <ActionButton
-            label={t("ui.conflict.reload")}
-            variant="secondary"
-            onRun={() => {
-              setConflict(false);
-              setUploadError(null);
-              setActionError(null);
-              archiveFlow.cancel();
-              onReload();
-            }}
-          />
-        </div>
-      ) : null}
-
       {attachments.length === 0 ? (
         <p className={styles.muted}>{t("storeProfile.attachment.empty")}</p>
       ) : (
@@ -310,7 +301,7 @@ export function AttachmentSection({
                     busy={busyId === attachment.id}
                     disabled={busyId !== null && busyId !== attachment.id}
                     aria-label={`${t("storeProfile.attachment.view")} ${attachmentLabel(attachment)}`}
-                    onRun={() => void view(attachment)}
+                    onRun={() => void openContent(attachment, "inline")}
                   />
                 ) : null}
                 <ActionButton
@@ -319,13 +310,13 @@ export function AttachmentSection({
                   busy={busyId === attachment.id}
                   disabled={busyId !== null && busyId !== attachment.id}
                   aria-label={`${t("storeProfile.attachment.download")} ${attachmentLabel(attachment)}`}
-                  onRun={() => void download(attachment)}
+                  onRun={() => void openContent(attachment, "attachment")}
                 />
                 {canWrite ? (
                   <ActionButton
                     label={t("storeProfile.attachment.archive")}
                     variant="danger"
-                    disabled={busyId !== null || uploading}
+                    disabled={busyId !== null || actions.locked}
                     aria-label={`${t("storeProfile.attachment.archive")} ${attachmentLabel(attachment)}`}
                     onRun={() => requestArchive(attachment)}
                   />
@@ -338,11 +329,25 @@ export function AttachmentSection({
 
       {canWrite ? (
         <div className={styles.uploadBox}>
-          {expectedVersion === null ? (
-            <p className={styles.sectionHint}>
-              {t("storeProfile.attachment.needProfile")}
-            </p>
-          ) : null}
+          {editing.conflict && file && uploadIssue === null && (
+            <ConflictPanel
+              title={formatMessage(t("storeProfile.conflict.section"), {
+                name: t("storeProfile.section.attachments"),
+              })}
+              fields={[
+                {
+                  key: "file",
+                  label: t("storeProfile.attachment.file"),
+                  serverValue:
+                    attachments.map(attachmentLabel).join(" · ") || "—",
+                  draftValue: [title, file.name].filter(Boolean).join(" · "),
+                },
+              ]}
+              onReload={clear}
+              onResubmit={() => void upload()}
+              disabled={actions.locked}
+            />
+          )}
           <Field
             label={t("storeProfile.attachment.file")}
             {...(uploadIssue === null ? {} : { error: uploadIssue })}
@@ -351,10 +356,10 @@ export function AttachmentSection({
               ref={fileInput}
               type="file"
               accept={acceptedContentTypes.join(",")}
-              disabled={uploading}
+              disabled={actions.locked}
               onChange={(event) => {
                 setUploadError(null);
-                setFile(event.currentTarget.files?.[0] ?? null);
+                update(event.currentTarget.files?.[0] ?? null, title);
               }}
             />
           </Field>
@@ -369,8 +374,8 @@ export function AttachmentSection({
               type="text"
               value={title}
               maxLength={255}
-              disabled={uploading}
-              onChange={(event) => setTitle(event.currentTarget.value)}
+              disabled={actions.locked}
+              onChange={(event) => update(file, event.currentTarget.value)}
             />
           </Field>
           {uploading ? (
@@ -380,7 +385,7 @@ export function AttachmentSection({
           ) : null}
           {uploadError === null ? null : (
             <p className={styles.error} role="alert">
-              {t(storeProfileErrorKey(uploadError))}
+              {t(writeErrorKey(uploadError))}
             </p>
           )}
           <div className={styles.actions}>
@@ -395,7 +400,8 @@ export function AttachmentSection({
                 file === null ||
                 uploadIssue !== null ||
                 title.trim().length > 255 ||
-                expectedVersion === null
+                editing.conflict ||
+                actions.locked
               }
               onRun={() => void upload()}
             />
@@ -421,7 +427,7 @@ export function AttachmentSection({
         {archiveFlow.error === null ||
         archiveFlow.error === undefined ? null : (
           <p className={styles.error} role="alert">
-            {t(storeProfileErrorKey(archiveFlow.error))}
+            {t(writeErrorKey(archiveFlow.error))}
           </p>
         )}
       </ConfirmDialog>

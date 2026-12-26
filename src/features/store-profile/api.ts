@@ -4,11 +4,12 @@ import {
   WebApiError,
 } from "@/api/client";
 import {
-  inspectionsContextResponseSchema,
-  permissionsEnterprisesListResponseSchema,
-  permissionsMeReadResponseSchema,
+  storeProfilesContextResponseSchema,
+  storeProfilesAreaSaveResponseSchema,
+  storeProfilesRentVoidResponseSchema,
+  type StoreProfilesAreaSaveBody,
+  type StoreProfilesRentVoidBody,
   storeProfilesAttachmentsArchiveResponseSchema,
-  storeProfilesAttachmentsDownloadUrlResponseSchema,
   storeProfilesAttachmentsUploadResponseSchema,
   storeProfilesQueryResponseSchema,
   storeProfilesRentSaveResponseSchema,
@@ -17,8 +18,6 @@ import {
   type StoreProfilesAttachmentsArchiveBody,
   type StoreProfilesAttachmentsArchiveResponse,
   type StoreProfilesAttachmentsContentQuery,
-  type StoreProfilesAttachmentsDownloadUrlBody,
-  type StoreProfilesAttachmentsDownloadUrlResponse,
   type StoreProfilesAttachmentsUploadResponse,
   type StoreProfilesQueryBody,
   type StoreProfilesQueryResponse,
@@ -28,15 +27,13 @@ import {
   type StoreProfilesSaveResponse,
 } from "@/api/generated/contract";
 
-import { STORE_PROFILE_CATEGORY_KEY } from "@/features/permissions/constants";
-
 // 业务层只从这里引用契约类型，避免在功能目录重复导入 generated
 export type {
   StoreProfilesAttachmentsArchiveBody,
   StoreProfilesAttachmentsArchiveResponse,
   StoreProfilesAttachmentsContentQuery,
-  StoreProfilesAttachmentsDownloadUrlBody,
-  StoreProfilesAttachmentsDownloadUrlResponse,
+  StoreProfilesAreaSaveBody,
+  StoreProfilesRentVoidBody,
   StoreProfilesAttachmentsUploadResponse,
   StoreProfilesQueryBody,
   StoreProfilesQueryResponse,
@@ -48,6 +45,7 @@ export type {
 
 export type StoreProfileItem = StoreProfilesQueryResponse["items"][number];
 export type StoreProfileFields = NonNullable<StoreProfileItem["profile"]>;
+export type StoreAreaRecord = StoreProfileItem["areaHistory"][number];
 export type StoreRentRecord = StoreProfileItem["rentHistory"][number];
 export type StoreAttachment = StoreProfileItem["attachments"][number];
 export type CoordinateSystem = NonNullable<
@@ -135,7 +133,7 @@ export function uploadAttachment(
   input: {
     readonly enterpriseKey: string;
     readonly storeId: string;
-    readonly expectedVersion: string;
+    readonly expectedVersion: string | null;
     readonly title?: string;
     readonly file: File;
   },
@@ -143,7 +141,8 @@ export function uploadAttachment(
   const body = new FormData();
   body.append("enterpriseKey", input.enterpriseKey);
   body.append("storeId", input.storeId);
-  body.append("expectedVersion", input.expectedVersion);
+  if (input.expectedVersion !== null)
+    body.append("expectedVersion", input.expectedVersion);
   body.append("kind", "floor_plan");
   if (input.title !== undefined && input.title !== "")
     body.append("title", input.title);
@@ -176,36 +175,22 @@ export function archiveAttachment(
   );
 }
 
-export function requestAttachmentDownloadUrl(
-  client: StoreProfileClient,
-  body: StoreProfilesAttachmentsDownloadUrlBody,
-): Promise<StoreProfilesAttachmentsDownloadUrlResponse> {
-  return requestWebApi(
-    {
-      ...webApiRoutes["storeProfiles.attachments.downloadUrl"],
-      params: { orgId: client.orgId },
-      body,
-      csrfToken: client.csrfToken,
-      handleForbiddenLocally: true,
-    },
-    storeProfilesAttachmentsDownloadUrlResponseSchema,
-  );
-}
-
 /**
  * 在线查看走同源流式接口（POST + CSRF），因此不能用 iframe/anchor 直连；
- * 取回字节后以 Blob URL 在新窗口打开，disposition 固定 inline，不强制下载。
+ * 取回字节后以 Blob URL 在新窗口打开，按 disposition 预览或下载。
  */
 export async function fetchAttachmentContent(
   client: StoreProfileClient,
   query: StoreProfilesAttachmentsContentQuery,
   accept: string,
+  signal: AbortSignal,
 ): Promise<Blob> {
   const response = await requestWebApiResponse(
     {
       ...webApiRoutes["storeProfiles.attachments.content"],
       params: { orgId: client.orgId },
       query,
+      signal,
       csrfToken: client.csrfToken,
       handleForbiddenLocally: true,
     },
@@ -222,82 +207,110 @@ export async function fetchAttachmentContent(
   return blob;
 }
 
-/**
- * 企业候选：管理端可读本人权限卡与已登记企业，按 store_profiles 读授权过滤。
- * 员工会话读不到这两个管理接口；当前契约里唯一对员工开放的企业目录是巡检
- * context，这里只借它取企业键与名称，门店资料的逐店读权仍由 query 判定。
- * 后端补齐门店资料自己的企业候选接口后，应替换该回退。
- */
-export async function listReadableEnterprises(
-  orgId: string,
-  canManageSettings: boolean,
-  signal?: AbortSignal,
-): Promise<readonly EnterpriseChoice[]> {
-  if (canManageSettings) {
-    const [enterprises, me] = await Promise.all([
-      requestWebApi(
-        {
-          ...webApiRoutes["permissions.enterprises.list"],
-          params: { orgId },
-          handleForbiddenLocally: true,
-          ...(signal === undefined ? {} : { signal }),
-        },
-        permissionsEnterprisesListResponseSchema,
-      ),
-      requestWebApi(
-        {
-          ...webApiRoutes["permissions.me.read"],
-          params: { orgId },
-          handleForbiddenLocally: true,
-          ...(signal === undefined ? {} : { signal }),
-        },
-        permissionsMeReadResponseSchema,
-      ),
-    ]);
-    const categoryId = me.categories.find(
-      (category) => category.key === STORE_PROFILE_CATEGORY_KEY,
-    )?.id;
-    if (categoryId === undefined) return [];
-    const readable = new Set(
-      me.grants
-        .filter((grant) => grant.categoryIds.includes(categoryId))
-        .map((grant) => grant.enterpriseKey),
-    );
-    return enterprises.enterprises.filter((enterprise) =>
-      readable.has(enterprise.enterpriseKey),
-    );
-  }
-
-  const choices = new Map<string, EnterpriseChoice>();
-  let cursor: string | undefined;
-  do {
-    const page: Awaited<ReturnType<typeof readInspectionContextPage>> =
-      await readInspectionContextPage(cursor, signal);
-    for (const item of page.items) {
-      if (item.kind !== "enterprise") continue;
-      choices.set(item.enterpriseKey, {
-        enterpriseKey: item.enterpriseKey,
-        enterpriseName: item.enterpriseName,
-      });
-    }
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor !== undefined);
-  return [...choices.values()].sort((left, right) =>
-    left.enterpriseKey.localeCompare(right.enterpriseKey),
+export function readContext(client: StoreProfileClient, signal: AbortSignal) {
+  return requestWebApi(
+    {
+      ...webApiRoutes["storeProfiles.context"],
+      params: { orgId: client.orgId },
+      body: {},
+      csrfToken: client.csrfToken,
+      handleForbiddenLocally: true,
+      signal,
+    },
+    storeProfilesContextResponseSchema,
   );
 }
 
-function readInspectionContextPage(
-  cursor: string | undefined,
-  signal?: AbortSignal,
+export function saveAreas(
+  client: StoreProfileClient,
+  body: StoreProfilesAreaSaveBody,
 ) {
   return requestWebApi(
     {
-      ...webApiRoutes["inspections.context"],
-      query: cursor === undefined ? {} : { cursor },
+      ...webApiRoutes["storeProfiles.area.save"],
+      params: { orgId: client.orgId },
+      body,
+      csrfToken: client.csrfToken,
       handleForbiddenLocally: true,
-      ...(signal === undefined ? {} : { signal }),
     },
-    inspectionsContextResponseSchema,
+    storeProfilesAreaSaveResponseSchema,
   );
+}
+
+export function voidRent(
+  client: StoreProfileClient,
+  body: StoreProfilesRentVoidBody,
+) {
+  return requestWebApi(
+    {
+      ...webApiRoutes["storeProfiles.rent.void"],
+      params: { orgId: client.orgId },
+      body,
+      csrfToken: client.csrfToken,
+      handleForbiddenLocally: true,
+    },
+    storeProfilesRentVoidResponseSchema,
+  );
+}
+
+/** 详情续页按同一版本合并。缺页、失权或版本失效时不把部分历史交给编辑器。 */
+export async function readDetail(
+  client: StoreProfileClient,
+  enterpriseKey: string,
+  storeId: string,
+  asOf: string,
+  signal: AbortSignal,
+) {
+  const body = {
+    enterpriseKey,
+    storeIds: [storeId],
+    view: "detail" as const,
+    asOf,
+    limit: 50,
+  };
+  const first = await queryStoreProfiles(client, body, signal);
+  const item = first.items[0];
+  if (!item || item.storeId !== storeId || first.view !== "detail") {
+    throw new WebApiError({
+      status: 404,
+      code: "STORE_PROFILE_NOT_FOUND",
+      message: "Store unavailable.",
+    });
+  }
+  let cursor = first.nextCursor;
+  const seen = new Set<string>();
+  while (cursor !== null) {
+    if (seen.has(cursor))
+      throw new WebApiError({
+        status: 500,
+        code: "INVALID_RESPONSE",
+        message: "Repeated cursor.",
+      });
+    seen.add(cursor);
+    const page = await queryStoreProfiles(client, { ...body, cursor }, signal);
+    const row = page.items[0];
+    if (!row || row.storeId !== storeId || row.canWrite !== item.canWrite) {
+      throw new WebApiError({
+        status: 403,
+        code: "BROWSER_ACCESS_DENIED",
+        message: "Access changed.",
+      });
+    }
+    if (
+      row.version !== item.version ||
+      page.asOf !== first.asOf ||
+      page.view !== "detail"
+    ) {
+      throw new WebApiError({
+        status: 409,
+        code: "STORE_PROFILE_CONFLICT",
+        message: "Detail changed.",
+      });
+    }
+    item.areaHistory.push(...row.areaHistory);
+    item.rentHistory.push(...row.rentHistory);
+    item.attachments.push(...row.attachments);
+    cursor = page.nextCursor;
+  }
+  return { item, asOf: first.asOf, businessDate: first.businessDate };
 }
