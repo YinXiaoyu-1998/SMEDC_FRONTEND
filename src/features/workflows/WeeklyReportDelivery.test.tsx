@@ -144,7 +144,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("reads legacy email-only settings and saves each delivery channel independently", async () => {
+it("shows legacy email addresses read-only and keeps mail disabled when toggling WeCom", async () => {
   const api = openReport({
     ...initialConfiguration,
     delivery: {
@@ -153,7 +153,10 @@ it("reads legacy email-only settings and saves each delivery channel independent
       recipients: ["lead@example.com"],
     },
   });
-  expect(await screen.findByText("weekly@example.com")).toBeInTheDocument();
+  fireEvent.click(await screen.findByText("查看历史邮件地址（只读）"));
+  expect(screen.getByText("weekly@example.com")).toBeVisible();
+  expect(screen.getByText("lead@example.com")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /编辑 .*邮件/ })).toBeNull();
 
   const wecom = await edit("驾驶舱企业微信交付");
   fireEvent.click(wecom.getByRole("checkbox", { name: /启用企业微信/ }));
@@ -196,22 +199,16 @@ it("reads legacy email-only settings and saves each delivery channel independent
     change: {
       configuration: {
         wecomDelivery: selectedDelivery,
-        delivery: { enabled: true },
+        delivery: { enabled: false },
       },
     },
   });
 
-  const mail = await edit("驾驶舱邮件交付");
-  fireEvent.change(mail.getByRole("textbox", { name: "收件人（每行一个）" }), {
-    target: { value: "finance@example.com" },
-  });
-  await save(mail);
-  expect(savedChanges(api)).toHaveLength(2);
   expect(api.state.views[0]?.configuration).toMatchObject({
     delivery: {
-      enabled: true,
+      enabled: false,
       allowedSender: "weekly@example.com",
-      recipients: ["finance@example.com"],
+      recipients: ["lead@example.com"],
     },
     wecomDelivery: selectedDelivery,
   });
@@ -219,22 +216,14 @@ it("reads legacy email-only settings and saves each delivery channel independent
   const disableWeCom = await edit("驾驶舱企业微信交付");
   fireEvent.click(disableWeCom.getByRole("checkbox", { name: /启用企业微信/ }));
   await save(disableWeCom);
-  expect(savedChanges(api)).toHaveLength(3);
-  expect(api.state.views[0]?.configuration).toMatchObject({
-    delivery: { enabled: true },
-    wecomDelivery: { enabled: false, targets: [] },
-  });
-
-  const disableMail = await edit("驾驶舱邮件交付");
-  fireEvent.click(disableMail.getByRole("checkbox", { name: /启用邮件/ }));
-  await save(disableMail);
-  expect(savedChanges(api)).toHaveLength(4);
+  expect(savedChanges(api)).toHaveLength(2);
   expect(api.state.views[0]?.configuration).toMatchObject({
     delivery: { enabled: false },
     wecomDelivery: { enabled: false, targets: [] },
   });
+
   expect(
-    screen.getByText("邮件和企业微信都关闭时，驾驶舱仍会生成并保存在本机。"),
+    screen.getByText("关闭企业微信交付后，驾驶舱仍会生成并保存在本机。"),
   ).toBeVisible();
 });
 

@@ -9,14 +9,49 @@ import {
 import {
   expectedVersions,
   isVersionConflict,
+  type WorkflowChange,
   type WorkflowType,
+  type WorkflowConfiguration,
 } from "@/features/workflows/model";
-import type {
-  SubmitWorkflowEdit,
-  WorkflowEdit,
-  WorkflowEditResult,
+import {
+  WorkflowEditError,
+  type SubmitWorkflowEdit,
+  type WorkflowEdit,
+  type WorkflowEditResult,
 } from "@/features/workflows/recordEdits";
 import { stableSerialize } from "@/ui/stableSerialize";
+
+// 分组、排除项和企微通知都能单独保存。始终取当前版本的历史地址，
+// 包括冲突后重新应用草稿的情况。旧服务没有能力标识时同样关闭邮件。
+function withEmailDisabled(
+  change: WorkflowChange,
+  saved: WorkflowConfiguration | null | undefined,
+): WorkflowChange {
+  if (change.kind !== "configuration") return change;
+  const config = change.configuration;
+  if (config.type === "meituan-review-operations") {
+    const previous =
+      saved?.type === config.type
+        ? saved.draftNotification
+        : { recipients: [] };
+    return {
+      ...change,
+      configuration: {
+        ...config,
+        draftNotification: { ...previous, enabled: false },
+      },
+    };
+  }
+  if (config.type === "weekly-business-report") {
+    const previous =
+      saved?.type === config.type ? saved.delivery : { recipients: [] };
+    return {
+      ...change,
+      configuration: { ...config, delivery: { ...previous, enabled: false } },
+    };
+  }
+  return change;
+}
 
 export function createWorkflowSubmit({
   client,
@@ -54,7 +89,10 @@ export function createWorkflowSubmit({
     base: WorkflowBundle,
   ): Promise<WorkflowEditResult> => {
     try {
-      const change = edit.change(base);
+      const change = withEmailDisabled(
+        edit.change(base),
+        base.views[workflowType]?.configuration,
+      );
       const binding = {
         enterpriseKey,
         workflowType,
@@ -67,6 +105,15 @@ export function createWorkflowSubmit({
         ...binding,
         change,
       });
+      if (preview.change.kind === "configuration") {
+        const config = preview.change.configuration;
+        if (
+          (config.type === "meituan-review-operations" &&
+            config.draftNotification.enabled) ||
+          (config.type === "weekly-business-report" && config.delivery.enabled)
+        )
+          throw new WorkflowEditError("mailDisabled");
+      }
       const commit = async (): Promise<WorkflowEditResult> => {
         try {
           const saved = await saveWorkflowChange(client, {

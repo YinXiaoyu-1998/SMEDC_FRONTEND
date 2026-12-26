@@ -7,7 +7,6 @@ import { stableSerialize } from "@/ui/stableSerialize";
 import {
   CheckboxField,
   Checklist,
-  MailFields,
   SelectField,
   StoreChecklist,
   TextField,
@@ -311,54 +310,21 @@ function AddableScope<C extends WorkflowConfiguration, Option extends string>({
   );
 }
 
-function MailSettings<
-  C extends ReviewOperationsConfiguration | WeeklyReportConfiguration,
->({
-  title,
-  description,
-  configuration,
-  disabled,
-  blockedReason,
-  submitEdit,
-  read,
-  update,
-}: {
-  readonly title: string;
-  readonly description?: string | undefined;
-  readonly configuration: C;
-  readonly disabled: boolean;
-  readonly blockedReason: string | undefined;
-  readonly submitEdit: SubmitWorkflowEdit;
-  readonly read: (configuration: C) => MailConfiguration;
-  readonly update: (configuration: C, value: MailConfiguration) => C;
-}) {
+function MailHistory({ mail }: { readonly mail: MailConfiguration }) {
   const { w } = useWorkflowText();
+  if (!mail.allowedSender && mail.recipients.length === 0) return null;
+
   return (
-    <SettingsCard
-      title={title}
-      description={description}
-      configuration={configuration}
-      disabled={disabled}
-      blockedReason={blockedReason}
-      submitEdit={submitEdit}
-      read={read}
-      update={update}
-      detail={(mail) => (
-        <RecordDetails
-          fields={[
-            {
-              label: w("mailEnabled"),
-              value: w(mail.enabled ? "enabled" : "settingDisabled"),
-            },
-            { label: w("allowedSender"), value: mail.allowedSender },
-            { label: w("recipients"), value: mail.recipients.join("\n") },
-          ]}
-        />
-      )}
-      fields={(mail, onChange) => (
-        <MailFields mail={mail} onChange={onChange} errors={{}} />
-      )}
-    />
+    <details className={styles.statusDetails}>
+      <summary>{w("mailHistory")}</summary>
+      <p className={styles.hint}>{w("mailDisabled")}</p>
+      <RecordDetails
+        fields={[
+          { label: w("sender"), value: mail.allowedSender },
+          { label: w("recipients"), value: mail.recipients.join("\n") },
+        ]}
+      />
+    </details>
   );
 }
 
@@ -695,19 +661,7 @@ export function ConfigurationSection({
             disabled={disabled}
             submitEdit={submitEdit}
           />
-          <MailSettings
-            title={w("draftNotification")}
-            description={w("draftNotificationScope")}
-            configuration={configuration}
-            disabled={disabled}
-            blockedReason={blockedReason}
-            submitEdit={submitEdit}
-            read={(config) => config.draftNotification}
-            update={(config, draftNotification) => ({
-              ...config,
-              draftNotification,
-            })}
-          />
+          <MailHistory mail={configuration.draftNotification} />
         </>
       ) : (
         <>
@@ -729,15 +683,6 @@ export function ConfigurationSection({
             stores={stores}
             disabled={disabled}
             submitEdit={submitEdit}
-          />
-          <MailSettings
-            title={w("delivery")}
-            configuration={configuration}
-            disabled={disabled}
-            blockedReason={blockedReason}
-            submitEdit={submitEdit}
-            read={(config) => config.delivery}
-            update={(config, delivery) => ({ ...config, delivery })}
           />
           <SettingsCard
             title={w("wecomDelivery")}
@@ -807,6 +752,7 @@ export function ConfigurationSection({
             )}
           />
           <p className={styles.hint}>{w("localReport")}</p>
+          <MailHistory mail={configuration.delivery} />
         </>
       )}
     </PageSection>

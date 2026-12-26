@@ -288,7 +288,7 @@ it("switches the weekly cockpit to server delivery with an effective Monday afte
   const saved = api.state.views[0]?.configuration;
   expect(saved).toMatchObject({
     delivery: {
-      enabled: true,
+      enabled: false,
       allowedSender: "weekly@example.com",
       recipients: ["lead@example.com"],
     },
@@ -308,8 +308,9 @@ it("switches the weekly cockpit to server delivery with an effective Monday afte
   expect(saveCall).toBeDefined();
 });
 
-it("keeps an unavailable saved server target visible for removal and still allows editing unrelated mail", async () => {
+it("allows removing an unavailable server target without losing saved email addresses", async () => {
   const invalidConfiguration = weeklyConfiguration({
+    delivery: { enabled: false, recipients: ["legacy@example.com"] },
     wecomDelivery: {
       enabled: true,
       mode: "server",
@@ -348,23 +349,11 @@ it("keeps an unavailable saved server target visible for removal and still allow
     },
   });
 
-  const mail = await (async () => {
-    fireEvent.click(
-      await screen.findByRole("button", { name: "编辑 驾驶舱邮件交付" }),
-    );
-    return within(
-      screen.getByRole("dialog", { name: "编辑 · 驾驶舱邮件交付" }),
-    );
-  })();
-  fireEvent.change(mail.getByLabelText("收件人（每行一个）"), {
-    target: { value: "finance@example.com" },
-  });
-  fireEvent.click(mail.getByRole("button", { name: "保存" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.state.views[0]?.configuration).toMatchObject({
-    delivery: { enabled: true, recipients: ["finance@example.com"] },
-    wecomDelivery: { enabled: true, mode: "server" },
+    delivery: { enabled: false, recipients: ["legacy@example.com"] },
   });
+  fireEvent.click(screen.getByText("查看历史邮件地址（只读）"));
+  expect(screen.getByText("legacy@example.com")).toBeVisible();
 });
 
 it("blocks server delivery when the assigned launcher is older than 0.34.0", async () => {

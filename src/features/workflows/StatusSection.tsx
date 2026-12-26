@@ -27,6 +27,10 @@ type RunRecord = StatusPage["runs"][number];
 type PendingAction = StatusPage["pendingActions"][number];
 type Installation = StatusPage["installations"][number];
 
+function isHistoricalMailCheck(capability: string) {
+  return capability === "email_identity" || capability === "sent_mail_lookup";
+}
+
 export interface StatusSectionProps {
   readonly client: WorkflowClient;
   readonly view: WorkflowView | undefined;
@@ -151,7 +155,8 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
   const latestRun = runs[0];
   const weeklyUpdates = status?.weeklyUpdates ?? [];
   const setupIssues = designated?.readinessChecks?.filter(
-    (check) => check.status !== "ready",
+    (check) =>
+      check.status !== "ready" && !isHistoricalMailCheck(check.capability),
   );
 
   return (
@@ -246,7 +251,16 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
                         {formatDateTime(action.updatedAt, locale)}
                       </p>
                       {identities.data?.get(action.actionId) !== undefined ? (
-                        <Summary value={identities.data.get(action.actionId)} />
+                        <>
+                          {status.capability.workflowMail === false &&
+                          identities.data.get(action.actionId)?.kind ===
+                            "email" ? (
+                            <p className={styles.hint}>{w("mailNoDispatch")}</p>
+                          ) : null}
+                          <Summary
+                            value={identities.data.get(action.actionId)}
+                          />
+                        </>
                       ) : identities.isPending ? null : (
                         <p className={styles.hint}>{w("unavailable")}</p>
                       )}
@@ -373,9 +387,13 @@ function InstallationPanel({
             {check.sampleStatus === undefined ? null : (
               <p className={styles.hint}>{w(check.sampleStatus)}</p>
             )}
-            <p>
-              {w("nextStep")}: {check.nextStep}
-            </p>
+            {isHistoricalMailCheck(check.capability) ? (
+              <p className={styles.hint}>{w("mailCheckHistory")}</p>
+            ) : (
+              <p>
+                {w("nextStep")}: {check.nextStep}
+              </p>
+            )}
             <small>
               {w("checkedAt")}: {formatDateTime(check.checkedAt, locale)}
             </small>

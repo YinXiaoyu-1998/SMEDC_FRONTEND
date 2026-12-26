@@ -68,6 +68,11 @@ function open(
     view.capability = capability(view.workflowType, { serverWecom: true });
     if (view.configuration?.type === "meituan-review-operations") {
       view.configuration.storeNames = ["门店A", "门店B"];
+      view.configuration.draftNotification = {
+        enabled: true,
+        allowedSender: "notify@example.com",
+        recipients: ["history@example.com"],
+      };
       view.configuration.publication = {
         enabled: !options.noPublication,
         storeNames: ["门店A"],
@@ -248,7 +253,11 @@ it("新稿只选白名单门店，支持同一门店分发给两个群且邮箱�
   }
   await confirm();
   expect(api.state.views[1]?.configuration).toMatchObject({
-    draftNotification: { enabled: false },
+    draftNotification: {
+      enabled: false,
+      allowedSender: "notify@example.com",
+      recipients: ["history@example.com"],
+    },
     wecomNotification: {
       enabled: true,
       rules: [

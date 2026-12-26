@@ -1,8 +1,4 @@
-import type {
-  MailConfiguration,
-  SourceAccount,
-  SourceIdentity,
-} from "@/features/workflows/model";
+import type { SourceAccount, SourceIdentity } from "@/features/workflows/model";
 
 export function storeOptions(
   stores: readonly { readonly name: string; readonly retired: boolean }[],
@@ -15,24 +11,6 @@ export function storeOptions(
   );
   for (const name of selected) names.add(name);
   return [...names].map((name) => ({ value: name, label: name }));
-}
-
-export function withMail(
-  mail: MailConfiguration,
-  patch: {
-    readonly enabled?: boolean;
-    readonly recipients?: readonly string[];
-    readonly allowedSender?: string;
-  },
-): MailConfiguration {
-  const enabled = patch.enabled ?? mail.enabled;
-  const recipients = patch.recipients ?? mail.recipients;
-  const sender = patch.allowedSender ?? mail.allowedSender;
-  return {
-    enabled,
-    recipients: [...recipients],
-    ...(sender === undefined || sender === "" ? {} : { allowedSender: sender }),
-  };
 }
 
 export interface SourcePatch {
