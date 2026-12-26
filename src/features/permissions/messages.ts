@@ -625,4 +625,63 @@ export const permissionsMessages = {
     "指定查看门店和填写门店分别最多 1,000 家。",
     "Select at most 1,000 read stores and 1,000 fill stores.",
   ],
+
+  "permissions.category.store_profiles": ["门店资料", "Store profiles"],
+  "permissions.storeProfile.open": [
+    "门店资料权限",
+    "Store profile permissions",
+  ],
+  "permissions.storeProfile.missing": [
+    "门店资料配置缺项",
+    "Store profile setup gaps",
+  ],
+  "permissions.storeProfile.missingEnterprise": [
+    "请先在「门店与业务企业」确认业务企业。",
+    "Confirm the business enterprise under Stores and businesses first.",
+  ],
+  "permissions.storeProfile.missingCategory": [
+    "未找到已登记的门店资料类别，请联系运维检查发布迁移。",
+    "The registered store profiles category was not found. Contact your operator to check the release migration.",
+  ],
+  "permissions.storeProfile.missingLevel": [
+    "门店资料密级尚未配置，请在「类别与密级」设置；设置前仍可继续配置授权，但账号还不能读取资料。",
+    "The store profiles level is not configured. Set it under Categories and levels; access can be configured beforehand, but accounts cannot read profiles until it is set.",
+  ],
+  "permissions.storeProfile.unavailable": [
+    "门店资料授权数据暂不可用，请联系运维核对账号权限服务。",
+    "Store profile access data is unavailable. Contact your operator to check the account permission service.",
+  ],
+  "permissions.storeProfile.enterprise": [
+    "门店资料企业",
+    "Store profile business",
+  ],
+  "permissions.storeProfile.all": [
+    "全部门店（包括以后新增）",
+    "All stores, including future stores",
+  ],
+  "permissions.storeProfile.fixed": ["指定门店", "Selected stores"],
+  "permissions.storeProfile.none": ["无权限", "No access"],
+  "permissions.storeProfile.read": ["可读", "Can read"],
+  "permissions.storeProfile.write": ["可修改", "Can edit"],
+  "permissions.storeProfile.save": [
+    "保存门店资料权限",
+    "Save store profile permissions",
+  ],
+  "permissions.storeProfile.coverage": ["查看范围", "Read coverage"],
+  "permissions.storeProfile.saveImpact": [
+    "门店资料按门店设置可读与可修改；可修改必须同时保留该店的读取授权。",
+    "Store profile read and edit access is set by store; editing always keeps read access for that store.",
+  ],
+  "permissions.storeProfile.futureImpact": [
+    "改为指定门店后，以后新增的门店需要单独授权。请核对下方保留的门店名单。",
+    "After switching to selected stores, grant access to newly added stores individually. Review the retained stores below.",
+  ],
+  "permissions.storeProfile.noStores": [
+    "该企业暂无已确认门店，请先在「门店与业务企业」维护精确门店。",
+    "This business has no confirmed stores. Add exact stores under Stores and businesses first.",
+  ],
+  "permissions.storeProfile.tooMany": [
+    "指定可读门店和可修改门店分别最多 1,000 家。",
+    "Select at most 1,000 readable stores and 1,000 editable stores.",
+  ],
 } as const satisfies TextDictionary;

@@ -9,6 +9,7 @@ export const appPaths = {
   orgSkills: "/org-skills",
   inspections: "/inspections",
   inspectionTemplates: "/inspections/templates",
+  storeProfiles: "/store-profiles",
   accounts: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/accounts`,
   directory: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/directory`,
   permissions: (orgId: string) =>
@@ -31,6 +32,7 @@ const knownPathPatterns: readonly RegExp[] = [
   /^\/org-skills$/,
   /^\/inspections$/,
   /^\/inspections\/templates$/,
+  /^\/store-profiles$/,
   /^\/admin\/[^/]+\/permissions$/,
   /^\/admin\/[^/]+\/accounts$/,
   /^\/admin\/[^/]+\/directory$/,
@@ -103,6 +105,30 @@ export function isInspectionSectionPath(pathname: string): boolean {
   );
 }
 
+/** 门店资料读能力只决定入口与初始空态；真实读权由每次接口请求判定。 */
+export function canReadStoreProfiles(session: Session): boolean {
+  return session.canReadStoreProfiles === true;
+}
+
+/**
+ * 企业经营一级入口的落地页：巡检优先（含只有模板管理权的第三态），
+ * 只有门店资料读权时进资料页；两者都没有时隐藏入口。
+ */
+export function resolveOperationsPath(session: Session): string | null {
+  return (
+    resolveInspectionPath(session) ??
+    (canReadStoreProfiles(session) ? appPaths.storeProfiles : null)
+  );
+}
+
+/** 企业经营段包含巡检两页与门店资料，高亮不能只认巡检路径。 */
+export function isOperationsSectionPath(pathname: string): boolean {
+  return (
+    isInspectionSectionPath(pathname) ||
+    normalizePath(pathname) === appPaths.storeProfiles
+  );
+}
+
 export function isSupplyChainSectionPath(pathname: string): boolean {
   pathname = normalizePath(pathname);
   return pathname === appPaths.ledger || pathname === appPaths.shelfLife;
@@ -112,7 +138,7 @@ export function resolveHomePath(session: Session): string {
   if (session.canManageSettings) {
     return appPaths.permissions(session.identity.orgId);
   }
-  return resolveInspectionPath(session) ?? appPaths.ledger;
+  return resolveOperationsPath(session) ?? appPaths.ledger;
 }
 
 export function resolveLoginTarget(

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
+  InspectionAccountChange,
   PermissionsAccountsUpdateBody,
   PermissionAccount,
   PermissionCategory,
@@ -1803,9 +1804,7 @@ it("reopens inspection permissions with the saved template and store access", as
     },
   ];
   const account = state.accounts[0]!;
-  let saved: NonNullable<
-    PermissionsAccountsUpdateBody["inspectionPermissions"]
-  > = [];
+  let saved: InspectionAccountChange[] = [];
   let resumeRead: (() => void) | undefined;
   let delayRead = false;
   renderPermissions({
@@ -1838,7 +1837,10 @@ it("reopens inspection permissions with the saved template and store access", as
       "accounts.update": (_state, request) => {
         const body = request.body as PermissionsAccountsUpdateBody;
         expect(body.expectedVersion).toBe(state.version);
-        saved = body.inspectionPermissions ?? [];
+        saved =
+          "inspectionPermissions" in body
+            ? (body.inspectionPermissions ?? [])
+            : [];
         state.version = nextVersion(state.version);
         return jsonResponse({
           authorizationVersion: state.version,

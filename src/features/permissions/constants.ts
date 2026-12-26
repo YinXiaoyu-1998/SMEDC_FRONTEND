@@ -1,6 +1,7 @@
 // 固定业务类别由后端领域模型注册；前端只负责显示与校验，不自行命名。
 // 顺序与 SME_DATA_CENTER packages/domain/src/business-authorization.ts 保持一致。
 export const INSPECTION_CATEGORY_KEY = "inspection_questionnaire";
+export const STORE_PROFILE_CATEGORY_KEY = "store_profiles";
 
 export const FIXED_BUSINESS_CATEGORY_KEYS = [
   "business",
@@ -21,6 +22,7 @@ export const FIXED_BUSINESS_CATEGORY_KEYS = [
   "quarantine_certificate",
   INSPECTION_CATEGORY_KEY,
   "ledger_pdf",
+  STORE_PROFILE_CATEGORY_KEY,
 ] as const;
 
 export type FixedBusinessCategoryKey =

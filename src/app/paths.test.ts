@@ -5,14 +5,18 @@ import {
   buildLoginPath,
   resolveLoginTarget,
   isInspectionSectionPath,
+  isOperationsSectionPath,
   isSupplyChainSectionPath,
   resolveHomePath,
+  resolveOperationsPath,
   sanitizeNextPath,
 } from "@/app/paths";
 import {
   adminSession,
   employeeSession,
   inspectionViewerSession,
+  operationsLeadSession,
+  storeProfileReaderSession,
   templateMaintainerSession,
 } from "@/test/fixtures";
 
@@ -110,5 +114,39 @@ describe("角色首页", () => {
     expect(resolveHomePath(templateMaintainerSession)).toBe(
       "/inspections/templates",
     );
+  });
+});
+
+describe("门店资料路径", () => {
+  it("资料页是已知站内路径，可保留查询参数", () => {
+    expect(sanitizeNextPath("/store-profiles")).toBe("/store-profiles");
+    expect(sanitizeNextPath("/store-profiles/")).toBe("/store-profiles");
+    expect(sanitizeNextPath("/store-profiles?store=a")).toBe(
+      "/store-profiles?store=a",
+    );
+    expect(sanitizeNextPath("/store-profiles/unknown")).toBeNull();
+  });
+
+  it("企业经营段同时覆盖巡检两页与门店资料", () => {
+    expect(isOperationsSectionPath("/inspections")).toBe(true);
+    expect(isOperationsSectionPath("/inspections/templates")).toBe(true);
+    expect(isOperationsSectionPath("/store-profiles")).toBe(true);
+    expect(isOperationsSectionPath("/store-profiles/")).toBe(true);
+    expect(isOperationsSectionPath("/ledger")).toBe(false);
+    // 巡检判断保持原语义，不被资料路径扩大
+    expect(isInspectionSectionPath("/store-profiles")).toBe(false);
+  });
+
+  it("一级落地页按能力选择：巡检优先，其次门店资料", () => {
+    expect(resolveOperationsPath(inspectionViewerSession)).toBe("/inspections");
+    expect(resolveOperationsPath(templateMaintainerSession)).toBe(
+      "/inspections/templates",
+    );
+    expect(resolveOperationsPath(storeProfileReaderSession)).toBe(
+      "/store-profiles",
+    );
+    expect(resolveOperationsPath(operationsLeadSession)).toBe("/inspections");
+    expect(resolveOperationsPath(employeeSession)).toBeNull();
+    expect(resolveHomePath(storeProfileReaderSession)).toBe("/store-profiles");
   });
 });

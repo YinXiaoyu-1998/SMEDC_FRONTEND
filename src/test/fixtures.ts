@@ -51,3 +51,22 @@ export const inspectionLeadSession: Session = {
   ...inspectingEmployeeSession,
   canManageInspectionTemplates: true,
 };
+
+// 门店资料能力同样是可选字段：旧会话缺字段时按无权限处理
+export const storeProfileReaderSession: Session = {
+  ...employeeSession,
+  canReadStoreProfiles: true,
+  canWriteStoreProfiles: false,
+};
+
+export const storeProfileEditorSession: Session = {
+  ...employeeSession,
+  canReadStoreProfiles: true,
+  canWriteStoreProfiles: true,
+};
+
+export const operationsLeadSession: Session = {
+  ...inspectingEmployeeSession,
+  canReadStoreProfiles: true,
+  canWriteStoreProfiles: true,
+};

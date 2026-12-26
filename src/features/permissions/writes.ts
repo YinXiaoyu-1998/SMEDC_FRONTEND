@@ -92,6 +92,9 @@ export interface PermissionsWrites {
   readonly readInspectionAccount: (
     userAccountId: string,
   ) => Promise<PermissionsAccountsReadResponse>;
+  readonly readStoreProfileAccount: (
+    userAccountId: string,
+  ) => Promise<PermissionsAccountsReadResponse>;
   readonly readAccount: (userAccountId: string) => Promise<PermissionAccount>;
   readonly previewEnterprise: (
     name: string,
@@ -212,6 +215,12 @@ export function usePermissionsWrites({
   const readInspectionAccount = useCallback(
     (userAccountId: string) =>
       permissionsApi.readAccount(orgId, userAccountId, true),
+    [orgId],
+  );
+
+  const readStoreProfileAccount = useCallback(
+    (userAccountId: string) =>
+      permissionsApi.readAccount(orgId, userAccountId, false, true),
     [orgId],
   );
 
@@ -460,6 +469,7 @@ export function usePermissionsWrites({
     busy: pending > 0,
     readAccount,
     readInspectionAccount,
+    readStoreProfileAccount,
     previewEnterprise,
     updateCategory,
     createCategory,
