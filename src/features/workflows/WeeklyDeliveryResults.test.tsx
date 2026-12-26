@@ -25,6 +25,21 @@ it("reads successful, failed and unresolved delivery items independently for the
   const hash = "a".repeat(64);
   const actions = [
     { actionId: "message", state: "confirmed", identity },
+    ...(["intent", "unknown", "confirmed"] as const).map((state) => ({
+      actionId: "mail-" + state,
+      state,
+      dispatch: "not_applicable",
+      reason: "WORKFLOW_EMAIL_DISABLED",
+      identity: {
+        kind: "email",
+        sender: "report@example.com",
+        recipients: [state + "@example.com"],
+        purpose: "weekly_report",
+        deliveryVersion: 1,
+        storeNames: identity.storeNames,
+        window: identity.window,
+      },
+    })),
     {
       actionId: "attachment",
       state: "failed",
@@ -49,6 +64,9 @@ it("reads successful, failed and unresolved delivery items independently for the
   }));
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("x-smedc-workflow-policy")).toBe(
+        "1",
+      );
       const url = String(input);
       const body = JSON.parse(String(init?.body)) as object;
       if (url.endsWith("/get_workflow_status")) {
@@ -60,7 +78,7 @@ it("reads successful, failed and unresolved delivery items independently for the
           statusPage({
             runActionRefs: actions.map(({ actionId, state, runId }) => ({
               actionId,
-              state: state as "confirmed" | "failed" | "unknown",
+              state: state as "intent" | "confirmed" | "failed" | "unknown",
               runId,
               updatedAt: TIMESTAMP,
             })),
@@ -92,7 +110,7 @@ it("reads successful, failed and unresolved delivery items independently for the
         workflowId: "weekly",
         operation: {
           kind: "get",
-          actionIds: ["message", "attachment", "pending"],
+          actionIds: actions.map(({ actionId }) => actionId),
         },
       });
       return jsonResponse({ actions });
@@ -112,6 +130,19 @@ it("reads successful, failed and unresolved delivery items independently for the
   fireEvent.click(screen.getByText("查看本次投递记录"));
 
   const status = await screen.findByText("发送企业微信驾驶舱 · 已确认");
+  for (const [state, label] of [
+    ["intent", "请求已记录"],
+    ["unknown", "结果未知"],
+    ["confirmed", "已确认"],
+  ] as const) {
+    const card = screen.getByText(
+      new RegExp("历史邮件 · " + label),
+    ).parentElement;
+    if (!card) throw new Error("Missing email record");
+    expect(within(card).getByText(state + "@example.com")).toBeVisible();
+    expect(within(card).getByText(/邮件通知已停用/)).toBeVisible();
+    expect(within(card).queryByRole("button")).toBeNull();
+  }
   const successCard = status.parentElement;
   if (successCard === null) throw new Error("Missing delivery result");
   expect(within(successCard).getByText("报告期消息")).toBeVisible();

@@ -28,6 +28,7 @@ export interface WebApiRequestInit {
   readonly query?: WebApiQuery;
   readonly body?: unknown;
   readonly csrfToken?: string;
+  readonly workflowPolicyVersion?: 1;
   readonly signal?: AbortSignal;
   readonly handleForbiddenLocally?: boolean;
   readonly handleUnauthorizedLocally?: boolean;
@@ -188,6 +189,12 @@ export async function requestWebApiResponse(
 
   const headers = new Headers();
   headers.set("accept", accept);
+  if (request.workflowPolicyVersion !== undefined) {
+    headers.set(
+      "x-smedc-workflow-policy",
+      String(request.workflowPolicyVersion),
+    );
+  }
 
   if (request.csrfToken !== undefined && request.method !== "GET") {
     headers.set("x-csrf-token", request.csrfToken);
