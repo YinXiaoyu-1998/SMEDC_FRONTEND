@@ -10740,6 +10740,7 @@
               "anyOf": [
                 {
                   "type": "string",
+                  "maxLength": 20,
                   "pattern": "^(0|[1-9]\\d*)$"
                 },
                 {
@@ -10809,6 +10810,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "records": {
@@ -10923,6 +10925,7 @@
               "anyOf": [
                 {
                   "type": "string",
+                  "maxLength": 20,
                   "pattern": "^(0|[1-9]\\d*)$"
                 },
                 {
@@ -10955,6 +10958,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "attachmentId": {
@@ -11137,6 +11141,7 @@
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
         "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_DOWNLOAD_UNAVAILABLE",
         "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
@@ -11185,6 +11190,7 @@
             },
             "expectedVersion": {
               "type": "string",
+              "maxLength": 20,
               "pattern": "^(0|[1-9]\\d*)$"
             },
             "kind": {
@@ -11211,6 +11217,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "attachment": {
@@ -11716,6 +11723,7 @@
                 "anyOf": [
                   {
                     "type": "string",
+                    "maxLength": 20,
                     "pattern": "^(0|[1-9]\\d*)$"
                   },
                   {
@@ -12073,6 +12081,7 @@
         "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_CONFLICT",
         "STORE_PROFILE_INVALID",
+        "STORE_PROFILE_LIMIT_EXCEEDED",
         "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
@@ -12169,6 +12178,7 @@
           "$defs": {
             "b_storeProfiles_rent_save___schema0": {
               "type": "string",
+              "maxLength": 20,
               "pattern": "^(0|[1-9]\\d*)$"
             },
             "b_storeProfiles_rent_save___schema1": {
@@ -12189,6 +12199,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "record": {
@@ -12306,6 +12317,7 @@
             },
             "expectedVersion": {
               "type": "string",
+              "maxLength": 20,
               "pattern": "^(0|[1-9]\\d*)$"
             },
             "id": {
@@ -12338,6 +12350,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "record": {
@@ -12529,6 +12542,7 @@
             },
             "b_storeProfiles_save___schema3": {
               "type": "string",
+              "maxLength": 20,
               "pattern": "^(0|[1-9]\\d*)$"
             },
             "b_storeProfiles_save___schema4": {
@@ -12685,6 +12699,7 @@
           },
           "version": {
             "type": "string",
+            "maxLength": 20,
             "pattern": "^(0|[1-9]\\d*)$"
           },
           "profile": {

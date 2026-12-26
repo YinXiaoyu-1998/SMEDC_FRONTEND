@@ -1674,7 +1674,10 @@ export const rStoreProfilesQuerySchema6Schema = z.strictObject({
   rentHistory: z.array(rStoreProfilesQuerySchema24Schema).max(50),
   attachments: z.array(rStoreProfilesQuerySchema25Schema).max(50),
   canWrite: z.boolean(),
-  version: z.union([z.string().regex(new RegExp("^(0|[1-9]\\d*)$")), z.null()]),
+  version: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
 });
 
 export const rStoreProfilesQuerySchema5Schema = z
@@ -1688,6 +1691,7 @@ export const rStoreProfilesQuerySchema26Schema = z.union([
 
 export const bStoreProfilesRentSaveSchema0Schema = z
   .string()
+  .max(20)
   .regex(new RegExp("^(0|[1-9]\\d*)$"));
 
 export const bStoreProfilesRentSaveSchema1Schema = z.string().min(1).max(32);
@@ -1704,6 +1708,7 @@ export const bStoreProfilesSaveSchema1Schema = z
 
 export const bStoreProfilesSaveSchema3Schema = z
   .string()
+  .max(20)
   .regex(new RegExp("^(0|[1-9]\\d*)$"));
 
 export const bStoreProfilesSaveSchema2Schema = z.union([
@@ -10792,7 +10797,7 @@ export const storeProfilesAreaSaveBodySchema = z.strictObject({
       ),
     ),
   expectedVersion: z.union([
-    z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
     z.null(),
   ]),
   records: z.array(bStoreProfilesAreaSaveSchema0Schema).min(1).max(2),
@@ -10824,7 +10829,7 @@ export const storeProfilesAreaSaveResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   records: z.array(rStoreProfilesAreaSaveSchema0Schema).min(1).max(2),
 });
 
@@ -10843,7 +10848,7 @@ export const storeProfilesAttachmentsArchiveBodySchema = z.strictObject({
     ),
   attachmentId: z.string().min(1).max(32),
   expectedVersion: z.union([
-    z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
     z.null(),
   ]),
   confirm: z.literal(true),
@@ -10875,7 +10880,7 @@ export const storeProfilesAttachmentsArchiveResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   attachmentId: z.string().min(1).max(32),
   archivedAt: z
     .string()
@@ -10986,7 +10991,11 @@ export const storeProfilesAttachmentsUploadBodySchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")).optional(),
+  expectedVersion: z
+    .string()
+    .max(20)
+    .regex(new RegExp("^(0|[1-9]\\d*)$"))
+    .optional(),
   kind: z.enum(["floor_plan"]),
   title: z.string().min(1).max(255).optional(),
 });
@@ -11017,7 +11026,7 @@ export const storeProfilesAttachmentsUploadResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   attachment: z.strictObject({
     id: z.string().min(1).max(32),
     kind: z.enum(["floor_plan"]),
@@ -11181,7 +11190,7 @@ export const storeProfilesRentSaveResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   record: z.strictObject({
     id: z.string().min(1).max(32),
     voidedAt: z.union([
@@ -11221,7 +11230,7 @@ export const storeProfilesRentVoidBodySchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  expectedVersion: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   id: z.string().min(1).max(32),
   confirm: z.literal(true),
 });
@@ -11252,7 +11261,7 @@ export const storeProfilesRentVoidResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   record: z.strictObject({
     id: z.string().min(1).max(32),
     voidedAt: z.union([
@@ -11325,7 +11334,7 @@ export const storeProfilesSaveResponseSchema = z.strictObject({
         "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       ),
     ),
-  version: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
   profile: z.strictObject({
     floorCount: rStoreProfilesSaveSchema0Schema,
     province: rStoreProfilesSaveSchema1Schema,
@@ -14275,6 +14284,7 @@ export const webApiRoutes = {
       "BROWSER_SIGN_IN_REQUIRED",
       "INTERNAL_ERROR",
       "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_DOWNLOAD_UNAVAILABLE",
       "STORE_PROFILE_NOT_FOUND",
       "WEB_API_INVALID_REQUEST",
     ],
@@ -14327,6 +14337,7 @@ export const webApiRoutes = {
       "ORGANIZATION_SERVICE_SUSPENDED",
       "STORE_PROFILE_CONFLICT",
       "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_LIMIT_EXCEEDED",
       "STORE_PROFILE_NOT_FOUND",
       "WEB_API_INVALID_REQUEST",
     ],
