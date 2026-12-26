@@ -9570,51 +9570,14 @@
               "additionalProperties": false
             }
           },
+          "storeProfileEnterprises": {
+            "$ref": "#/$defs/r_permissions_me_read___schema3"
+          },
           "profitStatementEnterprises": {
-            "type": "object",
-            "properties": {
-              "complete": {
-                "type": "boolean",
-                "const": true
-              },
-              "read": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/r_permissions_me_read___schema3"
-                }
-              },
-              "write": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/r_permissions_me_read___schema3"
-                }
-              }
-            },
-            "required": ["complete", "read", "write"],
-            "additionalProperties": false
+            "$ref": "#/$defs/r_permissions_me_read___schema3"
           },
           "storeReviewEnterprises": {
-            "type": "object",
-            "properties": {
-              "complete": {
-                "type": "boolean",
-                "const": true
-              },
-              "write": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/r_permissions_me_read___schema3"
-                }
-              },
-              "read": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/r_permissions_me_read___schema3"
-                }
-              }
-            },
-            "required": ["complete", "write", "read"],
-            "additionalProperties": false
+            "$ref": "#/$defs/r_permissions_me_read___schema3"
           }
         },
         "required": [
@@ -9673,6 +9636,29 @@
             "minLength": 1
           },
           "r_permissions_me_read___schema3": {
+            "type": "object",
+            "properties": {
+              "complete": {
+                "type": "boolean",
+                "const": true
+              },
+              "read": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_permissions_me_read___schema4"
+                }
+              },
+              "write": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_permissions_me_read___schema4"
+                }
+              }
+            },
+            "required": ["complete", "read", "write"],
+            "additionalProperties": false
+          },
+          "r_permissions_me_read___schema4": {
             "type": "object",
             "properties": {
               "enterpriseKey": {
@@ -10715,6 +10701,184 @@
       }
     },
     {
+      "id": "storeProfiles.area.save",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/store-profiles/area/save",
+      "auth": "session-write",
+      "summary": "按生效日新增或更正建筑面积、使用面积，允许显式清空",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "enterpriseKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "storeId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "expectedVersion": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9]\\d*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "records": {
+              "minItems": 1,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/b_storeProfiles_area_save___schema0"
+              }
+            }
+          },
+          "required": [
+            "enterpriseKey",
+            "storeId",
+            "expectedVersion",
+            "records"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "b_storeProfiles_area_save___schema0": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "metric": {
+                  "type": "string",
+                  "enum": ["buildingAreaM2", "usableAreaM2"]
+                },
+                "effectiveFrom": {
+                  "type": "string",
+                  "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "format": "date"
+                },
+                "areaM2": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["metric", "effectiveFrom", "areaM2"],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
+          },
+          "records": {
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/r_storeProfiles_area_save___schema0"
+            }
+          }
+        },
+        "required": ["storeId", "version", "records"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_storeProfiles_area_save___schema0": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "metric": {
+                "type": "string",
+                "enum": ["buildingAreaM2", "usableAreaM2"]
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "format": "date"
+              },
+              "areaM2": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["id", "metric", "effectiveFrom", "areaM2"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_DATE_CONFLICT",
+        "STORE_PROFILE_FORBIDDEN",
+        "STORE_PROFILE_INVALID",
+        "STORE_PROFILE_LIMIT_EXCEEDED",
+        "STORE_PROFILE_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 524288
+        }
+      }
+    },
+    {
       "id": "storeProfiles.attachments.archive",
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/store-profiles/attachments/archive",
@@ -10812,6 +10976,7 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_CONFLICT",
         "STORE_PROFILE_FORBIDDEN",
         "STORE_PROFILE_INVALID",
@@ -10881,6 +11046,7 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
@@ -10970,6 +11136,7 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
@@ -11122,6 +11289,7 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_CONFLICT",
         "STORE_PROFILE_FORBIDDEN",
         "STORE_PROFILE_INVALID",
@@ -11148,11 +11316,87 @@
       }
     },
     {
+      "id": "storeProfiles.context",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/store-profiles/context",
+      "auth": "session-write",
+      "summary": "读取有门店资料权限的业务企业和上海业务日期",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enterprises": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enterpriseName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                }
+              },
+              "required": ["enterpriseKey", "enterpriseName"],
+              "additionalProperties": false
+            }
+          },
+          "businessDate": {
+            "type": "string",
+            "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          }
+        },
+        "required": ["enterprises", "businessDate"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 524288
+        }
+      }
+    },
+    {
       "id": "storeProfiles.query",
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/store-profiles/query",
       "auth": "session-write",
-      "summary": "分页读取当前账号可读门店的资料，含未填写门店、当前租金与历史、附件元数据及按店可写标记",
+      "summary": "查询授权门店摘要或单店详情，按业务日期返回面积与租金。详情按页附历史及附件。",
       "request": {
         "params": {
           "type": "object",
@@ -11173,28 +11417,29 @@
         "body": {
           "type": "object",
           "properties": {
+            "view": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema0"
+            },
+            "asOf": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema1"
+            },
+            "status": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema2"
+            },
+            "search": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema3"
+            },
             "enterpriseKey": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
+              "$ref": "#/$defs/b_storeProfiles_query___schema4"
             },
             "storeIds": {
-              "minItems": 1,
-              "maxItems": 200,
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/b_storeProfiles_query___schema0"
-              }
+              "$ref": "#/$defs/b_storeProfiles_query___schema5"
             },
             "cursor": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4096
+              "$ref": "#/$defs/b_storeProfiles_query___schema7"
             },
             "limit": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50
+              "$ref": "#/$defs/b_storeProfiles_query___schema8"
             }
           },
           "required": ["enterpriseKey"],
@@ -11202,8 +11447,49 @@
           "$defs": {
             "b_storeProfiles_query___schema0": {
               "type": "string",
+              "enum": ["summary", "detail"]
+            },
+            "b_storeProfiles_query___schema1": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            },
+            "b_storeProfiles_query___schema2": {
+              "type": "string",
+              "enum": ["active", "historical", "all"]
+            },
+            "b_storeProfiles_query___schema3": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "b_storeProfiles_query___schema4": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "b_storeProfiles_query___schema5": {
+              "minItems": 1,
+              "maxItems": 200,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/b_storeProfiles_query___schema6"
+              }
+            },
+            "b_storeProfiles_query___schema6": {
+              "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "b_storeProfiles_query___schema7": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "b_storeProfiles_query___schema8": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
             }
           }
         }
@@ -11211,30 +11497,75 @@
       "response": {
         "type": "object",
         "properties": {
+          "view": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema0"
+          },
+          "asOf": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema1"
+          },
+          "businessDate": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema1"
+          },
+          "readableCount": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema2"
+          },
+          "writableCount": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema3"
+          },
+          "matchedCount": {
+            "$ref": "#/$defs/r_storeProfiles_query___schema4"
+          },
           "items": {
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/r_storeProfiles_query___schema0"
-            }
+            "$ref": "#/$defs/r_storeProfiles_query___schema5"
           },
           "nextCursor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 4096
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/$defs/r_storeProfiles_query___schema26"
           }
         },
-        "required": ["items", "nextCursor"],
+        "required": [
+          "view",
+          "asOf",
+          "businessDate",
+          "readableCount",
+          "writableCount",
+          "matchedCount",
+          "items",
+          "nextCursor"
+        ],
         "additionalProperties": false,
         "$defs": {
           "r_storeProfiles_query___schema0": {
+            "type": "string",
+            "enum": ["summary", "detail"]
+          },
+          "r_storeProfiles_query___schema1": {
+            "type": "string",
+            "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          },
+          "r_storeProfiles_query___schema2": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "r_storeProfiles_query___schema3": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "r_storeProfiles_query___schema4": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "r_storeProfiles_query___schema5": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/r_storeProfiles_query___schema6"
+            }
+          },
+          "r_storeProfiles_query___schema6": {
             "type": "object",
             "properties": {
               "storeId": {
@@ -11247,57 +11578,90 @@
                 "minLength": 1,
                 "maxLength": 255
               },
+              "historical": {
+                "type": "boolean"
+              },
+              "attachmentCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "buildingAreaEffectiveFrom": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_storeProfiles_query___schema1"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "usableAreaEffectiveFrom": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_storeProfiles_query___schema1"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "areaHistory": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_storeProfiles_query___schema7"
+                }
+              },
               "profile": {
                 "anyOf": [
                   {
                     "type": "object",
                     "properties": {
-                      "buildingAreaM2": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema1"
-                      },
-                      "usableAreaM2": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema3"
-                      },
                       "floorCount": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema4"
-                      },
-                      "province": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema5"
-                      },
-                      "city": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema6"
-                      },
-                      "district": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema7"
-                      },
-                      "streetAddress": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema8"
-                      },
-                      "buildingName": {
-                        "$ref": "#/$defs/r_storeProfiles_query___schema9"
-                      },
-                      "floorLabel": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema10"
                       },
-                      "unitLabel": {
+                      "province": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema11"
                       },
-                      "entranceNote": {
+                      "city": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema12"
                       },
-                      "latitude": {
+                      "district": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema13"
                       },
-                      "longitude": {
+                      "streetAddress": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema14"
                       },
-                      "coordinateSystem": {
+                      "buildingName": {
                         "$ref": "#/$defs/r_storeProfiles_query___schema15"
+                      },
+                      "floorLabel": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema16"
+                      },
+                      "unitLabel": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema17"
+                      },
+                      "entranceNote": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema18"
+                      },
+                      "latitude": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema19"
+                      },
+                      "longitude": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema20"
+                      },
+                      "coordinateSystem": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema21"
+                      },
+                      "buildingAreaM2": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema22"
+                      },
+                      "usableAreaM2": {
+                        "$ref": "#/$defs/r_storeProfiles_query___schema23"
                       }
                     },
                     "required": [
-                      "buildingAreaM2",
-                      "usableAreaM2",
                       "floorCount",
                       "province",
                       "city",
@@ -11309,7 +11673,9 @@
                       "entranceNote",
                       "latitude",
                       "longitude",
-                      "coordinateSystem"
+                      "coordinateSystem",
+                      "buildingAreaM2",
+                      "usableAreaM2"
                     ],
                     "additionalProperties": false
                   },
@@ -11321,7 +11687,7 @@
               "currentRent": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/r_storeProfiles_query___schema16"
+                    "$ref": "#/$defs/r_storeProfiles_query___schema24"
                   },
                   {
                     "type": "null"
@@ -11329,17 +11695,17 @@
                 ]
               },
               "rentHistory": {
-                "maxItems": 200,
+                "maxItems": 50,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_storeProfiles_query___schema16"
+                  "$ref": "#/$defs/r_storeProfiles_query___schema24"
                 }
               },
               "attachments": {
                 "maxItems": 50,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_storeProfiles_query___schema18"
+                  "$ref": "#/$defs/r_storeProfiles_query___schema25"
                 }
               },
               "canWrite": {
@@ -11361,6 +11727,11 @@
             "required": [
               "storeId",
               "officialName",
+              "historical",
+              "attachmentCount",
+              "buildingAreaEffectiveFrom",
+              "usableAreaEffectiveFrom",
+              "areaHistory",
               "profile",
               "currentRent",
               "rentHistory",
@@ -11370,108 +11741,48 @@
             ],
             "additionalProperties": false
           },
-          "r_storeProfiles_query___schema1": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/r_storeProfiles_query___schema2"
+          "r_storeProfiles_query___schema7": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/r_storeProfiles_query___schema8"
               },
-              {
-                "type": "null"
+              "metric": {
+                "type": "string",
+                "enum": ["buildingAreaM2", "usableAreaM2"]
+              },
+              "effectiveFrom": {
+                "$ref": "#/$defs/r_storeProfiles_query___schema1"
+              },
+              "areaM2": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_storeProfiles_query___schema9"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
-            ]
+            },
+            "required": ["id", "metric", "effectiveFrom", "areaM2"],
+            "additionalProperties": false
           },
-          "r_storeProfiles_query___schema2": {
+          "r_storeProfiles_query___schema8": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "r_storeProfiles_query___schema9": {
             "type": "string",
             "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
           },
-          "r_storeProfiles_query___schema3": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/r_storeProfiles_query___schema2"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema4": {
+          "r_storeProfiles_query___schema10": {
             "anyOf": [
               {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 65535
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema5": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema6": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema7": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema8": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema9": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_query___schema10": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 32
               },
               {
                 "type": "null"
@@ -11495,7 +11806,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 1000
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -11506,7 +11817,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
+                "minLength": 1,
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -11517,7 +11829,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$"
+                "minLength": 1,
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11528,7 +11841,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["gcj02", "bd09", "wgs84"]
+                "minLength": 1,
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11536,10 +11850,111 @@
             ]
           },
           "r_storeProfiles_query___schema16": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema17": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema18": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema19": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema20": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema21": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["gcj02", "bd09", "wgs84"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema22": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/r_storeProfiles_query___schema9"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema23": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/r_storeProfiles_query___schema9"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "r_storeProfiles_query___schema24": {
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/r_storeProfiles_query___schema17"
+                "$ref": "#/$defs/r_storeProfiles_query___schema8"
+              },
+              "voidedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "rentPerSqmDay": {
                 "type": "string",
@@ -11547,9 +11962,7 @@
                 "description": "租金单价，单位元/㎡/日；0 是普通数值，不表示自有。"
               },
               "effectiveFrom": {
-                "type": "string",
-                "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-                "format": "date"
+                "$ref": "#/$defs/r_storeProfiles_query___schema1"
               },
               "note": {
                 "anyOf": [
@@ -11564,19 +11977,20 @@
                 ]
               }
             },
-            "required": ["id", "rentPerSqmDay", "effectiveFrom", "note"],
+            "required": [
+              "id",
+              "voidedAt",
+              "rentPerSqmDay",
+              "effectiveFrom",
+              "note"
+            ],
             "additionalProperties": false
           },
-          "r_storeProfiles_query___schema17": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "r_storeProfiles_query___schema18": {
+          "r_storeProfiles_query___schema25": {
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/r_storeProfiles_query___schema17"
+                "$ref": "#/$defs/r_storeProfiles_query___schema8"
               },
               "kind": {
                 "type": "string",
@@ -11636,6 +12050,18 @@
               "createdAt"
             ],
             "additionalProperties": false
+          },
+          "r_storeProfiles_query___schema26": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -11644,6 +12070,10 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_INVALID",
+        "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
       "transport": {
@@ -11769,6 +12199,18 @@
                 "minLength": 1,
                 "maxLength": 32
               },
+              "voidedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "rentPerSqmDay": {
                 "type": "string",
                 "pattern": "^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$",
@@ -11792,7 +12234,13 @@
                 ]
               }
             },
-            "required": ["id", "rentPerSqmDay", "effectiveFrom", "note"],
+            "required": [
+              "id",
+              "voidedAt",
+              "rentPerSqmDay",
+              "effectiveFrom",
+              "note"
+            ],
             "additionalProperties": false
           }
         },
@@ -11804,10 +12252,159 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_DATE_CONFLICT",
         "STORE_PROFILE_FORBIDDEN",
         "STORE_PROFILE_INVALID",
         "STORE_PROFILE_LIMIT_EXCEEDED",
+        "STORE_PROFILE_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 524288
+        }
+      }
+    },
+    {
+      "id": "storeProfiles.rent.void",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/store-profiles/rent/void",
+      "auth": "session-write",
+      "summary": "确认作废一条租金记录并保留审计",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "enterpriseKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "storeId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "expectedVersion": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "confirm": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "enterpriseKey",
+            "storeId",
+            "expectedVersion",
+            "id",
+            "confirm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
+          },
+          "record": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "voidedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rentPerSqmDay": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d{0,7})(?:\\.\\d{1,4})?$",
+                "description": "租金单价，单位元/㎡/日；0 是普通数值，不表示自有。"
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "format": "date"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "voidedAt",
+              "rentPerSqmDay",
+              "effectiveFrom",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["storeId", "version", "record"],
+        "additionalProperties": false
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_FORBIDDEN",
+        "STORE_PROFILE_INVALID",
         "STORE_PROFILE_NOT_FOUND",
         "WEB_API_INVALID_REQUEST"
       ],
@@ -11823,7 +12420,7 @@
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/store-profiles/save",
       "auth": "session-write",
-      "summary": "按期望版本保存门店面积、层数与位置；首次写入传 null 并在同一事务确保授权资源",
+      "summary": "按期望版本保存门店层数与位置；首次写入传 null 并在同一事务确保授权资源",
       "request": {
         "params": {
           "type": "object",
@@ -11853,55 +12450,47 @@
             "expectedVersion": {
               "$ref": "#/$defs/b_storeProfiles_save___schema2"
             },
-            "buildingAreaM2": {
+            "floorCount": {
               "$ref": "#/$defs/b_storeProfiles_save___schema4"
             },
-            "usableAreaM2": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema6"
-            },
-            "floorCount": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema7"
-            },
             "province": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema8"
+              "$ref": "#/$defs/b_storeProfiles_save___schema5"
             },
             "city": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema9"
+              "$ref": "#/$defs/b_storeProfiles_save___schema6"
             },
             "district": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema10"
+              "$ref": "#/$defs/b_storeProfiles_save___schema7"
             },
             "streetAddress": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema11"
+              "$ref": "#/$defs/b_storeProfiles_save___schema8"
             },
             "buildingName": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema12"
+              "$ref": "#/$defs/b_storeProfiles_save___schema9"
             },
             "floorLabel": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema13"
+              "$ref": "#/$defs/b_storeProfiles_save___schema10"
             },
             "unitLabel": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema14"
+              "$ref": "#/$defs/b_storeProfiles_save___schema11"
             },
             "entranceNote": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema15"
+              "$ref": "#/$defs/b_storeProfiles_save___schema12"
             },
             "latitude": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema16"
+              "$ref": "#/$defs/b_storeProfiles_save___schema13"
             },
             "longitude": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema17"
+              "$ref": "#/$defs/b_storeProfiles_save___schema14"
             },
             "coordinateSystem": {
-              "$ref": "#/$defs/b_storeProfiles_save___schema18"
+              "$ref": "#/$defs/b_storeProfiles_save___schema15"
             }
           },
           "required": [
             "enterpriseKey",
             "storeId",
             "expectedVersion",
-            "buildingAreaM2",
-            "usableAreaM2",
             "floorCount",
             "province",
             "city",
@@ -11945,7 +12534,9 @@
             "b_storeProfiles_save___schema4": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/b_storeProfiles_save___schema5"
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
                 },
                 {
                   "type": "null"
@@ -11953,13 +12544,23 @@
               ]
             },
             "b_storeProfiles_save___schema5": {
-              "type": "string",
-              "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "b_storeProfiles_save___schema6": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/b_storeProfiles_save___schema5"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 },
                 {
                   "type": "null"
@@ -11969,9 +12570,9 @@
             "b_storeProfiles_save___schema7": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 65535
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 },
                 {
                   "type": "null"
@@ -11983,7 +12584,7 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 64
+                  "maxLength": 255
                 },
                 {
                   "type": "null"
@@ -11995,7 +12596,7 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 64
+                  "maxLength": 255
                 },
                 {
                   "type": "null"
@@ -12007,7 +12608,7 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 64
+                  "maxLength": 32
                 },
                 {
                   "type": "null"
@@ -12019,7 +12620,7 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 255
+                  "maxLength": 64
                 },
                 {
                   "type": "null"
@@ -12031,7 +12632,7 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 255
+                  "maxLength": 1000
                 },
                 {
                   "type": "null"
@@ -12042,8 +12643,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 32
+                  "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
                 },
                 {
                   "type": "null"
@@ -12054,41 +12654,6 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 64
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "b_storeProfiles_save___schema15": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 1000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "b_storeProfiles_save___schema16": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "b_storeProfiles_save___schema17": {
-              "anyOf": [
-                {
-                  "type": "string",
                   "pattern": "^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$"
                 },
                 {
@@ -12096,7 +12661,7 @@
                 }
               ]
             },
-            "b_storeProfiles_save___schema18": {
+            "b_storeProfiles_save___schema15": {
               "anyOf": [
                 {
                   "type": "string",
@@ -12125,52 +12690,44 @@
           "profile": {
             "type": "object",
             "properties": {
-              "buildingAreaM2": {
+              "floorCount": {
                 "$ref": "#/$defs/r_storeProfiles_save___schema0"
               },
-              "usableAreaM2": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema2"
-              },
-              "floorCount": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema3"
-              },
               "province": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema4"
+                "$ref": "#/$defs/r_storeProfiles_save___schema1"
               },
               "city": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema5"
+                "$ref": "#/$defs/r_storeProfiles_save___schema2"
               },
               "district": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema6"
+                "$ref": "#/$defs/r_storeProfiles_save___schema3"
               },
               "streetAddress": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema7"
+                "$ref": "#/$defs/r_storeProfiles_save___schema4"
               },
               "buildingName": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema8"
+                "$ref": "#/$defs/r_storeProfiles_save___schema5"
               },
               "floorLabel": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema9"
+                "$ref": "#/$defs/r_storeProfiles_save___schema6"
               },
               "unitLabel": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema10"
+                "$ref": "#/$defs/r_storeProfiles_save___schema7"
               },
               "entranceNote": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema11"
+                "$ref": "#/$defs/r_storeProfiles_save___schema8"
               },
               "latitude": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema12"
+                "$ref": "#/$defs/r_storeProfiles_save___schema9"
               },
               "longitude": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema13"
+                "$ref": "#/$defs/r_storeProfiles_save___schema10"
               },
               "coordinateSystem": {
-                "$ref": "#/$defs/r_storeProfiles_save___schema14"
+                "$ref": "#/$defs/r_storeProfiles_save___schema11"
               }
             },
             "required": [
-              "buildingAreaM2",
-              "usableAreaM2",
               "floorCount",
               "province",
               "city",
@@ -12193,7 +12750,9 @@
           "r_storeProfiles_save___schema0": {
             "anyOf": [
               {
-                "$ref": "#/$defs/r_storeProfiles_save___schema1"
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
               },
               {
                 "type": "null"
@@ -12201,13 +12760,23 @@
             ]
           },
           "r_storeProfiles_save___schema1": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "r_storeProfiles_save___schema2": {
             "anyOf": [
               {
-                "$ref": "#/$defs/r_storeProfiles_save___schema1"
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -12217,9 +12786,9 @@
           "r_storeProfiles_save___schema3": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 65535
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -12231,7 +12800,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 64
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -12243,7 +12812,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 64
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -12255,7 +12824,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 64
+                "maxLength": 32
               },
               {
                 "type": "null"
@@ -12267,7 +12836,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 255
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -12279,7 +12848,7 @@
               {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 255
+                "maxLength": 1000
               },
               {
                 "type": "null"
@@ -12290,8 +12859,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 32
+                "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
               },
               {
                 "type": "null"
@@ -12302,41 +12870,6 @@
             "anyOf": [
               {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_save___schema11": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 1000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_save___schema12": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^-?(?:0|[1-9]\\d?)(?:\\.\\d{1,7})?$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "r_storeProfiles_save___schema13": {
-            "anyOf": [
-              {
-                "type": "string",
                 "pattern": "^-?(?:0|[1-9]\\d{0,2})(?:\\.\\d{1,7})?$"
               },
               {
@@ -12344,7 +12877,7 @@
               }
             ]
           },
-          "r_storeProfiles_save___schema14": {
+          "r_storeProfiles_save___schema11": {
             "anyOf": [
               {
                 "type": "string",
@@ -12362,6 +12895,7 @@
         "BROWSER_SECURITY_CHECK_FAILED",
         "BROWSER_SIGN_IN_REQUIRED",
         "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
         "STORE_PROFILE_CONFLICT",
         "STORE_PROFILE_FORBIDDEN",
         "STORE_PROFILE_INVALID",
