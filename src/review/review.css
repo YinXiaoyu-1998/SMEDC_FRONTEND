@@ -678,7 +678,7 @@ progress::-webkit-progress-value {
 .reportControls {
   flex-wrap: wrap;
 }
-input:not([type="checkbox"]),
+input:not([type="checkbox"], :where(.fieldSamples input)),
 select,
 textarea {
   width: 100%;

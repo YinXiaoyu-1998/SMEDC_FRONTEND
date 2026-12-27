@@ -39,8 +39,12 @@
 }
 
 .control > select,
-.control > input[type="date"],
-:where(.control > input:not([type]), .control > textarea) {
+.control > input:is([type="date"], [type="month"]),
+:where(
+  .control > input:not([type]),
+  .control > input:is([type="text"], [type="search"]),
+  .control > textarea
+) {
   width: 100%;
   min-width: 0;
   min-height: var(--control-height);
@@ -48,6 +52,10 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+:where(.control > input[type="search"]) {
+  border-color: var(--color-input-border);
 }
 
 .control > :is(select, input, textarea):disabled {

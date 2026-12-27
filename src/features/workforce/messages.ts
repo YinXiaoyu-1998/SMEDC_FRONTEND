@@ -56,6 +56,7 @@ export const workforceMessages = {
     "当前范围暂无补卡申请",
     "There are no correction requests for this selection",
   ],
+  "workforce.daySchedule": ["当日排班", "Schedule for the day"],
   "workforce.noShifts": ["暂无已发布班段", "No published shifts"],
   "workforce.nextDay": ["次日", "Next day"],
   "workforce.sameDay": ["当日", "Same day"],

@@ -64,6 +64,7 @@ export function EnterpriseQuery(props: {
 
 - 外层布局决定列宽与对齐。巡检沿用 [InspectionFrame.module.css](../features/inspections/InspectionFrame.module.css) 的 `filters`，参照 [Templates.module.css](../features/inspections/Templates.module.css) 将按钮与选择框底边对齐。不要给每个下拉框重写边框和高度。
 - `Field` 把标签、提示、错误和必填属性关联到唯一子控件。把 `div` 包在子控件外面会把属性传给错误的元素。自定义控件要把这些属性转交给真正接收焦点的元素。
+- 搜索、月份和单行文本直接在 `Field` 下放 `<input type="search">`、`<input type="month">` 或 `<input type="text">`。沿用组件的控件高度、圆角和边距，保留浏览器原生清空与月份选择功能。可在[表单评审页](../../design/README.md)对照三种输入框。
 - `ActionButton` 的 `disabledReason` 只提供读屏说明。用户需要知道下一步时，在可见位置说明缺少什么。组件不会自动等待异步回调，提交互斥和结果核对仍由操作流程负责。
 
 ## 写法二：撤下前确认

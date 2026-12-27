@@ -77,7 +77,7 @@ export function Evidence({
   return (
     <div className={styles.specimens}>
       <section className={styles.stack}>
-        <h3 className={styles.evidenceHeading}>{t("workforce.previous")}</h3>
+        <h3 className={styles.evidenceHeading}>{t("workforce.daySchedule")}</h3>
         {rest ? (
           <p className={styles.muted}>{t("workforce.rest")}</p>
         ) : segments.length ? (
