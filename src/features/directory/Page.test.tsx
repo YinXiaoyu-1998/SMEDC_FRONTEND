@@ -48,6 +48,10 @@ it("shows the enterprise directory and its three sections", async () => {
   expect(screen.getByRole("button", { name: "员工档案" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "门店目录" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "部门目录" })).toBeInTheDocument();
+  await screen.findByText(/当前没有员工档案读取权限/);
+  expect(screen.queryByRole("textbox", { name: "姓名" })).toBeNull();
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("button", { name: "新增员工" })).toBeVisible();
 });
 
 it("adds a store from the confirmed directory in a dialog", async () => {
@@ -299,7 +303,7 @@ it("keeps new employee ID, copy feedback and filters scoped to the selected ente
       if (url.includes("/list_employees"))
         return jsonResponse({
           employees: [],
-          access: "none",
+          access: "all",
           nextCursor: null,
         });
       if (url.includes("/create_employee"))
@@ -313,9 +317,7 @@ it("keeps new employee ID, copy feedback and filters scoped to the selected ente
     session: adminSession,
     initialEntries: ["/admin/org-1/directory"],
   });
-  expect(
-    await screen.findByText("当前没有员工档案读取权限。仍可尝试新增。"),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("当前筛选没有结果。")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "新增员工" }));
   const form = screen.getByRole("dialog", { name: "新增员工" });
   fireEvent.change(within(form).getByRole("textbox", { name: "姓名" }), {
@@ -1080,7 +1082,7 @@ it("confirms the named department and freezes its version until submission", asy
     version: "4",
   };
   const calls = stubDepartmentDirectory([department]);
-  renderApp({
+  const { queryClient } = renderApp({
     session: adminSession,
     initialEntries: ["/admin/org-1/directory"],
   });
@@ -1089,7 +1091,20 @@ it("confirms the named department and freezes its version until submission", asy
   retire.focus();
   fireEvent.click(retire);
   const review = await screen.findByRole("dialog", { name: /停用.*前厅/ });
+  await act(async () => {
+    queryClient.setQueryData(["directory-enterprises", "org-1"], {
+      authorizationVersion: "2",
+      enterprises: [
+        { enterpriseKey: "a", enterpriseName: "排在前面的新企业" },
+        { enterpriseKey: "enterprise-1", enterpriseName: "示例企业" },
+      ],
+    });
+  });
+  await screen.findByText("排在前面的新企业");
   expect(review).toHaveTextContent("示例企业");
+  expect(
+    within(review).getByRole("button", { name: "停用部门" }),
+  ).toBeEnabled();
   expect(within(review).getByRole("button", { name: "取消" })).toHaveFocus();
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(retire).toHaveFocus());

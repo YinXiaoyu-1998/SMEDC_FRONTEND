@@ -68,3 +68,61 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+
+.tableWrapper[data-stack] {
+  container-type: inline-size;
+}
+@container (max-width: 39rem) {
+  .tableWrapper[data-stack] .table {
+    display: block;
+    min-width: 0;
+  }
+  .tableWrapper[data-stack] thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .tableWrapper[data-stack] tbody {
+    display: block;
+  }
+  .tableWrapper[data-stack] tbody tr {
+    /* 窄屏记录可独立布局。长目录只绘制临近视口的记录，回滚沿用实测高度。 */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 9rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .tableWrapper[data-stack] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .tableWrapper[data-stack] tbody tr td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--color-text);
+  }
+  .tableWrapper[data-stack] td:first-child {
+    flex: 1 0 100%;
+    font-weight: 600;
+  }
+  .tableWrapper[data-stack] td:first-child p {
+    font-weight: 400;
+  }
+  .tableWrapper[data-stack] td[data-action] {
+    margin-inline-start: auto;
+  }
+  .tableWrapper[data-stack]
+    td[data-field]:not(:first-child, [data-action])::before {
+    content: attr(data-field) " " / "";
+    margin-inline-end: var(--space-1);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+}

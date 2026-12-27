@@ -196,6 +196,7 @@ export function CategoriesSection() {
   const [segment, setSegment] = useState<Segment>("fixed");
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [closing, setClosing] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const documentSegment = useRef<HTMLButtonElement | null>(null);
   const archiveDisclosure = useRef<HTMLButtonElement | null>(null);
@@ -213,6 +214,7 @@ export function CategoriesSection() {
   const openEditor = (next: Editor) => {
     const activeElement = document.activeElement;
     if (activeElement instanceof HTMLElement) opener.current = activeElement;
+    setClosing(false);
     setEditor(next);
   };
 
@@ -327,6 +329,7 @@ export function CategoriesSection() {
             ) : null}
             <DataTable<PermissionCategory>
               className={styles.catalogTable}
+              stackWhenNarrow
               columns={[
                 {
                   id: "name",
@@ -410,6 +413,7 @@ export function CategoriesSection() {
           <>
             <DataTable<PermissionCategory>
               className={styles.catalogTable}
+              stackWhenNarrow
               columns={[
                 {
                   id: "name",
@@ -565,18 +569,18 @@ export function CategoriesSection() {
         <FixedCategoryPanel
           key={`fixed:${editor.category.id}`}
           category={editor.category}
-          onRequestClose={() => {
-            setEditor(null);
-          }}
+          open={!closing}
+          onRequestClose={() => setClosing(true)}
+          onClosed={() => setEditor(null)}
           returnFocusRef={opener}
         />
       ) : (
         <EvidenceCategoryPanel
           key={`evidence:${editor.category?.id ?? "new"}`}
           category={editor.category}
-          onRequestClose={() => {
-            setEditor(null);
-          }}
+          open={!closing}
+          onRequestClose={() => setClosing(true)}
+          onClosed={() => setEditor(null)}
           onReveal={archive.reveal}
           onSaved={handleEditorSaved}
           returnFocusRef={opener}
@@ -672,12 +676,16 @@ function ConflictNotice<Draft>({ save }: { readonly save: DraftSave<Draft> }) {
 }
 
 function FixedCategoryPanel({
+  open,
+  onClosed,
   category,
   onRequestClose,
   returnFocusRef,
 }: {
   readonly category: PermissionCategory;
   readonly onRequestClose: () => void;
+  readonly open: boolean;
+  readonly onClosed: () => void;
   readonly returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useText();
@@ -728,7 +736,8 @@ function FixedCategoryPanel({
   return (
     <>
       <Panel
-        open
+        open={open}
+        onClosed={onClosed}
         title={t("permissions.panel.fixedCategories")}
         subtitle={categoryLabel(t, category)}
         onRequestClose={requestClose}
@@ -771,6 +780,8 @@ function FixedCategoryPanel({
 }
 
 function EvidenceCategoryPanel({
+  open,
+  onClosed,
   category,
   onRequestClose,
   onReveal,
@@ -779,6 +790,8 @@ function EvidenceCategoryPanel({
 }: {
   readonly category: PermissionCategory | null;
   readonly onRequestClose: () => void;
+  readonly open: boolean;
+  readonly onClosed: () => void;
   readonly onReveal: () => void;
   readonly onSaved: (change: {
     readonly created: boolean;
@@ -895,7 +908,8 @@ function EvidenceCategoryPanel({
   return (
     <>
       <Panel
-        open
+        open={open}
+        onClosed={onClosed}
         title={t(
           isNew
             ? "permissions.addDocumentCategory"

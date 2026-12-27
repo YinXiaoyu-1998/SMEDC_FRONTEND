@@ -158,7 +158,9 @@ describe("登录表单", () => {
       screen.getByRole("link", { name: "consyinxy@gmail.com" }),
     ).toHaveAttribute("href", "mailto:consyinxy@gmail.com");
     expect(screen.queryByRole("button", { name: "登录" })).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
+    ).toHaveLength(1);
 
     const mutedBrand = container.querySelector('[data-tone="muted"]');
     expect(mutedBrand).not.toBeNull();
@@ -258,4 +260,28 @@ describe("登录表单", () => {
       expect(router.state.location.pathname).toBe("/admin/org-1/permissions");
     });
   });
+});
+
+it("关闭注册时不展示无效入口，密码离开输入区后重新隐藏", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      jsonResponse(
+        { error: { code: "REGISTRATION_UNAVAILABLE", message: "disabled" } },
+        503,
+      ),
+    ),
+  );
+  renderApp({ session: null, initialEntries: ["/login"] });
+  const password = screen.getByLabelText("密码");
+  password.focus();
+  fireEvent.click(screen.getByRole("button", { name: "显示密码" }));
+  expect(password).toHaveAttribute("type", "text");
+  act(() => screen.getByLabelText("邮箱").focus());
+  await waitFor(() => expect(password).toHaveAttribute("type", "password"));
+  expect(screen.queryByRole("link", { name: "注册并创建企业" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "登录" }));
+  expect(screen.getByLabelText("邮箱")).toHaveFocus();
+  fillCredentials("example@example.com", "pass");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

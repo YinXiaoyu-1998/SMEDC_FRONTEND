@@ -169,6 +169,7 @@ export function AccountsSection() {
         </div>
         <DataTable<PermissionAccount>
           className={styles.catalogTable}
+          stackWhenNarrow
           columns={[
             {
               id: "name",

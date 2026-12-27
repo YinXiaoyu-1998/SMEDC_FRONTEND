@@ -84,6 +84,7 @@ export function AccountList({
 
   return (
     <DataTable
+      stackWhenNarrow
       columns={columns}
       rows={accounts}
       getRowId={(account) => account.userAccountId}

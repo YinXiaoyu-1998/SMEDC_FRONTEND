@@ -5,8 +5,8 @@ export const registrationMessages = {
     "Register and create an organization",
   ],
   "registration.employee": [
-    "已有企业的员工请联系运维开户。",
-    "Joining an existing organization? Contact your operator for an account.",
+    "已有企业的员工，请联系企业管理员开户。",
+    "Joining an existing organization? Ask your administrator for an account.",
   ],
   "registration.send": ["发送验证码", "Send verification code"],
   "registration.resend": ["重新发送验证码", "Resend code"],

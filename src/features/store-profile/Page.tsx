@@ -356,6 +356,7 @@ function StoreProfileWorkspace({
           ) : null}
           {!items.isError || visible.length > 0 ? (
             <DataTable<StoreProfileItem>
+              stackWhenNarrow
               columns={[
                 {
                   id: "store",

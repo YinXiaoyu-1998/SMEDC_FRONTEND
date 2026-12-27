@@ -140,6 +140,7 @@ export function DirectoryPage() {
   const [selected, setSelected] = useState("");
   const enterprise =
     selected || enterprises.data?.enterprises[0]?.enterpriseKey || "";
+  if (!selected && enterprise) setSelected(enterprise);
   const enterpriseName = enterprises.data?.enterprises.find(
     (item) => item.enterpriseKey === enterprise,
   )?.enterpriseName;
@@ -289,7 +290,9 @@ export function DirectoryPage() {
       setError(null);
     },
   });
-  const nextReview = useRef<Review | null>(null);
+  const nextReview = useRef<
+    (Review & { enterprise: string; enterpriseName: string }) | null
+  >(null);
   const activeTab = useRef<HTMLButtonElement>(null);
   const focusAfterSubmit = useRef<HTMLElement | null>(null);
   const confirmation = useConfirmFlow({
@@ -308,7 +311,8 @@ export function DirectoryPage() {
   const review = (request: Review) => {
     if (busy || confirmation.status !== "idle") return;
     focusAfterSubmit.current = null;
-    nextReview.current = request;
+    if (!enterpriseName) return;
+    nextReview.current = { ...request, enterprise, enterpriseName };
     void confirmation.request();
   };
   if (!session) return null;
@@ -971,65 +975,67 @@ export function DirectoryPage() {
                 ])}
               </p>
             )}
-            <div className={styles.employeeFilters}>
-              <label className={styles.field}>
-                {L(["姓名", "Name"])}
-                <input
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPageCursors([]);
-                  }}
-                />
-              </label>
-              <label className={styles.field}>
-                {L(["状态", "Status"])}
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value as "active" | "departed");
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="active">{L(["在职", "Active"])}</option>
-                  <option value="departed">{L(["离职", "Departed"])}</option>
-                </select>
-              </label>
-              <label className={styles.field}>
-                {L(["部门", "Department"])}
-                <select
-                  value={departmentFilter}
-                  onChange={(e) => {
-                    setDepartmentFilter(e.target.value);
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="">{L(["全部", "All"])}</option>
-                  {directory.data?.departments.map((d) => (
-                    <option key={d.departmentId} value={d.departmentId}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={styles.field}>
-                {L(["门店", "Store"])}
-                <select
-                  value={storeFilter}
-                  onChange={(e) => {
-                    setStoreFilter(e.target.value);
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="">{L(["全部", "All"])}</option>
-                  {directory.data?.stores.map((s) => (
-                    <option key={s.storeId} value={s.storeId}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            {employees.data?.access !== "none" && (
+              <div className={styles.employeeFilters}>
+                <label className={styles.field}>
+                  {L(["姓名", "Name"])}
+                  <input
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  />
+                </label>
+                <label className={styles.field}>
+                  {L(["状态", "Status"])}
+                  <select
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as "active" | "departed");
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="active">{L(["在职", "Active"])}</option>
+                    <option value="departed">{L(["离职", "Departed"])}</option>
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  {L(["部门", "Department"])}
+                  <select
+                    value={departmentFilter}
+                    onChange={(e) => {
+                      setDepartmentFilter(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="">{L(["全部", "All"])}</option>
+                    {directory.data?.departments.map((d) => (
+                      <option key={d.departmentId} value={d.departmentId}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  {L(["门店", "Store"])}
+                  <select
+                    value={storeFilter}
+                    onChange={(e) => {
+                      setStoreFilter(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="">{L(["全部", "All"])}</option>
+                    {directory.data?.stores.map((s) => (
+                      <option key={s.storeId} value={s.storeId}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {employees.isPending && (
               <p role="status" className={styles.scopeHint}>
                 {L(["正在读取员工档案…", "Loading employees…"])}
@@ -1061,65 +1067,67 @@ export function DirectoryPage() {
                 {editorError}
               </FormDrawer>
             )}
-            <div className={styles.tableScroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{L(["姓名", "Name"])}</th>
-                    <th>{L(["归属", "Assignment"])}</th>
-                    <th>{L(["部门", "Department"])}</th>
-                    <th>{L(["状态", "Status"])}</th>
-                    <th>{L(["操作", "Actions"])}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.data?.employees.map((e) => (
-                    <tr key={e.employeeUid}>
-                      <td>
-                        <span className={styles.employeeName}>
-                          <span className={styles.employeeIcon}>
-                            <AdminIcon name="person" />
-                          </span>
-                          {e.name}
-                        </span>
-                      </td>
-                      <td>{e.scope.storeName ?? L(["集团直属", "Group"])}</td>
-                      <td>{e.departmentName}</td>
-                      <td>
-                        <span
-                          className={
-                            e.status === "active"
-                              ? styles.activeBadge
-                              : styles.inactiveBadge
-                          }
-                        >
-                          {e.status === "active"
-                            ? L(["在职", "Active"])
-                            : L(["离职", "Departed"])}
-                        </span>
-                      </td>
-                      <td>
-                        <Button
-                          variant="ghost"
-                          className={styles.rowAction}
-                          disabled={
-                            busy || employees.isFetching || employees.isError
-                          }
-                          onClick={(event) => {
-                            editTrigger.current = event.currentTarget;
-                            startEdit(e);
-                          }}
-                        >
-                          <AdminIcon name="edit" />
-                          {L(["编辑", "Edit"])}
-                        </Button>
-                        <CopyEmployeeId uid={e.employeeUid} />
-                      </td>
+            {employees.data?.access !== "none" && (
+              <div className={styles.tableScroll}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>{L(["姓名", "Name"])}</th>
+                      <th>{L(["归属", "Assignment"])}</th>
+                      <th>{L(["部门", "Department"])}</th>
+                      <th>{L(["状态", "Status"])}</th>
+                      <th>{L(["操作", "Actions"])}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {employees.data?.employees.map((e) => (
+                      <tr key={e.employeeUid}>
+                        <td>
+                          <span className={styles.employeeName}>
+                            <span className={styles.employeeIcon}>
+                              <AdminIcon name="person" />
+                            </span>
+                            {e.name}
+                          </span>
+                        </td>
+                        <td>{e.scope.storeName ?? L(["集团直属", "Group"])}</td>
+                        <td>{e.departmentName}</td>
+                        <td>
+                          <span
+                            className={
+                              e.status === "active"
+                                ? styles.activeBadge
+                                : styles.inactiveBadge
+                            }
+                          >
+                            {e.status === "active"
+                              ? L(["在职", "Active"])
+                              : L(["离职", "Departed"])}
+                          </span>
+                        </td>
+                        <td>
+                          <Button
+                            variant="ghost"
+                            className={styles.rowAction}
+                            disabled={
+                              busy || employees.isFetching || employees.isError
+                            }
+                            onClick={(event) => {
+                              editTrigger.current = event.currentTarget;
+                              startEdit(e);
+                            }}
+                          >
+                            <AdminIcon name="edit" />
+                            {L(["编辑", "Edit"])}
+                          </Button>
+                          <CopyEmployeeId uid={e.employeeUid} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             <div className={styles.listFooter}>
               {(cursor || nextEmployeeCursor) && (
                 <nav
@@ -1484,7 +1492,12 @@ export function DirectoryPage() {
         flow={confirmation}
         returnFocusRef={focusAfterSubmit}
         title={confirmation.prepared?.title ?? ""}
-        description={enterpriseName ?? ""}
+        description={confirmation.prepared?.enterpriseName ?? ""}
+        confirmDisabled={
+          !enterpriseName ||
+          confirmation.prepared?.enterprise !== enterprise ||
+          confirmation.prepared?.enterpriseName !== enterpriseName
+        }
         confirmLabel={confirmation.prepared?.action ?? ""}
         cancelLabel={L(["取消", "Cancel"])}
         destructive={confirmation.prepared?.destructive ?? false}

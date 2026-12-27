@@ -77,9 +77,8 @@ a {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -93,4 +92,52 @@ input[type="radio"] {
 }
 :where(th, td, p, h1, h2, h3, label) {
   overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+:where(input, textarea) {
+  caret-color: var(--color-accent);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+:where(table, time, output) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 不过渡轮廓、尺寸和位置。拖拽、缩放、长表格都由实际输入驱动。 */
+:where(button, a, summary, input, textarea, select, tr[aria-selected]) {
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+:where(button:active:enabled, a:active, summary:active) {
+  transition-duration: var(--motion-press);
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(
+    [role="alert"],
+    p[role="status"],
+    [role="tabpanel"]:not([hidden]),
+    main h1,
+    details[open] > :not(summary)
+  ) {
+    animation: reveal var(--motion-exit) var(--motion-curve);
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.55;
+    }
+  }
 }

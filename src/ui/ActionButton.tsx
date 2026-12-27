@@ -61,11 +61,11 @@ export function ActionButton({
         variant={variant}
         className={className}
         busy={busy}
+        leadingIcon={icon}
         disabled={disabled}
         aria-describedby={reason === undefined ? undefined : reasonId}
         onClick={handleClick}
       >
-        {busy ? null : icon}
         {text}
       </Button>
       {reason === undefined ? null : (

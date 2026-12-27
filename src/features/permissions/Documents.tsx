@@ -220,6 +220,7 @@ export function DocumentsSection({ active }: { readonly active: boolean }) {
 
         <DataTable<PermissionDocument>
           className={styles.catalogTable}
+          stackWhenNarrow
           columns={[
             {
               id: "document",

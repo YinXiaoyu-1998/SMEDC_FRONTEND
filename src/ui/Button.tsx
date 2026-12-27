@@ -1,5 +1,5 @@
 import indicator from "./Spinner.module.css";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import styles from "./Button.module.css";
 
@@ -8,11 +8,13 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly variant?: ButtonVariant;
   readonly busy?: boolean;
+  readonly leadingIcon?: ReactNode;
 }
 
 export function Button({
   variant = "primary",
   busy = false,
+  leadingIcon,
   disabled,
   children,
   className,
@@ -31,14 +33,21 @@ export function Button({
       disabled={disabled === true || busy}
       aria-busy={busy ? true : undefined}
     >
-      {busy ? (
-        <span
-          className={indicator.spinner}
-          data-testid="button-spinner"
-          aria-hidden="true"
-        />
-      ) : null}
-      <span>{children}</span>
+      <span className={styles.label}>
+        {leadingIcon != null && (
+          <span className={styles.icon} aria-hidden="true">
+            {leadingIcon}
+          </span>
+        )}
+        {busy && (
+          <span
+            className={`${indicator.spinner} ${leadingIcon == null ? styles.progress : styles.iconProgress}`}
+            data-testid="button-spinner"
+            aria-hidden="true"
+          />
+        )}
+        {children}
+      </span>
     </button>
   );
 }

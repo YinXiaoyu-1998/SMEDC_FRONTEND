@@ -96,6 +96,7 @@ function EnterpriseDirectory({ onCreate }: { readonly onCreate: () => void }) {
       />
       <DataTable
         className={styles.catalogTable}
+        stackWhenNarrow
         columns={[
           {
             id: "name",
@@ -153,6 +154,7 @@ function StoreDirectory() {
       </div>
       <DataTable
         className={styles.catalogTable}
+        stackWhenNarrow
         columns={[
           {
             id: "store",

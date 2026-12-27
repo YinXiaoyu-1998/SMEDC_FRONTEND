@@ -523,3 +523,54 @@ it.each([
     expect(operations).toEqual([{ kind: "list" }]);
   },
 );
+
+it("验证发送前写入未知回执，继续查到最终结果且只申请一次", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    let sent = false;
+    let complete = false;
+    const operations = setupHandler((op) => {
+      if (op.kind === "test") sent = true;
+      const outcome: WeComRobotTarget = complete
+        ? { ...TARGET, checkedAt: "2026-01-01T10:11:00.000Z" }
+        : {
+            ...TARGET,
+            textVerified: false,
+            fileVerified: false,
+            ...(sent && op.kind === "list"
+              ? {
+                  checkedAt: "2026-01-01T10:10:00.000Z",
+                  reason: "text_unknown,file_unknown",
+                }
+              : {}),
+          };
+      return { robots: [{ ...ROBOT, targets: [outcome] }] };
+    });
+    renderConnections();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "发送验证 财务工作群" }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "发送验证",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await screen.findByText(/文字发送结果未知/);
+    complete = true;
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(
+      (await screen.findAllByText("已验证")).length,
+    ).toBeGreaterThanOrEqual(2);
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(operations.map((o) => o.kind)).toEqual([
+      "list",
+      "test",
+      "list",
+      "list",
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

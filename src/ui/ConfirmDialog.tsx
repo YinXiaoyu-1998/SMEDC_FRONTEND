@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import type { ReactNode, RefObject } from "react";
+import { memo, type ReactNode, type RefObject } from "react";
 
 import { ActionButton } from "@/ui/ActionButton";
 import { InlineError } from "@/ui/InlineError";
@@ -7,6 +7,13 @@ import { useBodyScrollLock } from "@/ui/scrollLock";
 import type { ConfirmFlow } from "@/ui/useConfirmFlow";
 
 import styles from "./ConfirmDialog.module.css";
+
+// Radix 退场期间保留最后一次可见的内容，避免清空确认对象时弹窗突然缩小。
+// 只挂在 Content 内，退出后与浮层一起释放。
+const DialogBody = memo(
+  ({ children }: { open: boolean; children: ReactNode }) => <>{children}</>,
+  (_, next) => !next.open,
+);
 
 export interface ConfirmDialogProps<Prepared> {
   readonly flow: ConfirmFlow<Prepared>;
@@ -51,7 +58,7 @@ export function ConfirmDialog<Prepared>({
     // Radix 默认只把焦点还给 Dialog.Trigger；触发按钮在弹窗外部且没有 Trigger，
     // 这里主动接管关闭后的焦点恢复。
     event.preventDefault();
-    target.focus();
+    target.focus({ preventScroll: true });
   };
 
   const shownError = error === undefined ? flow.error : error;
@@ -67,31 +74,33 @@ export function ConfirmDialog<Prepared>({
             ? { "aria-describedby": undefined }
             : {})}
         >
-          <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-          {description === undefined ? null : (
-            <Dialog.Description className={styles.description}>
-              {description}
-            </Dialog.Description>
-          )}
-          {children === undefined ? null : (
-            <div className={styles.body}>{children}</div>
-          )}
-          <InlineError error={shownError} />
-          <div className={styles.actions}>
-            <ActionButton
-              label={cancelLabel}
-              variant="secondary"
-              disabled={flow.isSubmitting}
-              onRun={flow.cancel}
-            />
-            <ActionButton
-              label={confirmLabel}
-              variant={destructive ? "danger" : "primary"}
-              disabled={confirmDisabled === true}
-              busy={flow.isSubmitting}
-              onRun={() => void flow.confirm()}
-            />
-          </div>
+          <DialogBody open={flow.open}>
+            <Dialog.Title className={styles.title}>{title}</Dialog.Title>
+            {description === undefined ? null : (
+              <Dialog.Description className={styles.description}>
+                {description}
+              </Dialog.Description>
+            )}
+            {children === undefined ? null : (
+              <div className={styles.body}>{children}</div>
+            )}
+            <InlineError error={shownError} />
+            <div className={styles.actions}>
+              <ActionButton
+                label={cancelLabel}
+                variant="secondary"
+                disabled={flow.isSubmitting}
+                onRun={flow.cancel}
+              />
+              <ActionButton
+                label={confirmLabel}
+                variant={destructive ? "danger" : "primary"}
+                disabled={confirmDisabled === true}
+                busy={flow.isSubmitting}
+                onRun={() => void flow.confirm()}
+              />
+            </div>
+          </DialogBody>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

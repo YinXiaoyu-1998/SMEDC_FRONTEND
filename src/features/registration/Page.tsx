@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/ui/PasswordInput";
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -213,7 +214,7 @@ export function RegistrationPage({ verifyPage }: { verifyPage: boolean }) {
 
   const cooldown =
     seconds > 0 ? (
-      <span>
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
         {" "}
         · {seconds} {t("registration.wait")}
       </span>
@@ -370,17 +371,22 @@ export function RegistrationPage({ verifyPage }: { verifyPage: boolean }) {
                 autoComplete="name"
               />
             </label>
-            <label className={styles.field}>
-              {t("login.password")}
-              <input
+            <div className={styles.field}>
+              <label htmlFor="register-password">{t("login.password")}</label>
+              <PasswordInput
+                id="register-password"
+                label={t("login.password")}
                 className={styles.input}
                 name="password"
-                type="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
+                aria-describedby="new-password-hint"
               />
-            </label>
+              <p className={styles.help} id="new-password-hint">
+                {t("passwordSetup.requirements")}
+              </p>
+            </div>
             <Button
               type="submit"
               busy={busy === "create"}

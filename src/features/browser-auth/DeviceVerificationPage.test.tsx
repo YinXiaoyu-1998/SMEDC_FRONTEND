@@ -66,7 +66,7 @@ it("设备授权登录密码正确但账号尚未激活时展示共享激活卡�
   fireEvent.change(screen.getByLabelText("密码"), {
     target: { value: "secret-123" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "登录" }));
+  fireEvent.click(screen.getByRole("button", { name: "登录并授权此设备" }));
 
   expect(
     await screen.findByRole("heading", { name: "您的账号尚未激活" }),

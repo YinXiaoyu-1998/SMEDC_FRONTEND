@@ -1,6 +1,6 @@
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
 
 import { inspectionsDayQuerySchema } from "@/api/generated/contract";
@@ -24,7 +24,7 @@ import {
 } from "./employeeDraft";
 import { errorText, useEmployeeText } from "./employeeText";
 import { InspectionFrame } from "./InspectionFrame";
-import { SheetEditor, Summary } from "./SheetEditor";
+import { SheetEditor, Summary, type SheetExit } from "./SheetEditor";
 import { SheetTarget } from "./SheetTarget";
 import { TemplateEntry } from "./TemplateEntry";
 import styles from "./Employee.module.css";
@@ -90,7 +90,12 @@ function ScopePicker({
 }) {
   const t = useEmployeeText();
   const [selectedEnterprise, setEnterprise] = useState<string>();
-  const [storeId, setStore] = useState("");
+  const [chosenStore, setStore] = useState<string>();
+  const sheetExit = useRef<SheetExit>(null);
+  const changeScope = (next: () => void) => {
+    if (sheetExit.current) sheetExit.current.requestClose(next);
+    else next();
+  };
   const [search] = useSearchParams();
   const dateFromUrl = search.get("date");
   const [inspectionDate, setDate] = useState(() =>
@@ -115,12 +120,23 @@ function ScopePicker({
     (hasMoreEnterprises || isAccessError(enterpriseList.error)
       ? ""
       : singleEnterpriseKey(enterprises));
+  // 首次唯一选择与手选一样保留。目录重查失败或新增可见选项不能切走正在填写的卷。
+  if (selectedEnterprise === undefined && enterpriseKey)
+    setEnterprise(enterpriseKey);
   const storeList = useContextPages(identityKey, enterpriseKey);
 
   const stores =
     storeList.data?.pages.flatMap(({ items }) =>
       items.filter((item) => item.kind === "store" && item.canReadInspections),
     ) ?? [];
+  const single =
+    stores.length === 1 && !storeList.hasNextPage && storeList.isSuccess
+      ? stores[0]
+      : undefined;
+  const storeId =
+    chosenStore ??
+    (single?.kind === "store" && !single.retired ? single.storeId : "");
+  if (chosenStore === undefined && storeId) setStore(storeId);
   const allowedStore =
     !isAccessError(enterpriseList.error) &&
     !isAccessError(storeList.error) &&
@@ -141,8 +157,11 @@ function ScopePicker({
             <select
               value={enterpriseKey}
               onChange={(event) => {
-                setEnterprise(event.target.value);
-                setStore("");
+                const next = event.target.value;
+                changeScope(() => {
+                  setEnterprise(next);
+                  setStore(undefined);
+                });
               }}
             >
               <option value="">{t("choose")}</option>
@@ -168,8 +187,11 @@ function ScopePicker({
               value={storeId}
               disabled={!enterpriseKey}
               onChange={(event) => {
-                setEnterprise(enterpriseKey);
-                setStore(event.target.value);
+                const next = event.target.value;
+                changeScope(() => {
+                  setEnterprise(enterpriseKey);
+                  setStore(next);
+                });
               }}
             >
               <option value="">{t("choose")}</option>
@@ -198,7 +220,10 @@ function ScopePicker({
             <input
               type="date"
               value={inspectionDate}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                changeScope(() => setDate(next));
+              }}
             />
           </Field>
         </div>
@@ -223,6 +248,7 @@ function ScopePicker({
         <InspectionDay
           key={JSON.stringify(scope.data)}
           scope={scope.data}
+          sheetExit={sheetExit}
           orgId={orgId}
           csrfToken={csrfToken}
           identityKey={identityKey}
@@ -240,11 +266,13 @@ function ScopePicker({
 }
 
 function InspectionDay({
+  sheetExit,
   scope,
   orgId,
   csrfToken,
   identityKey,
 }: {
+  sheetExit: RefObject<SheetExit | null>;
   scope: Scope;
   orgId: string;
   csrfToken: string;
@@ -344,6 +372,7 @@ function InspectionDay({
   if (selected && !isAccessError(dayList.error))
     return (
       <SheetEditor
+        sheetExit={sheetExit}
         key={`${selected}:${allowWrite}`}
         sheetId={selected}
         identityKey={identityKey}

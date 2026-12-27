@@ -61,6 +61,9 @@ export function css() {
   });
   return (
     rules.join("") +
+    "@media (prefers-color-scheme: dark) {\n" +
+    rules[1].replace('[data-scheme="dark"]', ":root:not([data-scheme])") +
+    "}\n" +
     cssBlock(":root", {
       ...theme.metrics,
       "brand-orange": theme.brand.orange,

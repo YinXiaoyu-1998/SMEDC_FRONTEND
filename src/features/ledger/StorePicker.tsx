@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
 
@@ -19,11 +20,18 @@ export function StorePicker({ stores, selected, onChange }: StorePickerProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const all = useRef<HTMLInputElement>(null);
   const selectedSet = new Set(selected);
-  const allChecked =
-    stores.length > 0 && stores.every((name) => selectedSet.has(name));
-  const shown = stores.filter((name) =>
-    name.toLowerCase().includes(keyword.trim().toLowerCase()),
-  );
+  const term = keyword.trim().toLowerCase();
+  const shown = stores.filter((name) => name.toLowerCase().includes(term));
+  const shownSelected = shown.filter((name) => selectedSet.has(name)).length;
+  const allChecked = shown.length > 0 && shownSelected === shown.length;
+  function toggleShown() {
+    const next = new Set(selected);
+    for (const name of shown) {
+      if (allChecked) next.delete(name);
+      else next.add(name);
+    }
+    onChange([...next]);
+  }
   const summary =
     selected.length === 1
       ? selected[0]
@@ -33,8 +41,8 @@ export function StorePicker({ stores, selected, onChange }: StorePickerProps) {
 
   useEffect(() => {
     if (all.current)
-      all.current.indeterminate = selected.length > 0 && !allChecked;
-  }, [open, selected.length, allChecked]);
+      all.current.indeterminate = shownSelected > 0 && !allChecked;
+  }, [open, shownSelected, allChecked]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +53,21 @@ export function StorePicker({ stores, selected, onChange }: StorePickerProps) {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
+
+  if (
+    stores.length === 1 &&
+    selected.length === 1 &&
+    stores[0] === selected[0]
+  ) {
+    return (
+      <div className={styles.picker}>
+        <label htmlFor={id}>{t("ledger.store")}</label>
+        <output id={id} className={styles.onlyStore}>
+          {stores[0]}
+        </output>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -78,7 +101,7 @@ export function StorePicker({ stores, selected, onChange }: StorePickerProps) {
         <span className={styles.storeSummary} title={summary}>
           {summary}
         </span>
-        <span aria-hidden="true">▾</span>
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open && (
         <div
@@ -104,9 +127,14 @@ export function StorePicker({ stores, selected, onChange }: StorePickerProps) {
               type="checkbox"
               ref={all}
               checked={allChecked}
-              onChange={() => onChange(allChecked ? [] : stores)}
+              disabled={!shown.length}
+              onChange={toggleShown}
             />
-            {t("ledger.selectAllStores")}
+            {term
+              ? formatMessage(t("ledger.selectMatches"), {
+                  count: shown.length,
+                })
+              : t("ledger.selectAllStores")}
           </label>
           <div className={styles.storeList}>
             {shown.map((name) => (

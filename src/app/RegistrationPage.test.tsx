@@ -11,13 +11,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("登录页为新企业提供官方网页入口，并给已有企业员工开户指引", () => {
-  renderApp({ session: null, initialEntries: ["/login"] });
-  expect(screen.getByRole("link", { name: "注册并创建企业" })).toHaveAttribute(
-    "href",
-    "/register",
+it("登录页为新企业提供官方网页入口，并给已有企业员工开户指引", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      jsonResponse({
+        status: "start",
+        captcha: { prefix: "synthetic", sceneId: "registration-scene" },
+      }),
+    ),
   );
-  expect(screen.getByText(/联系运维开户/)).toBeInTheDocument();
+  renderApp({ session: null, initialEntries: ["/login"] });
+  expect(
+    await screen.findByRole("link", { name: "注册并创建企业" }),
+  ).toHaveAttribute("href", "/register");
+  expect(screen.getByText(/联系企业管理员开户/)).toBeInTheDocument();
 });
 
 it("已验证邮箱的本人创建首管后进入新组织权限页", async () => {

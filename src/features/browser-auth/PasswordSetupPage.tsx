@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useLoaderData } from "react-router";
 
+import { PasswordInput } from "@/ui/PasswordInput";
 import { AuthCard } from "@/app/AuthCard";
 import { appPaths } from "@/app/paths";
 import { useText } from "@/i18n/useText";
@@ -67,11 +68,13 @@ export function PasswordSetupPage() {
     );
     if (password !== passwordConfirmation) {
       setError("passwordSetup.mismatch");
+      document.getElementById("passwordConfirmation")?.focus();
       return;
     }
     const length = Array.from(password.normalize("NFC")).length;
     if (length < 8 || length > 128) {
       setError("passwordSetup.rejected");
+      document.getElementById("password")?.focus();
       return;
     }
 
@@ -119,36 +122,48 @@ export function PasswordSetupPage() {
           ))}
         </dl>
       </section>
-      <form className={styles.form} method="post" onSubmit={submit}>
+      <form
+        className={styles.form}
+        method="post"
+        onSubmit={submit}
+        onChange={() => setError(undefined)}
+      >
         <p id="password-requirements">{t("passwordSetup.requirements")}</p>
         {error && (
           <p className={styles.formError} role="alert">
             {t(error)}
           </p>
         )}
-        <label className={styles.field}>
-          <span className={styles.label}>{t("passwordSetup.newPassword")}</span>
-          <input
-            name="password"
-            type="password"
-            className={styles.input}
-            autoComplete="new-password"
-            aria-describedby="password-requirements"
-            required
-          />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>
-            {t("passwordSetup.confirmPassword")}
-          </span>
-          <input
-            name="passwordConfirmation"
-            type="password"
-            className={styles.input}
-            autoComplete="new-password"
-            required
-          />
-        </label>
+        {(["password", "passwordConfirmation"] as const).map((name) => {
+          const first = name === "password";
+          const label = t(
+            first
+              ? "passwordSetup.newPassword"
+              : "passwordSetup.confirmPassword",
+          );
+          return (
+            <div key={name} className={styles.field}>
+              <label className={styles.label} htmlFor={name}>
+                {label}
+              </label>
+              <PasswordInput
+                id={name}
+                label={label}
+                name={name}
+                className={styles.input}
+                autoComplete="new-password"
+                aria-describedby={first ? "password-requirements" : undefined}
+                aria-invalid={
+                  error ===
+                    (first
+                      ? "passwordSetup.rejected"
+                      : "passwordSetup.mismatch") || undefined
+                }
+                required
+              />
+            </div>
+          );
+        })}
         <Button type="submit" busy={busy} className={styles.submit}>
           {t("passwordSetup.submit")}
         </Button>

@@ -1,0 +1,46 @@
+/* 独立的 translate / scale 不覆盖定位用的 transform。关闭中再次打开从当前帧接续。 */
+@media (prefers-reduced-motion: no-preference) {
+  .modal,
+  .drawer,
+  .scrim {
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--motion-curve);
+  }
+  .modal {
+    --offset: 0 6px;
+    --size: 0.98;
+  }
+  .drawer {
+    --offset: 28px 0;
+  }
+  @starting-style {
+    .modal,
+    .drawer,
+    .scrim {
+      opacity: 0;
+      translate: var(--offset, none);
+      scale: var(--size, none);
+    }
+  }
+
+  .modal[data-state="closed"],
+  .drawer[data-state="closed"],
+  .scrim[data-state="closed"] {
+    opacity: 0;
+    translate: var(--offset, none);
+    scale: var(--size, none);
+    transition-duration: var(--motion-exit);
+    /* Radix 以 animationend 回收浮层。退场时不再接受点击。 */
+    animation: dismiss var(--motion-exit) step-end forwards;
+  }
+  @keyframes dismiss {
+    from {
+      pointer-events: none;
+    }
+    to {
+      pointer-events: none;
+      visibility: hidden;
+    }
+  }
+}

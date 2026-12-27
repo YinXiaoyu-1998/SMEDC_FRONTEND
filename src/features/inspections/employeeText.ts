@@ -149,6 +149,16 @@ const messages = {
     "一次最多保存 50 项，请先取消部分改动。",
     "Save up to 50 changes at a time. Revert some edits to continue.",
   ],
+  discardTitle: ["放弃这张巡检卷的改动？", "Discard changes to this sheet?"],
+  discardImpact: [
+    "未保存的答案和照片选择将丢失，已保存的内容保留。",
+    "Unsaved answers and photo selections will be lost. Saved answers will remain.",
+  ],
+  discardUnknown: [
+    "上次保存结果尚未确认。放弃本地草稿后，请重新打开巡检卷核对结果。",
+    "The last save is unconfirmed. Reopen the sheet to check the result after discarding this draft.",
+  ],
+  keepEditing: ["继续填写", "Keep editing"],
   discard: ["取消未保存改动", "Discard unsaved edits"],
   refresh: ["重读当前卷", "Reload current sheet"],
   conflict: [

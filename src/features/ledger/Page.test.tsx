@@ -276,9 +276,8 @@ describe("台账下载中心", () => {
     expect(screen.getByRole("button", { name: "查询台账" })).toBeDisabled();
     selectAllStores();
     expect(screen.getByText("选择门店和日期后查询台账。")).toBeInTheDocument();
-    const prepare = screen.getByRole("button", { name: "打包下载 ZIP" });
-    expect(prepare).toBeDisabled();
-    expect(prepare).toHaveAccessibleDescription("请先选择可下载的台账");
+    expect(screen.queryByRole("button", { name: "打包下载 ZIP" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "下一批" })).toBeNull();
     expect(coverageCalls(calls)).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText(/进货日期 · 起/), {
@@ -867,7 +866,7 @@ describe("台账下载中心", () => {
     expect(
       screen.queryByTitle("PDF 预览 · 门店A · 2026-10-01"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("选择一份可用台账核对内容。")).toBeInTheDocument();
+    expect(screen.queryByText("选择一份可用台账核对内容。")).toBeNull();
   });
 
   it("提交失败后保留确认弹窗与同一幂等键，显式重试成功", async () => {
@@ -937,9 +936,7 @@ describe("台账下载中心", () => {
       coverage: () => ({ body: { partitions: [], nextCursor: null } }),
     });
     await waitForPage("Find ledgers");
-    expect(
-      screen.getByRole("button", { name: "Prepare ZIP" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Prepare ZIP" })).toBeNull();
     expect(
       screen.getByText("Choose stores and dates to find ledgers."),
     ).toBeInTheDocument();
@@ -951,8 +948,39 @@ describe("台账下载中心", () => {
         name: "台账下载中心",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "打包下载 ZIP" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "打包下载 ZIP" })).toBeNull();
   });
+});
+
+it("唯一获授权门店直接就绪，多店搜索只切换匹配项", async () => {
+  const only = renderLedger({
+    context: () => ({ body: { ...ledgerContext(), storeNames: ["门店A"] } }),
+  });
+  await waitForPage();
+  expect(screen.getByLabelText("门店")).toHaveTextContent("门店A");
+  expect(screen.getByRole("button", { name: "查询台账" })).toBeEnabled();
+  expect(coverageCalls(only.calls)).toHaveLength(0);
+  only.unmount();
+  renderLedger();
+  await waitForPage();
+  const toggle = screen.getByRole("button", { name: "门店" });
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("checkbox", { name: "门店乙" }));
+  const search = screen.getByRole("searchbox", { name: "搜索门店" });
+  fireEvent.change(search, { target: { value: "A" } });
+  const matches = screen.getByRole("checkbox", { name: "全选匹配的 1 家门店" });
+  fireEvent.click(matches);
+  expect(toggle).toHaveTextContent("已选 2 家门店");
+  fireEvent.click(matches);
+  expect(toggle).toHaveTextContent("门店乙");
+});
+
+it("没有可选门店时只说明可行的处理方式，不展开空表和查询", async () => {
+  const { calls } = renderLedger({
+    context: () => ({ body: { ...ledgerContext(), storeNames: [] } }),
+  });
+  expect(await screen.findByRole("button", { name: "刷新门店" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "查询台账" })).toBeNull();
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(coverageCalls(calls)).toHaveLength(0);
 });

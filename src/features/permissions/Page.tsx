@@ -348,6 +348,7 @@ function PermissionsReady({
             if (blocker.state === "blocked") blocker.reset();
           },
         }}
+        destructive
         title={t("permissions.discard.title")}
         description={t("permissions.discardDescription")}
         confirmLabel={t("permissions.discard.action")}
@@ -355,6 +356,7 @@ function PermissionsReady({
       />
       <ConfirmDialog
         flow={discardFlow}
+        destructive
         title={t("permissions.discard.title")}
         description={t("permissions.discardDescription")}
         confirmLabel={t("permissions.discard.action")}

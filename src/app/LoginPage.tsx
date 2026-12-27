@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 
+import { PasswordInput } from "@/ui/PasswordInput";
+import { WebApiError } from "@/api/client";
+import { readRegistration } from "@/features/registration/api";
 import { useLogin, useSession } from "@/api/session";
 import { isAccountNotActivatedError } from "@/app/accountActivation";
 import { useAuthFeedback } from "@/app/authFeedback";
@@ -46,6 +49,24 @@ export function LoginPage() {
   // 登录成功时会话缓存先更新，用状态阻止"已登录跳回 /"抢在 next 之前生效
   const [attempting, setAttempting] = useState(false);
 
+  const submitting = useRef(false);
+  const [registration, setRegistration] = useState<"new" | "resume">();
+  const signedOut = sessionQuery.data === null;
+  useEffect(() => {
+    if (!signedOut) return;
+    const controller = new AbortController();
+    readRegistration(controller.signal).then(
+      ({ status }) => {
+        if (!controller.signal.aborted && status !== "email_in_use")
+          setRegistration(status === "start" ? "new" : "resume");
+      },
+      () => {
+        /* An unavailable enrollment service must not interrupt sign-in. */
+      },
+    );
+    return () => controller.abort();
+  }, [signedOut]);
+
   if (sessionQuery.isPending) {
     return <LoadingSkeleton />;
   }
@@ -60,6 +81,7 @@ export function LoginPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting.current) return;
 
     const trimmedEmail = email.trim();
     const nextEmailError = validateEmail(trimmedEmail);
@@ -69,7 +91,13 @@ export function LoginPage() {
     setPasswordError(nextPasswordError);
     setFormError(null);
 
-    if (nextEmailError !== null || nextPasswordError !== null) return;
+    if (nextEmailError !== null || nextPasswordError !== null) {
+      document
+        .getElementById(nextEmailError ? "login-email" : "login-password")
+        ?.focus();
+      return;
+    }
+    submitting.current = true;
 
     setAttempting(true);
     try {
@@ -83,12 +111,19 @@ export function LoginPage() {
         replace: true,
       });
     } catch (failure) {
+      submitting.current = false;
       setAttempting(false);
       if (isAccountNotActivatedError(failure)) {
         navigate(appPaths.accountNotActivated, { replace: true });
         return;
       }
-      setFormError("login.error.generic");
+      setFormError(
+        failure instanceof WebApiError &&
+          (failure.status === 401 ||
+            failure.code === "BROWSER_INVALID_CREDENTIALS")
+          ? "login.error.generic"
+          : "login.error.connection",
+      );
     }
   };
 
@@ -118,7 +153,12 @@ export function LoginPage() {
             autoComplete="email"
             className={styles.input}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            readOnly={attempting}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setEmailError(null);
+              setFormError(null);
+            }}
             aria-invalid={emailError !== null ? true : undefined}
             aria-describedby={
               emailError !== null ? "login-email-error" : undefined
@@ -139,14 +179,19 @@ export function LoginPage() {
           <label className={styles.label} htmlFor="login-password">
             {t("login.password")}
           </label>
-          <input
+          <PasswordInput
+            label={t("login.password")}
             id="login-password"
             name="password"
-            type="password"
             autoComplete="current-password"
             className={styles.input}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            readOnly={attempting}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError(null);
+              setFormError(null);
+            }}
             aria-invalid={passwordError !== null ? true : undefined}
             aria-describedby={
               passwordError !== null ? "login-password-error" : undefined
@@ -167,8 +212,20 @@ export function LoginPage() {
           {t("login.submit")}
         </Button>
       </form>
-      <a href="/register">{t("registration.title")}</a>
-      <p>{t("registration.employee")}</p>
+      <div className={styles.help}>
+        <p>{t("registration.employee")}</p>
+        {registration && (
+          <a
+            href={registration === "resume" ? "/register/verify" : "/register"}
+          >
+            {t(
+              registration === "resume"
+                ? "registration.resume"
+                : "registration.title",
+            )}
+          </a>
+        )}
+      </div>
     </AuthCard>
   );
 }

@@ -792,8 +792,8 @@ export const workflowMessages = {
     "Verification expired. Send verification again.",
   ],
   wecomVerificationRequested: [
-    "已申请验证。请在原会话核对文字和附件，再刷新连接状态。",
-    "Verification requested. Check for the message and attachment in the original conversation, then refresh the connection status.",
+    "已申请验证。请在原会话核对文字和附件。页面将在一分钟内自动检查结果。",
+    "Verification requested. Check the message and attachment in the original conversation. Results refresh automatically for one minute.",
   ],
   wecomTextFailed: ["文字发送失败", "Text delivery failed"],
   wecomFileFailed: ["附件发送失败", "Attachment delivery failed"],
@@ -846,8 +846,8 @@ export const workflowMessages = {
   wecomPairCodeTitle: ["一次性绑定码", "One-time binding code"],
   wecomPairCodeExpires: ["有效至", "Valid until"],
   wecomPairCodeHelp: [
-    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。发送后刷新连接状态，与发送人核对原会话和数字。",
-    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. Refresh the connection status and check the conversation and digits with the sender.",
+    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。页面会自动更新。出现待确认的会话后，请与发送人核对会话和数字。",
+    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. This page refreshes automatically. Check the conversation and digits with the sender before confirming.",
   ],
   wecomPairCodeDismiss: ["清除绑定码", "Clear binding code"],
   wecomPairCodeOnce: [

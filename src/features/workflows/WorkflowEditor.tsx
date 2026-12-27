@@ -7,6 +7,7 @@ import { PageSection } from "@/ui/PageSection";
 import { BusinessNotifications } from "./BusinessNotifications";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { ConfigurationSection } from "@/features/workflows/ConfigurationSection";
+import { TextField } from "./Fields";
 import { ControlSection } from "@/features/workflows/ControlSection";
 import { IntegrationSection } from "@/features/workflows/IntegrationSection";
 import { StatusSection } from "@/features/workflows/StatusSection";
@@ -399,22 +400,19 @@ function WorkflowControls({
   readonly showOrderScopeHelp: boolean;
 }) {
   const { w } = useWorkflowText();
-  const [reason, setReason] = useState("");
   const [edit, setEdit] = useState<ControlEdit | null>(null);
 
   return (
     <>
       <ControlSection
         view={view}
-        reason={reason}
-        onReasonChange={setReason}
         showOrderScopeHelp={showOrderScopeHelp}
         onRequest={(state) => {
           if (view === undefined) return;
           setEdit({
             original: view.controlState,
             state,
-            reason,
+            reason: "",
             trigger:
               document.activeElement instanceof HTMLElement
                 ? document.activeElement
@@ -430,7 +428,7 @@ function WorkflowControls({
           destructive={edit.state === "revoked"}
           trigger={edit.trigger}
           onClose={() => setEdit(null)}
-          onSaved={() => setReason("")}
+          disabled={!edit.reason.trim()}
           onSubmit={() =>
             submitEdit({
               before: { state: edit.original },
@@ -454,8 +452,17 @@ function WorkflowControls({
             fields={[
               { label: w("before"), value: w(edit.original) },
               { label: w("after"), value: w(edit.state) },
-              { label: w("reason"), value: edit.reason },
             ]}
+          />
+          <TextField
+            label={w("reason")}
+            value={edit.reason}
+            required
+            multiline
+            rows={3}
+            maxLength={2000}
+            hint={edit.reason.trim() ? w("reasonHint") : w("reasonRequired")}
+            onChange={(reason) => setEdit({ ...edit, reason })}
           />
         </WorkflowEditDialog>
       )}

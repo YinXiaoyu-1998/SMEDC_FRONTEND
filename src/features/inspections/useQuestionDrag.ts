@@ -1,3 +1,4 @@
+import theme from "../../../design/theme.json";
 import {
   useEffect,
   useLayoutEffect,
@@ -90,12 +91,12 @@ export function useQuestionDrag(
     const reduceMotion =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     // Measure the new layout before starting any animations on the cards.
+    for (const card of positions.keys()) cancelAnimations(card);
+    if (reduceMotion) return;
     const offsets = Array.from(positions, ([card, before]) => {
-      cancelAnimations(card);
       const after = card.getBoundingClientRect();
       return { card, x: before.left - after.left, y: before.top - after.top };
     });
-    if (reduceMotion) return;
     for (const { card, x, y } of offsets) {
       if (!x && !y) continue;
       const layer = card === grabbed ? { zIndex: 1 } : {};
@@ -104,7 +105,10 @@ export function useQuestionDrag(
           { ...layer, transform: `translate3d(${x}px, ${y}px, 0)` },
           { ...layer, transform: "translate3d(0, 0, 0)" },
         ],
-        { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+        {
+          duration: parseFloat(theme.metrics["motion-enter"]),
+          easing: theme.metrics["motion-curve"],
+        },
       );
     }
   });

@@ -30,6 +30,7 @@ export interface PanelProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly onRequestClose: () => void;
+  readonly onClosed?: () => void;
   readonly footer?: ReactNode;
   readonly children: ReactNode;
   readonly returnFocusRef?: RefObject<HTMLElement | null>;
@@ -41,6 +42,7 @@ export function Panel({
   title,
   subtitle,
   onRequestClose,
+  onClosed,
   footer,
   children,
   returnFocusRef,
@@ -51,11 +53,12 @@ export function Panel({
   const opener = useRef<HTMLElement | null>(null);
 
   const handleCloseAutoFocus = (event: Event) => {
+    onClosed?.();
     const explicit = returnFocusRef?.current;
     const target = explicit?.isConnected ? explicit : opener.current;
     if (!target?.isConnected) return;
     event.preventDefault();
-    target.focus();
+    target.focus({ preventScroll: true });
   };
 
   return (

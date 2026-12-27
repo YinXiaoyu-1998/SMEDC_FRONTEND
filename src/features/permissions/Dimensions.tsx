@@ -82,6 +82,7 @@ export function DimensionsSection() {
         </div>
         <DataTable<PermissionDimension>
           className={styles.catalogTable}
+          stackWhenNarrow
           columns={[
             {
               id: "name",

@@ -1,8 +1,15 @@
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  type RefObject,
+} from "react";
 
 import { WebApiError } from "@/api/client";
+import { useDrawerExit } from "@/ui/useDrawerExit";
 import { ActionButton } from "@/ui/ActionButton";
 
 import {
@@ -63,7 +70,11 @@ export function Summary({
   );
 }
 
+export interface SheetExit {
+  requestClose: (next: () => void) => void;
+}
 export function SheetEditor({
+  sheetExit,
   sheetId,
   identityKey,
   scope,
@@ -78,6 +89,7 @@ export function SheetEditor({
   onChange,
   onVoid,
 }: {
+  sheetExit: RefObject<SheetExit | null>;
   sheetId: string;
   identityKey: string;
   scope: Scope;
@@ -330,14 +342,27 @@ export function SheetEditor({
     setReview(undefined);
   }
 
+  const exit = useDrawerExit({
+    dirty: !blocked && (entries.length > 0 || orphaned.length > 0 || !!attempt),
+    busy: busy || uploading !== undefined || (actionBusy && !blocked),
+    onDiscard: discardDraft,
+    labels: {
+      title: t("discardTitle"),
+      description: t(attempt ? "discardUnknown" : "discardImpact"),
+      keep: t("keepEditing"),
+      discard: t("discard"),
+    },
+  });
+  useImperativeHandle(sheetExit, () => ({ requestClose: exit.requestClose }));
   return (
     <section className={styles.editor}>
+      {exit.confirmation}
       <div className={styles.row}>
         <ActionButton
           label={t("close")}
           variant="secondary"
-          disabled={busy || (actionBusy && !blocked)}
-          onRun={onClose}
+          disabled={busy || uploading !== undefined || (actionBusy && !blocked)}
+          onRun={() => exit.requestClose(onClose)}
         />
         {!canFill && <span className={styles.pill}>{t("readOnly")}</span>}
       </div>
@@ -514,7 +539,7 @@ export function SheetEditor({
                   label={t("discard")}
                   disabled={disabled}
                   variant="secondary"
-                  onRun={discardDraft}
+                  onRun={() => exit.requestClose()}
                 />
               )}
               {changes.length > 50 && (

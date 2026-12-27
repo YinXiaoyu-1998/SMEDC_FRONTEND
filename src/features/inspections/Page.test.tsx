@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type {
@@ -210,7 +216,7 @@ it.each([true, false])(
     );
     if (hasStore) {
       await screen.findByRole("option", { name: "东门店" });
-      expect(screen.getByLabelText("门店")).toHaveValue("");
+      expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
       expect(screen.queryByRole("button", { name: "加载更多" })).toBeNull();
     } else {
       expect(screen.getByLabelText("门店")).toBeDisabled();
@@ -937,4 +943,85 @@ it("selects and reuses the 41st authorized photo across sheets without uploading
   fireEvent.click(await screen.findByRole("button", { name: "查看 晚班" }));
   await screen.findByLabelText("原图");
   expect(screen.queryByLabelText("复用照片 · 原图")).not.toBeInTheDocument();
+});
+
+it("单店自动读卷，改日期或返回前保留未保存答案，确认后才离开", async () => {
+  vi.stubGlobal("fetch", mockInspectionApi(true));
+  renderApp({
+    session: inspectingEmployeeSession,
+    initialEntries: [`/inspections?date=${scope.inspectionDate}`],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看 卫生巡检" }));
+  const note = await screen.findByRole("textbox", { name: "评价" });
+  fireEvent.change(note, { target: { value: "待复核" } });
+  const date = screen.getByLabelText("巡检日期");
+  fireEvent.change(date, { target: { value: "2026-11-24" } });
+  fireEvent.click(await screen.findByRole("button", { name: "继续填写" }));
+  expect(date).toHaveValue(scope.inspectionDate);
+  expect(note).toHaveValue("待复核");
+  fireEvent.click(screen.getByRole("button", { name: "返回列表" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "取消未保存改动" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: "查看 卫生巡检" }),
+  ).toBeInTheDocument();
+});
+
+it("单店自动选中后，重查暂时失败或新增门店不打断填写", async () => {
+  let mode = "initial";
+  vi.stubGlobal(
+    "fetch",
+    mockInspectionApi(true, (url) => {
+      if (
+        !url.pathname.endsWith("/context") ||
+        !url.searchParams.has("enterpriseKey") ||
+        url.searchParams.has("inspectionDate")
+      )
+        return;
+      if (mode === "fail")
+        return jsonResponse(
+          { error: { code: "INTERNAL_ERROR", message: "busy" } },
+          500,
+        );
+      if (mode === "more")
+        return jsonResponse({
+          items: [1, 2].map((n) => ({
+            kind: "store",
+            enterpriseKey: scope.enterpriseKey,
+            enterpriseName: "样例企业",
+            storeId: id(n),
+            officialName: n === 1 ? "东门店" : "西门店",
+            retired: false,
+            canReadInspections: true,
+            canFillInspections: true,
+            canManageInspectionTemplates: false,
+          })),
+          nextCursor: null,
+        });
+    }),
+  );
+  const { queryClient } = renderApp({
+    session: inspectingEmployeeSession,
+    initialEntries: [`/inspections?date=${scope.inspectionDate}`],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看 卫生巡检" }));
+  const note = await screen.findByRole("textbox", { name: "评价" });
+  fireEvent.change(note, { target: { value: "未提交的答案" } });
+  for (const next of ["fail", "more"]) {
+    mode = next;
+    await act(async () => {
+      await queryClient.refetchQueries({
+        predicate: (q) =>
+          q.queryKey[2] === "context" && q.queryKey[3] === scope.enterpriseKey,
+      });
+    });
+    if (mode === "fail") await screen.findByRole("alert");
+    else await screen.findByRole("option", { name: "西门店" });
+    expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+    expect(screen.getByRole("textbox", { name: "评价" })).toHaveValue(
+      "未提交的答案",
+    );
+  }
 });
