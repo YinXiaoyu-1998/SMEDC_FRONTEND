@@ -8,8 +8,8 @@ const messages = {
     "No inspection templates available to manage.",
   ],
   unavailable: [
-    "当前账号没有模板维护权限。",
-    "This account has no template maintenance access.",
+    "当前账号没有模板维护权限。请确认登录的账号和企业，或联系管理员开通权限。",
+    "This account can’t manage inspection templates. Check your account and organization, or ask your administrator for access.",
   ],
   create: ["新建模板", "New template"],
   createActive: ["创建并启用", "Create and activate"],

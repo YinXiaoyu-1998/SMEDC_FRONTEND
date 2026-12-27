@@ -11,6 +11,10 @@ const messages = {
     "Select an enterprise, store, and inspection date.",
   ],
   retired: ["已停用", "Retired"],
+  noSheetAccess: [
+    "当前账号无权查看巡检卷。请确认登录的账号和企业，或联系管理员开通门店巡检权限。",
+    "This account can’t view inspection sheets. Check your account and organization, or ask your administrator for store inspection access.",
+  ],
   unavailable: [
     "当前范围没有可查看的巡检。",
     "Inspections are unavailable for this selection.",

@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { inspectionsDayQuerySchema } from "@/api/generated/contract";
 import { useSession } from "@/api/session";
+import { canAccessInspections } from "@/app/paths";
 import { singleEnterpriseKey } from "@/features/singleEnterpriseKey";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
@@ -23,7 +24,7 @@ import {
   type ReusablePhoto,
 } from "./employeeDraft";
 import { errorText, useEmployeeText } from "./employeeText";
-import { InspectionFrame } from "./InspectionFrame";
+import { InspectionAccessNotice, InspectionFrame } from "./InspectionFrame";
 import { SheetEditor, Summary, type SheetExit } from "./SheetEditor";
 import { SheetTarget } from "./SheetTarget";
 import { TemplateEntry } from "./TemplateEntry";
@@ -40,10 +41,11 @@ function today() {
 
 export function InspectionsPage() {
   const { t } = useText();
+  const labels = useEmployeeText();
   const session = useSession().data;
   return (
     <InspectionFrame title={t("pages.inspections.title")}>
-      {session?.canReadInspections && (
+      {session && canAccessInspections(session) ? (
         <ScopePicker
           key={JSON.stringify([
             session.identity.orgId,
@@ -56,6 +58,8 @@ export function InspectionsPage() {
             session.identity.userAccountId,
           ])}
         />
+      ) : (
+        <InspectionAccessNotice message={labels("noSheetAccess")} />
       )}
     </InspectionFrame>
   );
