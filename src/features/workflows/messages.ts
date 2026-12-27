@@ -186,9 +186,13 @@ export const workflowMessages = {
     "分组名称不得重复，每组需有门店，同一门店只能属于一组，且必须在处理范围内。",
     "Group names must be unique, each group needs stores, and each selected store can belong to only one group.",
   ],
-  mailInvalid: [
-    "启用邮件需填写允许的发件人和有效收件人（最多 20 个，不得重复）。",
-    "Enabled email requires an allowed sender and valid recipients (up to 20, without duplicates).",
+  mailDisabled: [
+    "自动任务暂不支持邮件通知，请使用企业微信",
+    "Email notifications are unavailable for automated tasks. Please use WeCom.",
+  ],
+  mailHistory: [
+    "查看历史邮件地址（只读）",
+    "View previous email addresses (read-only)",
   ],
   datasets: ["采集数据", "Datasets"],
   business: ["营业数据", "Business data"],
@@ -227,12 +231,6 @@ export const workflowMessages = {
     "按来源账号、店铺和评价编号精确排除；不会将忽略项伪装为已完成。",
     "Exclude exact source account, store and review identities. Ignored records are never represented as completed actions.",
   ],
-  draftNotification: ["新稿邮件通知", "New draft email notification"],
-  draftNotificationScope: [
-    "邮件只包含自动回复白名单内的新稿。关闭自动回复后不发邮件。",
-    "Emails include only new drafts for stores on the automatic reply whitelist. Turning off automatic replies also stops these emails.",
-  ],
-  delivery: ["驾驶舱邮件交付", "Cockpit email delivery"],
   dailyNotice: ["入库结果企业微信通知", "WeCom ingestion results"],
   dailyNoticeHelp: [
     "每轮定时任务结束后，所有选中会话都会收到整轮同步和入库详情，包括失败与阻塞原因。不会发送原始数据。",
@@ -240,8 +238,8 @@ export const workflowMessages = {
   ],
   reviewNotice: ["新稿企业微信通知", "WeCom draft notifications"],
   reviewNoticeHelp: [
-    "按门店发送与新稿邮件相同的内容。仅限自动回复白名单内的门店，无新稿时不发送。邮件可独立开关。",
-    "Send the same content as draft emails, grouped by store. Only stores with automatic replies can send new drafts. Email is independent.",
+    "按门店发送新稿，仅限自动回复白名单内的门店。没有新稿时不发送。",
+    "Send new drafts grouped by store. Only stores on the automatic reply whitelist with new drafts are included.",
   ],
   ledgerNotice: ["企业微信自动投递", "Automatic WeCom delivery"],
   ledgerNoticeHelp: [
@@ -366,9 +364,7 @@ export const workflowMessages = {
   wecom: ["发送企业微信驾驶舱", "Send the cockpit via WeCom"],
 
   group: ["群聊", "Group chat"],
-  mailEnabled: ["启用邮件", "Enable email"],
-  recipients: ["收件人（每行一个）", "Recipients (one per line)"],
-  allowedSender: ["允许的发件邮箱", "Allowed sender email"],
+  recipients: ["收件人", "Recipients"],
   groups: ["可选门店分组", "Optional store groups"],
   groupName: ["分组名称", "Group name"],
   ungrouped: [
@@ -376,8 +372,8 @@ export const workflowMessages = {
     "Ungrouped selected stores remain included in the cockpit.",
   ],
   localReport: [
-    "邮件和企业微信都关闭时，驾驶舱仍会生成并保存在本机。",
-    "When email and WeCom are both off, the cockpit is generated and saved locally.",
+    "关闭企业微信交付后，驾驶舱仍会生成并保存在本机。",
+    "The cockpit is generated and saved locally even when WeCom delivery is off.",
   ],
   preview: ["核对本次变更", "Review this change"],
   before: ["变更前", "Before"],
@@ -393,7 +389,7 @@ export const workflowMessages = {
   download: ["下载经营数据", "Download business data"],
   review_sync: ["采集评价", "Collect reviews"],
   review_publish: ["公开发布回复", "Publish public replies"],
-  email: ["发送邮件", "Send email"],
+  email: ["历史邮件", "Past email"],
   purpose: ["用途", "Purpose"],
   review_drafts: ["评价新稿通知", "Review draft notification"],
   weekly_report: ["驾驶舱交付", "Weekly cockpit delivery"],
@@ -459,6 +455,14 @@ export const workflowMessages = {
   permissions: ["资料访问权限", "Data access permissions"],
   workspace: ["本机工作目录", "Local workspace"],
   dependencies: ["依赖工具", "Dependencies"],
+  mailCheckHistory: [
+    "此项为历史检查，现已无需连接邮箱。",
+    "This is a past check. An email connection is no longer required.",
+  ],
+  mailNoDispatch: [
+    "邮件通知已停用。请仅核对历史记录，勿重发。",
+    "Email notifications are off. Check past records only. Do not resend.",
+  ],
   email_identity: ["发件身份", "Sender identity"],
   sent_mail_lookup: ["已发送邮件核对", "Sent mail lookup"],
   wecom_cli: ["企业微信命令行工具", "WeCom CLI"],
@@ -545,7 +549,7 @@ export const workflowMessages = {
   ],
   pendingHelp: [
     "请先在执行电脑的智能体中核对这些操作是否已完成，以免重复执行。",
-    "Check in the agent on the assigned computer whether these actions completed before trying them again.",
+    "Use the agent on the assigned computer to check whether these actions completed and avoid duplicate requests.",
   ],
   settled_only: ["已结账完整营业日", "Complete settled business day"],
   exclude_source_record: [

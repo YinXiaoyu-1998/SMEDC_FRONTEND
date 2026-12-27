@@ -111,16 +111,24 @@ export async function listStores(
   );
 }
 
+// 请求新版只读策略和历史动作派发标记。未声明版本的旧客户端仍接收原响应结构。
+function workflowRequest(client: WorkflowClient) {
+  return {
+    method: "POST",
+    workflowPolicyVersion: 1,
+    params: { orgId: client.orgId },
+    csrfToken: client.csrfToken,
+  } as const;
+}
+
 export async function listWorkflowPage(
   client: WorkflowClient,
   body: WorkflowsListEnterpriseWorkflowsBody,
 ): Promise<WorkflowsListEnterpriseWorkflowsResponse> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.listEnterpriseWorkflows"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body,
     },
     workflowsListEnterpriseWorkflowsResponseSchema,
@@ -165,10 +173,8 @@ export async function readEnterpriseWorkflow(
 ): Promise<WorkflowView> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.getEnterpriseWorkflow"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body,
     },
     workflowsGetEnterpriseWorkflowResponseSchema,
@@ -181,10 +187,8 @@ export async function readWorkflowStatus(
 ): Promise<WorkflowsGetWorkflowStatusResponse> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.getWorkflowStatus"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body,
     },
     workflowsGetWorkflowStatusResponseSchema,
@@ -197,10 +201,8 @@ export async function prepareWorkflowChange(
 ): Promise<WorkflowsPrepareEnterpriseWorkflowChangeResponse> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.prepareEnterpriseWorkflowChange"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body,
     },
     workflowsPrepareEnterpriseWorkflowChangeResponseSchema,
@@ -213,10 +215,8 @@ export async function saveWorkflowChange(
 ): Promise<WorkflowsSaveEnterpriseWorkflowResponse> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.saveEnterpriseWorkflow"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body,
     },
     workflowsSaveEnterpriseWorkflowResponseSchema,
@@ -231,10 +231,8 @@ export async function runWecomRobotOperation(
 ): Promise<WeComRobotResponse> {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.wecomRobots"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       ...(signal === undefined ? {} : { signal }),
       body: workflowsWecomRobotsBodySchema.parse({ enterpriseKey, operation }),
     },
@@ -261,10 +259,8 @@ export async function readWorkflowActions(
 
   const response = await requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.recordWorkflowAction"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body: {
         workflowId,
         operation: { kind: "get", actionIds: [...actionIds] },
@@ -286,10 +282,8 @@ export function wecomNotifications(
 ) {
   return requestWebApi(
     {
-      method: "POST",
+      ...workflowRequest(client),
       path: webApiRoutes["workflows.wecomNotifications"].path,
-      params: { orgId: client.orgId },
-      csrfToken: client.csrfToken,
       body: workflowsWecomNotificationsBodySchema.parse(body),
     },
     workflowsWecomNotificationsResponseSchema,

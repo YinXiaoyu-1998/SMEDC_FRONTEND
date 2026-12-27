@@ -104,35 +104,41 @@ export function WeeklyDeliveryResults({
         />
       )}
       <div className={styles.stack}>
-        {Array.from(actions.values(), ({ actionId, identity, state }) => (
-          <div className={styles.subpanel} key={actionId}>
-            <strong>
-              {w(identity.kind)} · {w(state)}
-            </strong>
-            {identity.kind === "wecom" ? (
-              <>
-                <WeComDestinationDetails
-                  botId={identity.botId}
-                  targets={[identity.target]}
-                  discovery={discovery}
-                />
+        {Array.from(
+          actions.values(),
+          ({ actionId, identity, state, dispatch }) => (
+            <div className={styles.subpanel} key={actionId}>
+              <strong>
+                {w(identity.kind)} · {w(state)}
+              </strong>
+              {identity.kind === "email" && dispatch === "not_applicable" ? (
+                <p className={styles.hint}>{w("mailNoDispatch")}</p>
+              ) : null}
+              {identity.kind === "wecom" ? (
+                <>
+                  <WeComDestinationDetails
+                    botId={identity.botId}
+                    targets={[identity.target]}
+                    discovery={discovery}
+                  />
+                  <RecordDetails
+                    fields={[{ label: w("part"), value: w(identity.part) }]}
+                  />
+                </>
+              ) : identity.kind === "email" ? (
                 <RecordDetails
-                  fields={[{ label: w("part"), value: w(identity.part) }]}
+                  fields={[
+                    { label: w("sender"), value: identity.sender },
+                    {
+                      label: w("recipients"),
+                      value: identity.recipients.join("\n"),
+                    },
+                  ]}
                 />
-              </>
-            ) : identity.kind === "email" ? (
-              <RecordDetails
-                fields={[
-                  { label: w("allowedSender"), value: identity.sender },
-                  {
-                    label: w("recipients"),
-                    value: identity.recipients.join("\n"),
-                  },
-                ]}
-              />
-            ) : null}
-          </div>
-        ))}
+              ) : null}
+            </div>
+          ),
+        )}
       </div>
       {results.hasNextPage ? (
         <ActionButton
