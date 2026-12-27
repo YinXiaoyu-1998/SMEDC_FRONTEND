@@ -259,6 +259,12 @@ const routes: readonly RouteDefinition[] = [
     pattern: /\/permissions\/accounts\/[^/]+$/,
   },
   { name: "accounts.list", method: "GET", pattern: /\/permissions\/accounts$/ },
+  { name: "workforce.query", method: "POST", pattern: /\/workforce\/query$/ },
+  {
+    name: "workforce.command",
+    method: "POST",
+    pattern: /\/workforce\/command$/,
+  },
   {
     name: "documents.update",
     method: "PATCH",
@@ -834,6 +840,70 @@ async function openTab(name: string) {
 }
 
 describe("权限设置页", () => {
+  it.each([false, true])(
+    "allows an active store grant to be changed with an inherited inactive store grant (revoke inactive: %s)",
+    async (revokeInactive) => {
+      const inactiveId = "0977be3d-2f62-4375-b7c1-5b13aaee4319";
+      const activeId = "a579077a-d3fb-45b0-98fc-cb4aaf5538ba";
+      const label = "已停用或不可选门店 · " + inactiveId;
+      const { fetchMock } = renderPermissions({
+        overrides: {
+          "workforce.query": () =>
+            jsonResponse({
+              action: "access",
+              version: "7",
+              storeIds: [inactiveId, activeId],
+              stores: [{ storeId: activeId, name: "一号店" }],
+            }),
+          "workforce.command": () => jsonResponse({ ok: true, version: "8" }),
+        },
+      });
+      await openTab("账号授权");
+      const row = await screen.findByRole("row", { name: /张三/ });
+      fireEvent.click(within(row).getByRole("button", { name: "编辑" }));
+      const account = await screen.findByRole("dialog", {
+        name: "编辑账号授权",
+      });
+      fireEvent.click(
+        within(account).getByRole("button", { name: "人事管理门店" }),
+      );
+      const panel = await screen.findByRole("dialog", { name: "人事管理门店" });
+      await within(panel).findByText(label);
+      fireEvent.click(
+        within(panel).getByRole("button", { name: "人事管理门店" }),
+      );
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "一号店" }));
+      if (revokeInactive)
+        fireEvent.click(
+          within(panel).getByRole("button", {
+            name: "撤销门店授权 · " + label,
+          }),
+        );
+      fireEvent.click(within(panel).getByRole("button", { name: "保存" }));
+      const confirm = await screen.findByRole("dialog", {
+        name: "确认本次变更",
+      });
+      expect(within(confirm).getByText(label + " · 一号店")).toBeVisible();
+      expect(
+        within(confirm).getByText(revokeInactive ? "无权限" : label),
+      ).toBeVisible();
+      fireEvent.click(
+        within(confirm).getByRole("button", { name: "确认变更" }),
+      );
+      await waitFor(() =>
+        expect(bodyOf(fetchMock, "POST", /\/workforce\/command$/)).toEqual([
+          {
+            action: "set_access",
+            enterpriseKey: "ent-1",
+            userAccountId: "employee-1",
+            expectedVersion: "7",
+            storeIds: revokeInactive ? [] : [inactiveId],
+          },
+        ]),
+      );
+    },
+  );
+
   it("加载时读取同一版本的全部分区，固定类别排在首位并默认选中", async () => {
     const { fetchMock } = renderPermissions();
 
@@ -1770,7 +1840,9 @@ describe("权限设置页", () => {
       "href",
       "/admin/org-9/permissions",
     );
-    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    const urls = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => !url.endsWith("/workforce/context"));
     expect(urls.every((url) => url.includes("/orgs/org-9/permissions/"))).toBe(
       true,
     );

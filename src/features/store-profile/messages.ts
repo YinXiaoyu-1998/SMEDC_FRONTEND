@@ -3,9 +3,50 @@ import type { TextDictionary } from "@/i18n/text";
 // 门店资料页与详情抽屉的业务文案；由 i18n/messages 合并进全局字典。
 // 值顺序固定为 [中文, English]；{name} 占位符由 formatMessage 填充。
 export const storeProfileMessages = {
+  "storeProfile.businessDay.title": ["营业日", "Business day"],
+  "storeProfile.businessDay.edit": ["设置营业时间", "Set business hours"],
+  "storeProfile.businessDay.window": ["营业时间", "Business hours"],
+  "storeProfile.businessDay.default": [
+    "默认上海自然日",
+    "Default Shanghai calendar day",
+  ],
+  "storeProfile.businessDay.effectiveFrom": [
+    "营业日生效日期",
+    "Business day effective date",
+  ],
+  "storeProfile.businessDay.start": ["开始时刻", "Opening time"],
+  "storeProfile.businessDay.end": ["结束时刻", "Closing time"],
+  "storeProfile.businessDay.endDay": ["结束日期", "Closing date"],
+  "storeProfile.businessDay.sameDay": ["当日", "Same day"],
+  "storeProfile.businessDay.nextDay": ["次日", "Next day"],
+  "storeProfile.businessDay.invalid": [
+    "营业时长必须大于零且不超过 24 小时。",
+    "Business hours must span more than zero and no more than 24 hours.",
+  ],
+  "storeProfile.businessDay.preview": ["预览影响", "Preview impact"],
+  "storeProfile.businessDay.range": ["{start} 至 {end}", "{start} to {end}"],
+  "storeProfile.businessDay.warning": [
+    "请核对这些日期已发布的班表，再重新发布。",
+    "Review and republish the schedules for these dates.",
+  ],
+  "storeProfile.businessDay.noImpact": [
+    "此变更未影响已发布的未来班表。",
+    "No published future schedules are affected.",
+  ],
+  "storeProfile.businessDay.saved": [
+    "营业日设置已保存",
+    "Business day settings saved",
+  ],
+  "storeProfile.businessDay.history": ["历次设置", "Settings history"],
+  "storeProfile.businessDay.noHistory": [
+    "尚无自定义营业日设置",
+    "No custom business day settings",
+  ],
+  "storeProfile.businessDay.version": ["版本 {version}", "Version {version}"],
+
   "storeProfile.subtitle": [
-    "查看并维护各门店的面积、位置、租金变化与平面图。",
-    "View and maintain each store's area, location, rent changes and floor plans.",
+    "查看并维护各门店的营业时间、面积、位置、租金变化与平面图。",
+    "View and maintain each store's business hours, area, location, rent changes and floor plans.",
   ],
   "storeProfile.enterprise": ["业务企业", "Business"],
   "storeProfile.enterprisePlaceholder": ["请选择业务企业", "Choose a business"],
@@ -19,8 +60,8 @@ export const storeProfileMessages = {
     "{readable} readable · {writable} editable",
   ],
   "storeProfile.scopeNote": [
-    "按所选日期查看面积和租金。位置、层数和平面图始终显示当前资料。",
-    "Area and rent are shown for the selected date. Location, floors and plans always reflect current data.",
+    "按所选日期查看营业时间、面积和租金。位置、层数和平面图始终显示当前资料。",
+    "Business hours, area and rent are shown for the selected date. Location, floors and plans always reflect current data.",
   ],
   "storeProfile.matches": ["匹配 {count} 家", "{count} matched"],
   "storeProfile.status": ["门店状态", "Store status"],
@@ -29,8 +70,8 @@ export const storeProfileMessages = {
   "storeProfile.status.all": ["全部门店", "All stores"],
   "storeProfile.asOf": ["查询日期（上海）", "As of (Shanghai)"],
   "storeProfile.detailDate": [
-    "面积和租金按 {date} 显示。",
-    "Area and rent as of {date}.",
+    "营业时间、面积和租金按 {date} 显示。",
+    "Business hours, area and rent as of {date}.",
   ],
   "storeProfile.historical": [
     "历史或已停用门店仅可查看。",

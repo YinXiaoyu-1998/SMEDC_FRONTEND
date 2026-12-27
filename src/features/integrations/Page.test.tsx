@@ -16,6 +16,11 @@ function mockDirectory(enterprises = [first], enabled = true) {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url.includes("/workforce/"))
+        return jsonResponse(
+          { error: { code: "NOT_FOUND", message: "Unavailable" } },
+          404,
+        );
       if (url.endsWith("/permissions/enterprises")) {
         calls.push("enterprises");
         return jsonResponse({ authorizationVersion: "1", enterprises });

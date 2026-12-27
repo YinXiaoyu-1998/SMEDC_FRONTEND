@@ -13,6 +13,13 @@ import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
 
 const session = { ...employeeSession, canUseOrgSkills: true };
+function unavailableWorkforce() {
+  return jsonResponse(
+    { error: { code: "NOT_FOUND", message: "Unavailable" } },
+    404,
+  );
+}
+
 const skillsUrl = "/api/web/v1/org-skills";
 const now = "2026-12-10T02:23:00.000Z";
 const shared = {
@@ -71,13 +78,17 @@ afterEach(() => {
 
 describe("共享技能", () => {
   it("旧会话没有入口，直接访问也不会请求目录", () => {
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>(async () => unavailableWorkforce());
     vi.stubGlobal("fetch", fetchMock);
     renderApp({ session: employeeSession, initialEntries: ["/org-skills"] });
 
     expect(screen.queryByRole("link", { name: "共享技能" })).toBeNull();
     expect(screen.getByText("403")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.filter(
+        ([url]) => !String(url).endsWith("/workforce/context"),
+      ),
+    ).toEqual([]);
   });
 
   it("员工可查找和下载两种来源，维护仅限服务端授权的共享条目", async () => {
@@ -190,7 +201,9 @@ describe("共享技能", () => {
 
   it("上传发送 ZIP 和 CSRF，显示校验细节并可用新 ZIP 重试", async () => {
     let valid = false;
-    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      if (String(url).endsWith("/workforce/context"))
+        return unavailableWorkforce();
       if (init?.method === "POST") {
         if (valid) return jsonResponse({ skill: shared });
         return jsonResponse(
@@ -226,14 +239,16 @@ describe("共享技能", () => {
     );
     expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
     expect(
-      fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url) === skillsUrl && init?.method === "POST",
+      ),
     ).toBe(false);
     const file = uploadFile("上传并共享");
     const error = await screen.findByRole("alert");
     expect(error).toHaveTextContent("至少有 501 个文件，最多允许 500 个文件");
     expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
     const call = fetchMock.mock.calls.find(
-      ([, init]) => init?.method === "POST",
+      ([url, init]) => String(url) === skillsUrl && init?.method === "POST",
     );
     expect(call?.[0]).toBe(skillsUrl);
     checkMultipart(call?.[1], file);
@@ -249,7 +264,9 @@ describe("共享技能", () => {
   });
 
   it("撤下结果未知时刷新目录，阻止重复确认", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      if (String(url).endsWith("/workforce/context"))
+        return unavailableWorkforce();
       if (init?.method === "DELETE") throw new TypeError("network");
       return jsonResponse({ skills: [shared] });
     });
@@ -306,6 +323,8 @@ describe("共享技能", () => {
     let current = shared;
     let removed = false;
     const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      if (String(url).endsWith("/workforce/context"))
+        return unavailableWorkforce();
       if (init?.method === "POST") {
         current = updated;
         return jsonResponse(
@@ -347,7 +366,8 @@ describe("共享技能", () => {
     ).toBeDisabled();
     expect(await within(drawer).findByText("最新盘点说明")).toBeVisible();
     const replaceCall = fetchMock.mock.calls.find(
-      ([, init]) => init?.method === "POST",
+      ([url, init]) =>
+        String(url).startsWith(skillsUrl + "/") && init?.method === "POST",
     );
     const replaceUrl = new URL(String(replaceCall?.[0]), "https://smedc.local");
     expect(replaceUrl.pathname).toBe(`${skillsUrl}/shared-id`);

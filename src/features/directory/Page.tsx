@@ -1,3 +1,5 @@
+import { useSession } from "@/api/session";
+import { AttendanceIdentity } from "./AttendanceIdentity";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WebApiError } from "@/api/client";
@@ -131,6 +133,8 @@ export function DirectoryPage() {
     loading,
   } = useAdminEnterprises();
   const { orgId } = client;
+  const workforceClient = useSession().data;
+  const [identityBusy, setIdentityBusy] = useState(false);
   const { choice, remember } = useEnterpriseChoice();
   const { locale } = useText();
   const queryClient = useQueryClient();
@@ -203,7 +207,7 @@ export function DirectoryPage() {
       setSuccess(L(["门店已新增", "Store added"]));
     },
   });
-  const busy = pendingAction !== null || createStore.isPending;
+  const busy = pendingAction !== null || createStore.isPending || identityBusy;
   const employeeQueryScope = [
     "directory-employees",
     orgId,
@@ -1072,6 +1076,18 @@ export function DirectoryPage() {
                 onSubmit={save}
               >
                 {employeeFields}
+                {workforceClient && editing.status === "active" && (
+                  <AttendanceIdentity
+                    key={enterprise + "/" + editing.employeeUid}
+                    client={workforceClient}
+                    enterpriseKey={enterprise}
+                    employeeUid={editing.employeeUid}
+                    name={editing.name}
+                    hasStore={!!editing.scope.storeId}
+                    disabled={busy}
+                    onBusyChange={setIdentityBusy}
+                  />
+                )}
                 {editorError}
               </FormDrawer>
             )}

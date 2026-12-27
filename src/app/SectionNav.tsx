@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 
 import { AdminIcon } from "@/ui/AdminIcon";
 import { appPaths } from "@/app/paths";
@@ -11,6 +11,8 @@ export interface SectionNavItem {
   readonly to: string;
   readonly label: string;
   readonly icon: ReactNode;
+  readonly matchPrefix?: string;
+  readonly exclude?: string;
 }
 
 /**
@@ -24,17 +26,40 @@ export function SectionNav({
   readonly label: string;
   readonly items: readonly SectionNavItem[];
 }) {
-  const linkClassName = ({ isActive }: { readonly isActive: boolean }) =>
-    isActive ? `${styles.link} ${styles.active}` : styles.link;
+  const { pathname } = useLocation();
+  const inSection = (item: SectionNavItem) =>
+    item.matchPrefix !== undefined &&
+    pathname.startsWith(item.matchPrefix) &&
+    pathname !== item.exclude;
 
   return (
     <nav className={styles.nav} aria-label={label}>
-      {items.map((item) => (
-        <NavLink key={item.to} to={item.to} className={linkClassName}>
-          {item.icon}
-          {item.label}
-        </NavLink>
-      ))}
+      {items.map((item) =>
+        item.matchPrefix ? (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={
+              inSection(item) ? `${styles.link} ${styles.active}` : styles.link
+            }
+            aria-current={inSection(item) ? "location" : undefined}
+          >
+            {item.icon}
+            {item.label}
+          </Link>
+        ) : (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              isActive ? `${styles.link} ${styles.active}` : styles.link
+            }
+          >
+            {item.icon}
+            {item.label}
+          </NavLink>
+        ),
+      )}
     </nav>
   );
 }
@@ -46,9 +71,13 @@ export function SectionNav({
 export function OperationsSectionNav({
   inspectionPath,
   showStoreProfiles = false,
+  showWorkforce = false,
+  showSelfAttendance = false,
 }: {
   readonly inspectionPath: string | null;
   readonly showStoreProfiles?: boolean;
+  readonly showWorkforce?: boolean;
+  readonly showSelfAttendance?: boolean;
 }) {
   const { t } = useText();
 
@@ -65,6 +94,26 @@ export function OperationsSectionNav({
                 icon: <AdminIcon name="store" />,
               },
             ]),
+        ...(showWorkforce
+          ? [
+              {
+                to: appPaths.workforceSchedule,
+                label: t("workforce.title"),
+                icon: <AdminIcon name="tasks" />,
+                matchPrefix: "/workforce/",
+                exclude: appPaths.workforceSelf,
+              },
+            ]
+          : []),
+        ...(showSelfAttendance
+          ? [
+              {
+                to: appPaths.workforceSelf,
+                label: t("workforce.self"),
+                icon: <AdminIcon name="person" />,
+              },
+            ]
+          : []),
         ...(showStoreProfiles
           ? [
               {

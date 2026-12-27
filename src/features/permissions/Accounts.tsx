@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
+import { useSession } from "@/api/session";
+import { WorkforceAccountPanel } from "./WorkforceAccountPanel";
 import { WebApiError } from "@/api/client";
 import type {
   PermissionAccount,
@@ -278,6 +280,7 @@ function AccountPanel({
   readonly returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useText();
+  const workforceClient = useSession().data;
   const scope = usePermissionsScope();
   const data = scope.bundle;
   const baseline = useMemo(
@@ -342,6 +345,7 @@ function AccountPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [inspectionOpen, setInspectionOpen] = useState(false);
   const [storeProfileOpen, setStoreProfileOpen] = useState(false);
+  const [workforceOpen, setWorkforceOpen] = useState(false);
   const pendingRemoval = useRef<string | null>(null);
 
   const removeFlow = useConfirmFlow<{ confirmation: Confirmation }, void>({
@@ -435,6 +439,22 @@ function AccountPanel({
     );
   }
 
+  if (workforceOpen && workforceClient) {
+    return (
+      <WorkforceAccountPanel
+        account={account}
+        client={workforceClient}
+        onClose={() => setWorkforceOpen(false)}
+        onSaved={() => {
+          scope.setNotice("permissions.saved");
+          onClose();
+        }}
+        onDirtyChange={onDirtyChange}
+        returnFocusRef={returnFocusRef}
+      />
+    );
+  }
+
   if (storeProfileOpen) {
     return (
       <StoreProfileAccountPanel
@@ -516,6 +536,16 @@ function AccountPanel({
             }
             onRun={() => setStoreProfileOpen(true)}
           />
+          {workforceClient && (
+            <ActionButton
+              label={t("workforce.permission.open")}
+              variant="secondary"
+              disabled={
+                save.isDirty || save.conflict || scope.busy || account.disabled
+              }
+              onRun={() => setWorkforceOpen(true)}
+            />
+          )}
         </div>
         <ObjectListHead
           title={t("permissions.grants")}

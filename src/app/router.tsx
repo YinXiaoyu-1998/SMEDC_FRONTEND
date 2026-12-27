@@ -35,6 +35,7 @@ import { ShelfLifePage } from "@/features/shelf-life/Page";
 import { StoreProfilesPage } from "@/features/store-profile/Page";
 import { PermissionsPage } from "@/features/permissions/Page";
 import { IntegrationsPage } from "@/features/integrations/Page";
+import { WorkforcePage } from "@/features/workforce/Page";
 import { WorkflowsPage } from "@/features/workflows/Page";
 
 // 路由表独立导出：浏览器用 createBrowserRouter，测试用 createMemoryRouter 复用同一份定义
@@ -95,6 +96,23 @@ export const routes: RouteObject[] = [
       { path: "inspections", element: <InspectionsPage /> },
       { path: "inspections/templates", element: <InspectionTemplatesPage /> },
       { path: "store-profiles", element: <StoreProfilesPage /> },
+      {
+        path: appPaths.workforceSchedule,
+        element: <WorkforcePage tab="schedule" />,
+      },
+      {
+        path: appPaths.workforceAttendance,
+        element: <WorkforcePage tab="attendance" />,
+      },
+      {
+        path: appPaths.workforceApprovals,
+        element: <WorkforcePage tab="approvals" />,
+      },
+      {
+        path: appPaths.workforceMonthly,
+        element: <WorkforcePage tab="monthly" />,
+      },
+      { path: appPaths.workforceSelf, element: <WorkforcePage tab="self" /> },
       { path: "ledger", element: <LedgerPage /> },
       { path: "shelf-life", element: <ShelfLifePage /> },
       { path: "org-skills", element: <OrgSkillsPage /> },

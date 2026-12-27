@@ -10,6 +10,12 @@ export const appPaths = {
   inspections: "/inspections",
   inspectionTemplates: "/inspections/templates",
   storeProfiles: "/store-profiles",
+  workforceSchedule: "/workforce/schedule",
+  workforceAttendance: "/workforce/attendance",
+  workforceApprovals: "/workforce/approvals",
+  workforceMonthly: "/workforce/monthly",
+  workforceSelf: "/workforce/self",
+
   accounts: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/accounts`,
   directory: (orgId: string) => `/admin/${encodeURIComponent(orgId)}/directory`,
   permissions: (orgId: string) =>
@@ -33,6 +39,7 @@ const knownPathPatterns: readonly RegExp[] = [
   /^\/inspections$/,
   /^\/inspections\/templates$/,
   /^\/store-profiles$/,
+  /^\/workforce\/(?:schedule|attendance|approvals|monthly|self)$/,
   /^\/admin\/[^/]+\/permissions$/,
   /^\/admin\/[^/]+\/accounts$/,
   /^\/admin\/[^/]+\/directory$/,
@@ -123,7 +130,10 @@ export function resolveOperationsPath(session: Session): string | null {
 export function isOperationsSectionPath(pathname: string): boolean {
   return (
     isInspectionSectionPath(pathname) ||
-    normalizePath(pathname) === appPaths.storeProfiles
+    normalizePath(pathname) === appPaths.storeProfiles ||
+    /^\/workforce\/(?:schedule|attendance|approvals|monthly|self)$/.test(
+      normalizePath(pathname),
+    )
   );
 }
 
