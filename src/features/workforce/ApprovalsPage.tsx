@@ -40,8 +40,7 @@ export function ApprovalsPage({
     view,
   });
   const rows = query.isError ? [] : (query.data?.corrections ?? []);
-  const [opened, setOpened] = useState<Correction | null>(null);
-  const selection = rows.find(({ id }) => id === selected) ?? opened;
+  const selection = rows.find(({ id }) => id === selected);
   return (
     <PageSection
       title={t("workforce.approvals")}
@@ -67,7 +66,6 @@ export function ApprovalsPage({
               )
                 setView(value);
               setSelected("");
-              setOpened(null);
             }}
           >
             <option value="pending">{t("workforce.pending")}</option>
@@ -121,7 +119,6 @@ export function ApprovalsPage({
                     if (document.activeElement instanceof HTMLButtonElement)
                       opener.current = document.activeElement;
                     setSelected(row.id);
-                    setOpened(row);
                   }}
                 />
               ),
@@ -134,7 +131,6 @@ export function ApprovalsPage({
             open
             onRequestClose={() => {
               setSelected("");
-              setOpened(null);
             }}
             returnFocusRef={opener}
           >
@@ -143,7 +139,6 @@ export function ApprovalsPage({
               scope={scope}
               correction={selection}
               onSaved={async () => {
-                setOpened(null);
                 await query.refetch();
               }}
             />

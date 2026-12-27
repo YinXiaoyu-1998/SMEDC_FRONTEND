@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -22,6 +23,8 @@ const day = "2026-12-27";
 const employeeUid = "d10c23ac-ed82-42b1-9462-aeb7865c13eb";
 const departmentId = "23bb5483-6eb4-4d12-86a3-96ba7596f506";
 const storeId = "06ba07b2-59bf-49ab-be19-6f50b8443a79";
+const punchId = "ae1b8e68-1bb3-4f8c-a9a3-f2846d6f78b3";
+const clock = "2026-12-27T01:10:00Z";
 const schedule: WorkforceResult<"schedule"> = {
   action: "schedule",
   day,
@@ -50,12 +53,15 @@ function installApi({
   management = true,
   own = true,
   unknownFirstPunch = false,
+  attendance,
 }: {
   management?: boolean;
   own?: boolean;
   unknownFirstPunch?: boolean;
+  attendance?: WorkforceResult<"attendance">;
 } = {}) {
   let current = { ...schedule };
+  let currentAttendance = attendance;
   let fallible = unknownFirstPunch;
   const queries: WorkforceQueryBody[] = [];
   const commands: WorkforceCommandBody[] = [];
@@ -91,11 +97,38 @@ function installApi({
         queries.push(query);
         if (query.action === "schedule") return jsonResponse(current);
         if (query.action === "mine") return jsonResponse(mine);
+        if (query.action === "attendance")
+          return currentAttendance
+            ? jsonResponse(currentAttendance)
+            : jsonResponse(
+                {
+                  error: { code: "WORKFORCE_FORBIDDEN", message: "No access" },
+                },
+                403,
+              );
       }
       if (path.endsWith("/workforce/command")) {
         const command = workforceCommandBodySchema.parse(body);
         commands.push(command);
         switch (command.action) {
+          case "review_punch":
+            if (currentAttendance)
+              currentAttendance = {
+                ...currentAttendance,
+                entries: currentAttendance.entries.map((entry) => ({
+                  ...entry,
+                  punches: entry.punches.map((punch) =>
+                    punch.id === command.punchId
+                      ? {
+                          ...punch,
+                          reviewed: command.review.kind === "acknowledge",
+                          reason: command.reason,
+                        }
+                      : punch,
+                  ),
+                })),
+              };
+            return jsonResponse({ ok: true });
           case "save_draft":
             current = {
               ...current,
@@ -132,7 +165,13 @@ function installApi({
       );
     }),
   );
-  return { commands, queries };
+  return {
+    commands,
+    queries,
+    setAttendance: (next: typeof currentAttendance) => {
+      currentAttendance = next;
+    },
+  };
 }
 
 beforeEach(() => localStorage.clear());
@@ -226,4 +265,147 @@ describe("Workforce public web routes", () => {
     expect(commands[1]).toEqual(commands[0]);
     expect(screen.queryByRole("link", { name: "人事管理" })).toBeNull();
   });
+  it.each(["unplanned", "rest", "late"] as const)(
+    "lets a manager acknowledge a %s punch with a reason without changing hours or the original time",
+    async (issue) => {
+      const { commands } = installApi({
+        own: false,
+        attendance: attendanceWithIssue(issue),
+      });
+      renderApp({
+        session: employeeSession,
+        initialEntries: ["/workforce/attendance"],
+      });
+      const original = await screen.findByText("09:10", { exact: true });
+      const total = screen.getByText(
+        issue === "late" ? /5 小时 0 分/ : /^待核$/,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "核对打卡" }));
+      const drawer = await screen.findByRole("dialog", { name: "核对打卡" });
+      expect(within(drawer).getByLabelText("核对操作")).toHaveValue(
+        "acknowledge",
+      );
+      expect(
+        within(drawer).getByRole("button", { name: "保存" }),
+      ).toBeDisabled();
+      fireEvent.change(within(drawer).getByLabelText("理由"), {
+        target: { value: "已和门店核实" },
+      });
+      fireEvent.click(within(drawer).getByRole("button", { name: "保存" }));
+      await screen.findByText(/网页 · 已核对/);
+      expect(original).toHaveTextContent("09:10");
+      expect(total).toBeVisible();
+      expect(commands[0]).toEqual({
+        action: "review_punch",
+        enterpriseKey: "one",
+        storeId,
+        day,
+        punchId,
+        expectedVersion: 3,
+        reason: "已和门店核实",
+        review: { kind: "acknowledge" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "核对打卡" }));
+      const reset = await screen.findByRole("dialog", { name: "核对打卡" });
+      expect(within(reset).getByLabelText("核对操作")).toHaveValue("reset");
+      fireEvent.change(within(reset).getByLabelText("理由"), {
+        target: { value: "撤销原核对" },
+      });
+      fireEvent.click(within(reset).getByRole("button", { name: "保存" }));
+      await waitFor(() =>
+        expect(screen.queryByText(/网页 · 已核对/)).toBeNull(),
+      );
+      expect(commands[1]).toMatchObject({ review: { kind: "reset" }, punchId });
+    },
+  );
+
+  it("blocks a punch review when the evidence changes and hides the row if access is revoked", async () => {
+    const attendance = attendanceWithIssue("late");
+    const { commands, setAttendance } = installApi({ own: false, attendance });
+    const { queryClient } = renderApp({
+      session: employeeSession,
+      initialEntries: ["/workforce/attendance"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "核对打卡" }));
+    const drawer = await screen.findByRole("dialog", { name: "核对打卡" });
+    fireEvent.change(within(drawer).getByLabelText("理由"), {
+      target: { value: "等待保存" },
+    });
+    expect(within(drawer).getByRole("button", { name: "保存" })).toBeEnabled();
+    const entry = attendance.entries[0]!;
+    setAttendance({
+      ...attendance,
+      entries: [
+        {
+          ...entry,
+          punches: [
+            { ...entry.punches[0]!, reviewed: true, reason: "同事已经核对" },
+          ],
+        },
+      ],
+    });
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["workforce"] });
+    });
+    await waitFor(() =>
+      expect(
+        within(drawer).getByRole("button", { name: "保存" }),
+      ).toBeDisabled(),
+    );
+    expect(commands).toEqual([]);
+    setAttendance(undefined);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["workforce"] });
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "核对打卡" })).toBeNull(),
+    );
+    expect(screen.queryByText("09:10", { exact: true })).toBeNull();
+  });
 });
+
+function attendanceWithIssue(
+  issue: "unplanned" | "rest" | "late",
+): WorkforceResult<"attendance"> {
+  return {
+    action: "attendance",
+    day,
+    version: 3,
+    window: schedule.window,
+    corrections: [],
+    entries: [
+      {
+        ...schedule.employees[0]!,
+        rest: issue === "rest",
+        issues: [issue],
+        unresolved: true,
+        plannedMinutes: issue === "late" ? 310 : 0,
+        verifiedMinutes: issue === "late" ? 300 : null,
+        segments:
+          issue === "late"
+            ? [
+                {
+                  start: 540,
+                  end: 850,
+                  issues: ["late"],
+                  startAt: clock,
+                  endAt: "2026-12-27T06:10:00Z",
+                },
+              ]
+            : [],
+        punches: [
+          {
+            id: punchId,
+            source: "web",
+            at: clock,
+            businessDate: day,
+            excluded: false,
+            reason: null,
+            matched: issue === "late" ? { minute: 540, edge: "start" } : null,
+          },
+        ],
+      },
+    ],
+  };
+}

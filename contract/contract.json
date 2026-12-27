@@ -29705,6 +29705,17 @@
                       "properties": {
                         "kind": {
                           "type": "string",
+                          "const": "acknowledge"
+                        }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
                           "const": "exclude"
                         }
                       },
@@ -31060,6 +31071,9 @@
                 ]
               },
               "excluded": {
+                "type": "boolean"
+              },
+              "reviewed": {
                 "type": "boolean"
               },
               "reason": {

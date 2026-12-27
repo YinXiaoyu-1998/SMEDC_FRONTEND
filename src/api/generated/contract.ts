@@ -7776,6 +7776,7 @@ export const rWorkforceQuerySchema20Schema = z.strictObject({
     z.null(),
   ]),
   excluded: z.boolean(),
+  reviewed: z.boolean().optional(),
   reason: z.union([z.string(), z.null()]),
 });
 
@@ -13738,6 +13739,9 @@ export const workforceCommandBodySchema = z.union([
     reason: bWorkforceCommandSchema10Schema,
     expectedVersion: bWorkforceCommandSchema2Schema,
     review: z.union([
+      z.strictObject({
+        kind: z.literal("acknowledge"),
+      }),
       z.strictObject({
         kind: z.literal("exclude"),
       }),

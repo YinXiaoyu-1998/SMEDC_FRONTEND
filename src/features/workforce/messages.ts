@@ -37,8 +37,8 @@ export const workforceMessages = {
     "This account has no workforce management access",
   ],
   "workforce.noSelf": [
-    "尚未关联打卡身份，请联系可维护员工档案的管理员。",
-    "Your clock-in identity is not linked. Contact an administrator who can edit your employee record.",
+    "打卡身份未关联或已失效，或员工档案未关联有效门店。请联系可维护员工档案的管理员核对打卡身份和归属门店。",
+    "Your clock-in identity is missing or inactive, or your employee record has no active store. Ask an administrator who can edit your employee record to check your identity and store assignment.",
   ],
   "workforce.unavailable": [
     "当前服务暂未提供人事功能",
@@ -192,6 +192,11 @@ export const workforceMessages = {
   "workforce.reviewCard": ["核对打卡", "Review punch"],
   "workforce.excludeCard": ["排除该卡", "Exclude punch"],
   "workforce.markReviewed": ["标为已核对", "Mark reviewed"],
+  "workforce.reviewed": ["已核对", "Reviewed"],
+  "workforce.acknowledgementHint": [
+    "记录核对理由，保留原打卡时间和已核实工时。",
+    "Record a review reason and retain the original clock time and verified hours.",
+  ],
   "workforce.requestCorrection": ["申请补卡", "Request a correction"],
   "workforce.recordCorrection": ["代录补卡", "Record a correction request"],
   "workforce.requestTime": ["拟补日期和时刻", "Proposed date and time"],

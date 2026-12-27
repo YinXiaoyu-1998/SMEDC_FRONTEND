@@ -7,6 +7,7 @@ import { ActionButton } from "@/ui/ActionButton";
 import { Field } from "@/ui/Field";
 import { FormDrawer } from "@/features/admin/FormDrawer";
 import { PageSection } from "@/ui/PageSection";
+import { stableSerialize } from "@/ui/stableSerialize";
 import {
   commandWorkforce,
   contextQueryKey,
@@ -62,13 +63,19 @@ export function AttendancePage({
     boundary: Boundary;
   } | null>(null);
   const [review, setReview] = useState<{
-    entry: AttendanceEntry;
-    punch: Punch;
+    employeeUid: string;
+    punchId: string;
   } | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const query = useWorkforceQuery(client, { action: "attendance", ...scope });
   const data = query.isError ? undefined : query.data;
   const knownRequest = data?.corrections.find(({ id }) => id === request);
+  const reviewingEntry = data?.entries.find(
+    ({ employeeUid }) => employeeUid === review?.employeeUid,
+  );
+  const reviewingPunch = reviewingEntry?.punches.find(
+    ({ id }) => id === review?.punchId,
+  );
   const refresh = async () => {
     const result = await query.refetch();
     if (isWorkforceAccessError(result.error))
@@ -185,7 +192,10 @@ export function AttendancePage({
                             variant="secondary"
                             onRun={() => {
                               remember();
-                              setReview({ entry, punch });
+                              setReview({
+                                employeeUid: entry.employeeUid,
+                                punchId: punch.id,
+                              });
                             }}
                           />
                         )}
@@ -246,13 +256,14 @@ export function AttendancePage({
                 returnFocusRef={opener}
               />
             )}
-            {review && (
+            {reviewingEntry && reviewingPunch && (
               <ReviewPunch
+                key={reviewingPunch.id}
                 client={client}
                 scope={scope}
                 version={data.version}
-                entry={review.entry}
-                punch={review.punch}
+                entry={reviewingEntry}
+                punch={reviewingPunch}
                 onClose={() => setReview(null)}
                 onSaved={refresh}
                 opener={opener}
@@ -285,15 +296,38 @@ function ReviewPunch({
   opener: React.RefObject<HTMLButtonElement | null>;
 }) {
   const { t, locale } = useText();
-  const [kind, setKind] = useState<"exclude" | "reset" | "assign">(
-    punch.excluded ? "reset" : "exclude",
+  const match = punch.matched;
+  const supportsAcknowledgement =
+    !punch.excluded &&
+    (entry.rest ||
+      entry.segments.length === 0 ||
+      (match !== null &&
+        entry.segments.some(
+          (segment) =>
+            segment[match.edge] === match.minute &&
+            segment.issues.includes(match.edge === "start" ? "late" : "early"),
+        )));
+  const [kind, setKind] = useState<
+    "acknowledge" | "exclude" | "reset" | "assign"
+  >(
+    punch.excluded || punch.reviewed
+      ? "reset"
+      : supportsAcknowledgement
+        ? "acknowledge"
+        : "exclude",
   );
   const [boundaryIndex, setBoundaryIndex] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [baseVersion] = useState(version);
+  const snapshot = stableSerialize({
+    version,
+    punch,
+    segments: entry.segments,
+  });
+  const [baseSnapshot] = useState(snapshot);
+  const stale = snapshot !== baseSnapshot;
   const boundaries: Boundary[] = entry.segments.flatMap((segment) => [
     { edge: "start", minute: segment.start },
     { edge: "end", minute: segment.end },
@@ -304,27 +338,29 @@ function ReviewPunch({
   const valid =
     reason.trim().length > 0 &&
     (kind !== "assign" || boundary !== undefined) &&
-    baseVersion === version &&
+    (kind !== "acknowledge" || supportsAcknowledgement) &&
+    !stale &&
     !isWorkforceConflict(error) &&
     !isUnconfirmedWorkforceCommand(error) &&
     !isWorkforceAccessError(error);
   const submit = async () => {
-    if (!valid || lock.current) return;
+    const review =
+      kind === "assign"
+        ? boundary === undefined
+          ? null
+          : { kind, ...boundary }
+        : { kind };
+    if (!valid || lock.current || review === null) return;
     lock.current = true;
     setBusy(true);
     setError(null);
     try {
-      if (kind === "assign" && !boundary) return;
-      const review =
-        kind === "assign" && boundary
-          ? ({ kind, ...boundary } as const)
-          : ({ kind: kind === "reset" ? "reset" : "exclude" } as const);
       await commandWorkforce(client, {
         ...scope,
         action: "review_punch",
         punchId: punch.id,
         reason: reason.trim(),
-        expectedVersion: baseVersion,
+        expectedVersion: version,
         review,
       });
       await onSaved();
@@ -356,10 +392,18 @@ function ReviewPunch({
           disabled={busy}
           onChange={(event) => {
             const next = event.currentTarget.value;
-            if (next === "reset" || next === "assign" || next === "exclude")
+            if (
+              next === "reset" ||
+              next === "assign" ||
+              next === "exclude" ||
+              next === "acknowledge"
+            )
               setKind(next);
           }}
         >
+          {supportsAcknowledgement && (
+            <option value="acknowledge">{t("workforce.markReviewed")}</option>
+          )}
           <option value="exclude">{t("workforce.excludeCard")}</option>
           <option value="reset">{t("workforce.resetMatch")}</option>
           {boundaries.length > 0 && (
@@ -367,6 +411,9 @@ function ReviewPunch({
           )}
         </select>
       </Field>
+      {kind === "acknowledge" && (
+        <p className={styles.muted}>{t("workforce.acknowledgementHint")}</p>
+      )}
       {kind === "assign" && (
         <Field label={t("workforce.boundary")} required>
           <select
@@ -393,7 +440,7 @@ function ReviewPunch({
         />
       </Field>
       <WorkforceError error={error} />
-      {baseVersion !== version && (
+      {stale && (
         <p className={styles.error} role="alert">
           {t("workforce.error.conflict")}
         </p>

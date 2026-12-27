@@ -60,6 +60,7 @@ export function Evidence({
             <span className={styles.muted}>
               {t("workforce.source." + punch.source)}
               {punch.excluded ? " · " + t("workforce.excluded") : ""}
+              {punch.reviewed === true ? " · " + t("workforce.reviewed") : ""}
               {punch.matched ? " · " + boundaryText(punch.matched, t) : ""}
               {punch.businessDate === null
                 ? " · " + t("workforce.issue.outside")
