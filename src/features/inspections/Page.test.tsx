@@ -148,12 +148,10 @@ async function selectScope() {
     session: inspectingEmployeeSession,
     initialEntries: [`/inspections?date=${scope.inspectionDate}`],
   });
-  await screen.findByRole("option", { name: "样例企业" });
-  expect(screen.getByLabelText("企业")).toHaveValue(scope.enterpriseKey);
-  await screen.findByRole("option", { name: "东门店" });
-  fireEvent.change(screen.getByLabelText("门店"), {
-    target: { value: scope.storeId },
-  });
+  await screen.findByText("东门店", { selector: "strong, option" });
+  const picker = screen.queryByRole("combobox", { name: "门店" });
+  if (picker) fireEvent.change(picker, { target: { value: scope.storeId } });
+  else expect(screen.getByText("样例企业")).toBeVisible();
 }
 
 async function openSheet() {
@@ -210,15 +208,13 @@ it.each([true, false])(
       initialEntries: ["/inspections"],
     });
 
-    await screen.findByRole("option", { name: "样例企业" });
-    expect(screen.getByLabelText("企业")).toHaveValue(
-      hasStore ? scope.enterpriseKey : "",
-    );
     if (hasStore) {
-      await screen.findByRole("option", { name: "东门店" });
-      expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+      await screen.findByText("东门店", { selector: "strong" });
+      expect(screen.queryByRole("combobox", { name: "门店" })).toBeNull();
       expect(screen.queryByRole("button", { name: "加载更多" })).toBeNull();
     } else {
+      await screen.findByRole("option", { name: "样例企业" });
+      expect(screen.getByLabelText("企业")).toHaveValue("");
       expect(screen.getByLabelText("门店")).toBeDisabled();
       fireEvent.click(screen.getByRole("button", { name: "加载更多" }));
       await screen.findByRole("option", { name: "其他企业" });
@@ -433,7 +429,7 @@ it("refreshes a stale department selection and rereads the returned sheet", asyn
   );
   expect(picker).toHaveValue("");
   expect(create).toBeDisabled();
-  expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+  expect(screen.getByText("东门店", { selector: "strong" })).toBeVisible();
   fireEvent.change(picker, { target: { value: newId } });
   fireEvent.click(create);
   expect(await screen.findByText("部门 · 后厨")).toBeInTheDocument();
@@ -821,6 +817,7 @@ it("shows added and renamed titles before confirming replacement", async () => {
     }),
   );
   await openSheet();
+  fireEvent.click(await screen.findByText("卷信息与管理"));
   fireEvent.click(await screen.findByRole("button", { name: "预览换版" }));
   expect(await screen.findByText("冷柜整洁 → 冷柜消毒")).toBeInTheDocument();
   expect(screen.getByText("排水沟检查")).toBeInTheDocument();
@@ -1019,9 +1016,48 @@ it("单店自动选中后，重查暂时失败或新增门店不打断填写", a
     });
     if (mode === "fail") await screen.findByRole("alert");
     else await screen.findByRole("option", { name: "西门店" });
-    expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+    if (mode === "more")
+      expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
     expect(screen.getByRole("textbox", { name: "评价" })).toHaveValue(
       "未提交的答案",
     );
   }
+});
+
+it("定位未补答案会展开后面的题并将焦点交给对应输入框", async () => {
+  vi.stubGlobal(
+    "fetch",
+    mockInspectionApi(true, (url) => {
+      if (!url.pathname.endsWith("/sheets/" + sheet.sheetId)) return;
+      const questions = Array.from({ length: 21 }, (_, n) => ({
+        ...question,
+        questionId: id(500 + n),
+        title: "巡查 " + n,
+        components: [
+          { ...question.components[0], componentId: id(600 + n) },
+          {
+            componentId: id(700 + n),
+            kind: "comment",
+            required: n === 20,
+            label: "现场说明 " + n,
+          },
+        ],
+        answers: [
+          { componentId: id(700 + n), componentRevision: 0, value: null },
+        ],
+      }));
+      return jsonResponse({
+        ...readResponse(),
+        questions,
+        missingRequired: [{ questionId: id(520), componentId: id(720) }],
+      });
+    }),
+  );
+  await openSheet();
+  const button = await screen.findByRole("button", { name: "定位待补项" });
+  expect(screen.queryByRole("textbox", { name: "现场说明 20" })).toBeNull();
+  fireEvent.click(button);
+  expect(
+    await screen.findByRole("textbox", { name: "现场说明 20" }),
+  ).toHaveFocus();
 });

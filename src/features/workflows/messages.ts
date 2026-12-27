@@ -56,9 +56,10 @@ export const workflowMessages = {
   notConfigured: ["尚未配置", "Not configured"],
   empty: ["暂无记录", "No records"],
   noStores: [
-    "未登记标准门店。请先在权限设置中登记。",
-    "No standard stores registered. Add stores in Permissions first.",
+    "这家企业还没有可用于任务的在营门店。请先新增、确认或恢复门店。",
+    "There are no active stores for this task. Add, confirm or restore a store first.",
   ],
+  storeDirectory: ["前往企业资料", "Open enterprise directory"],
   permissionsLink: ["权限设置", "Permissions"],
   logout: ["退出网页登录", "Sign out of browser"],
   "meituan-daily-ingestion": ["每日数据采集入库", "Daily data ingestion"],
@@ -569,17 +570,13 @@ export const workflowMessages = {
   loadingFailed: ["读取失败，请重试。", "Could not load. Try again."],
   retry: ["重试", "Try again"],
   createGuide: [
-    "请先在权限设置登记业务企业与标准门店，再回到本页配置自动任务。",
-    "Register the business enterprise and standard stores in Permissions, then return to configure tasks.",
-  ],
-  needsConfigurationNotice: [
-    "该企业尚未完成自动任务配置。",
-    "Task configuration for this enterprise is incomplete.",
+    "选择要配置的任务，在下方编辑业务设置。保存后再指定执行电脑。",
+    "Choose a task and edit its settings below. Assign a computer after saving.",
   ],
   reasonRequired: ["请填写原因。", "Enter a reason."],
   reasonHint: [
-    "填写原因后才能选择目标状态。",
-    "Enter a reason before choosing a target state.",
+    "请核对原因和执行状态，确认后生效。",
+    "Review the reason and execution state before confirming.",
   ],
   controlUnchanged: [
     "当前已处于该状态。",

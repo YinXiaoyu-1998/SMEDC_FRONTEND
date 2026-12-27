@@ -511,9 +511,6 @@ export function ConfigurationSection({
 
   return (
     <PageSection title={w("configuration")}>
-      {stores.length === 0 ? (
-        <p className={styles.hint}>{w("noStores")}</p>
-      ) : null}
       {configuration.type === "meituan-daily-ingestion" ? (
         <>
           <DailyScopeSettings
@@ -533,9 +530,11 @@ export function ConfigurationSection({
             <p className={styles.hint}>{w("weeklyMenuScopeHelp")}</p>
             <p className={styles.hint}>{w("menuScopeHelp")}</p>
             <p className={styles.hint}>{w("menuPermissionHelp")}</p>
+            <p className={styles.hint}>{w("cleanupIngestion")}</p>
           </details>
-          <p className={styles.hint}>{w("orderScope")}</p>
-          <p className={styles.hint}>{w("cleanupIngestion")}</p>
+          {configuration.datasets.includes("in_store_orders") && (
+            <p className={styles.hint}>{w("orderScope")}</p>
+          )}
         </>
       ) : configuration.type === "meituan-review-operations" ? (
         <>

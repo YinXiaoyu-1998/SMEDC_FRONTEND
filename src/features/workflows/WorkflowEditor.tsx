@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { PermissionsEnterprisesListResponse } from "@/api/generated/contract";
+import { useEnterpriseChoice } from "@/features/admin/useAdminEnterprises";
 import { EnterprisePicker } from "./EnterprisePicker";
 import { appPaths } from "@/app/paths";
 import { PageSection } from "@/ui/PageSection";
@@ -127,6 +128,8 @@ export function WorkflowEditor({
 
   const view = bundle.views[selected];
   const installationId = view?.assignedInstallationId ?? null;
+  const { remember } = useEnterpriseChoice();
+  const hasActiveStores = stores.some((store) => !store.retired);
   const discoveryEnabled =
     selected === "weekly-business-report" && view !== undefined;
   const discoveryQuery = useQuery({
@@ -254,21 +257,25 @@ export function WorkflowEditor({
           ) : (
             <h2 className={styles.enterpriseName}>{enterpriseName}</h2>
           )}
-          <p className={styles.hint}>{w("installHelp")}</p>
+          {hasActiveStores && !installationId && (
+            <p className={styles.hint}>
+              {w(view ? "installHelp" : "createGuide")}
+            </p>
+          )}
         </div>
       </div>
 
-      {bundle.needsConfiguration ? (
+      {!hasActiveStores && (
         <div className={styles.notice}>
-          <div className={styles.stack}>
-            <p>{w("needsConfigurationNotice")}</p>
-            <p>{w("createGuide")}</p>
-            <Link to={appPaths.permissions(client.orgId)}>
-              {w("permissionsLink")}
-            </Link>
-          </div>
+          <p>{w("noStores")}</p>
+          <Link
+            to={appPaths.directory(client.orgId)}
+            onClick={() => remember(enterpriseKey)}
+          >
+            {w("storeDirectory")}
+          </Link>
         </div>
-      ) : null}
+      )}
 
       {savedNotice === selected ? (
         <p className={styles.success} role="status">

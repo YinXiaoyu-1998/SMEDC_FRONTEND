@@ -80,7 +80,12 @@ export function QuestionEditor(props: QuestionEditorProps) {
         );
 
         return (
-          <div key={component.componentId} className={styles.answer}>
+          <div
+            key={component.componentId}
+            data-answer={component.componentId}
+            tabIndex={-1}
+            className={styles.answer}
+          >
             {flags}
             {canFill ? (
               component.kind === "photo" ? (

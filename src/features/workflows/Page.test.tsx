@@ -212,18 +212,21 @@ describe("自动任务页", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("企业尚未配置时显示 needsConfiguration 与创建引导", async () => {
-    const api = createWorkflowApi({ views: [], needsConfiguration: true });
-    renderDeepLink(api);
-
+  it("已有门店时直接设置任务，不要求重复登记", async () => {
+    renderDeepLink(createWorkflowApi({ views: [], needsConfiguration: true }));
+    expect(await screen.findByText(/选择要配置的任务/)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "执行控制" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "任务运行情况" })).toBeNull();
+    expect(screen.queryByText(/先新增、确认或恢复门店/)).toBeNull();
+  });
+  it("没有在营门店时给出企业资料入口", async () => {
+    renderDeepLink(
+      createWorkflowApi({ views: [], needsConfiguration: true, stores: [] }),
+    );
     expect(
-      await screen.findByText("该企业尚未完成自动任务配置。"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "请先在权限设置登记业务企业与标准门店，再回到本页配置自动任务。",
-      ),
-    ).toBeInTheDocument();
+      await screen.findByRole("link", { name: "前往企业资料" }),
+    ).toHaveAttribute("href", "/admin/org-1/directory");
+    expect(screen.queryByText(/选择要配置的任务/)).toBeNull();
   });
 
   it("请求失败时显示映射后的错误并可重试", async () => {

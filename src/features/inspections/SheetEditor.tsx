@@ -132,6 +132,38 @@ export function SheetEditor({
   const [actionBusy, setActionBusy] = useState(false);
   const flight = useRef(false);
   const sheet = remote.data;
+  const [jumpTo, setJumpTo] = useState<{ id: string }>();
+  const questions = useRef<HTMLOListElement>(null);
+  const lastMissing = useRef<string | undefined>(undefined);
+  // 用问卷自己的顺序定位。目标超出当前显示范围时，先展开到所在题。
+  function locateMissing() {
+    if (!sheet) return;
+    const missing = sheet.missingRequired;
+    const previous = missing.findIndex(
+      (item) => item.componentId === lastMissing.current,
+    );
+    const target = missing[previous + 1] ?? missing[0];
+    if (!target) return;
+    const index = sheet.questions.findIndex(
+      (item) => item.questionId === target.questionId,
+    );
+    if (index < 0) return;
+    setVisible((n) => Math.max(n, index + 1));
+    lastMissing.current = target.componentId;
+    setJumpTo({ id: target.componentId });
+  }
+  useEffect(() => {
+    if (!jumpTo) return;
+    const control = questions.current?.querySelector<HTMLElement>(
+      `[data-answer="${jumpTo.id}"]`,
+    );
+    if (!control) return;
+    const field = control.querySelector<HTMLElement>(
+      'input:enabled:not([type="hidden"]), textarea:enabled, select:enabled',
+    );
+    (field ?? control).focus({ preventScroll: true });
+    control.scrollIntoView?.({ block: "center" });
+  }, [jumpTo]);
   const entries = Object.values(edits);
   const changes = entries.flatMap((edit) => changeFor(edit) ?? []);
   const blocked = isAccessError(error) || isAccessError(remote.error);
@@ -395,45 +427,47 @@ export function SheetEditor({
                 </p>
               )}
             </div>
-            <dl className={styles.metadata}>
-              <dt>{t("sheetId")}</dt>
-              <dd>
-                <code>{sheet.sheetId}</code>
-              </dd>
-              <dt>{t("templateVersion")}</dt>
-              <dd>
-                <code>{sheet.templateVersionId}</code>
-              </dd>
-              <dt>{t("sheetRevision")}</dt>
-              <dd>{sheet.sheetRevision}</dd>
-            </dl>
+            <details className={styles.sheetInfo}>
+              <summary>{t(canFill ? "manageSheet" : "sheetInfo")}</summary>
+              <dl className={styles.metadata}>
+                <dt>{t("sheetId")}</dt>
+                <dd>
+                  <code>{sheet.sheetId}</code>
+                </dd>
+                <dt>{t("templateVersion")}</dt>
+                <dd>
+                  <code>{sheet.templateVersionId}</code>
+                </dd>
+                <dt>{t("sheetRevision")}</dt>
+                <dd>{sheet.sheetRevision}</dd>
+              </dl>
+              {canFill && (
+                <SheetActions
+                  sheet={sheet}
+                  csrfToken={csrfToken}
+                  disabled={
+                    disabled ||
+                    entries.length > 0 ||
+                    orphaned.length > 0 ||
+                    !!review ||
+                    !!remote.error
+                  }
+                  onBusy={setActionBusy}
+                  onChange={() => {
+                    void reload();
+                    onChange();
+                  }}
+                  onVoid={onVoid}
+                  onError={(caught) => {
+                    if (isAccessError(caught)) {
+                      setError(caught);
+                      onChange();
+                    }
+                  }}
+                />
+              )}
+            </details>
           </header>
-
-          {canFill && (
-            <SheetActions
-              sheet={sheet}
-              csrfToken={csrfToken}
-              disabled={
-                disabled ||
-                entries.length > 0 ||
-                orphaned.length > 0 ||
-                !!review ||
-                !!remote.error
-              }
-              onBusy={setActionBusy}
-              onChange={() => {
-                void reload();
-                onChange();
-              }}
-              onVoid={onVoid}
-              onError={(caught) => {
-                if (isAccessError(caught)) {
-                  setError(caught);
-                  onChange();
-                }
-              }}
-            />
-          )}
           {review && <p role="alert">{t("conflict")}</p>}
           {!review && error != null && (
             <p role="alert">
@@ -521,7 +555,14 @@ export function SheetEditor({
             </section>
           )}
           {canFill && (
-            <div className={styles.row}>
+            <div className={styles.writeActions}>
+              {sheet.missingRequired.length > 0 && (
+                <ActionButton
+                  label={t("locateMissing")}
+                  variant="secondary"
+                  onRun={locateMissing}
+                />
+              )}
               <ActionButton
                 label={t("save")}
                 busy={busy}
@@ -547,7 +588,7 @@ export function SheetEditor({
               )}
             </div>
           )}
-          <ol className={styles.questions}>
+          <ol ref={questions} className={styles.questions}>
             {sheet.questions.slice(0, visible).map((question) => (
               <QuestionEditor
                 key={question.questionId}

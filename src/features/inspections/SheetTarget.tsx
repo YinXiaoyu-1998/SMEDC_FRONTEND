@@ -13,9 +13,11 @@ export function SheetTarget({
       <p>
         {t(sheet.targetType)} · {sheet.targetName}
       </p>
-      <p className={styles.identifier}>
-        {t("targetId")} <code>{sheet.targetId}</code>
-      </p>
+      {sheet.targetType !== "store" && (
+        <p className={styles.identifier}>
+          {t("targetId")} <code>{sheet.targetId}</code>
+        </p>
+      )}
     </>
   );
 }

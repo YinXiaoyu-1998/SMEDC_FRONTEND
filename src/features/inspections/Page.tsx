@@ -148,73 +148,90 @@ function ScopePicker({
     inspectionDate,
   });
   const listError = enterpriseList.error ?? storeList.error;
+  const onlyStore =
+    allowedStore &&
+    !hasMoreEnterprises &&
+    enterprises.length === 1 &&
+    single?.kind === "store" &&
+    !single.retired
+      ? single
+      : undefined;
 
   return (
     <div className={styles.workspace}>
-      <div className={styles.filters}>
-        <div>
-          <Field label={t("enterprise")}>
-            <select
-              value={enterpriseKey}
-              onChange={(event) => {
-                const next = event.target.value;
-                changeScope(() => {
-                  setEnterprise(next);
-                  setStore(undefined);
-                });
-              }}
-            >
-              <option value="">{t("choose")}</option>
-              {enterprises.map((item) => (
-                <option key={item.enterpriseKey} value={item.enterpriseKey}>
-                  {item.enterpriseName}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {hasMoreEnterprises && (
-            <ActionButton
-              label={t("loadMore")}
-              variant="secondary"
-              busy={enterpriseList.isFetchingNextPage}
-              onRun={() => void enterpriseList.fetchNextPage()}
-            />
-          )}
-        </div>
-        <div>
-          <Field label={t("store")}>
-            <select
-              value={storeId}
-              disabled={!enterpriseKey}
-              onChange={(event) => {
-                const next = event.target.value;
-                changeScope(() => {
-                  setEnterprise(enterpriseKey);
-                  setStore(next);
-                });
-              }}
-            >
-              <option value="">{t("choose")}</option>
-              {stores.map(
-                (item) =>
-                  item.kind === "store" && (
-                    <option key={item.storeId} value={item.storeId}>
-                      {item.officialName}
-                      {item.retired ? ` · ${t("retired")}` : ""}
+      <div className={onlyStore ? styles.fixedScope : styles.filters}>
+        {onlyStore ? (
+          <div className={styles.scopeNames}>
+            <span>{onlyStore.enterpriseName}</span>
+            <strong>{onlyStore.officialName}</strong>
+          </div>
+        ) : (
+          <>
+            <div>
+              <Field label={t("enterprise")}>
+                <select
+                  value={enterpriseKey}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    changeScope(() => {
+                      setEnterprise(next);
+                      setStore(undefined);
+                    });
+                  }}
+                >
+                  <option value="">{t("choose")}</option>
+                  {enterprises.map((item) => (
+                    <option key={item.enterpriseKey} value={item.enterpriseKey}>
+                      {item.enterpriseName}
                     </option>
-                  ),
+                  ))}
+                </select>
+              </Field>
+              {hasMoreEnterprises && (
+                <ActionButton
+                  label={t("loadMore")}
+                  variant="secondary"
+                  busy={enterpriseList.isFetchingNextPage}
+                  onRun={() => void enterpriseList.fetchNextPage()}
+                />
               )}
-            </select>
-          </Field>
-          {storeList.hasNextPage && (
-            <ActionButton
-              label={t("loadMore")}
-              variant="secondary"
-              busy={storeList.isFetchingNextPage}
-              onRun={() => void storeList.fetchNextPage()}
-            />
-          )}
-        </div>
+            </div>
+            <div>
+              <Field label={t("store")}>
+                <select
+                  value={storeId}
+                  disabled={!enterpriseKey}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    changeScope(() => {
+                      setEnterprise(enterpriseKey);
+                      setStore(next);
+                    });
+                  }}
+                >
+                  <option value="">{t("choose")}</option>
+                  {stores.map(
+                    (item) =>
+                      item.kind === "store" && (
+                        <option key={item.storeId} value={item.storeId}>
+                          {item.officialName}
+                          {item.retired ? ` · ${t("retired")}` : ""}
+                        </option>
+                      ),
+                  )}
+                </select>
+              </Field>
+              {storeList.hasNextPage && (
+                <ActionButton
+                  label={t("loadMore")}
+                  variant="secondary"
+                  busy={storeList.isFetchingNextPage}
+                  onRun={() => void storeList.fetchNextPage()}
+                />
+              )}
+            </div>
+          </>
+        )}
         <div>
           <Field label={t("date")}>
             <input
