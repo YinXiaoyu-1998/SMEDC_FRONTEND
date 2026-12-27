@@ -19,6 +19,7 @@ import {
 } from "./api";
 import { AttachmentSection } from "./AttachmentSection";
 import { AreaSection } from "./AreaSection";
+import { BusinessDaySection } from "./BusinessDaySection";
 import { DrawerSection, ReadOnlyFields } from "./DrawerSection";
 import {
   isStoreProfileAccessError,
@@ -111,9 +112,11 @@ export function StoreProfileDrawer({
   const [profileDirty, setProfileDirty] = useState(false);
   const [rentDirty, setRentDirty] = useState(false);
   const [areaDirty, setAreaDirty] = useState(false);
+  const [businessDayDirty, setBusinessDayDirty] = useState(false);
   const [uploadDirty, setUploadDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const dirty = profileDirty || rentDirty || areaDirty || uploadDirty;
+  const dirty =
+    profileDirty || rentDirty || areaDirty || businessDayDirty || uploadDirty;
   useEffect(() => {
     onDirtyChange(dirty || busy);
     return () => onDirtyChange(false);
@@ -183,6 +186,15 @@ export function StoreProfileDrawer({
               actions={actions}
               onDirtyChange={setProfileDirty}
             />
+            {record.businessDay && (
+              <BusinessDaySection
+                record={record}
+                current={record.businessDay}
+                actions={actions}
+                today={detail.data.businessDate}
+                onDirtyChange={setBusinessDayDirty}
+              />
+            )}
             <AreaSection
               record={record}
               actions={actions}

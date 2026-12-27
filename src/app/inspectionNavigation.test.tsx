@@ -303,7 +303,11 @@ describe("巡检深链登录", () => {
         "href",
         "/",
       );
-      expect(request).not.toHaveBeenCalled();
+      expect(
+        request.mock.calls.filter(
+          ([input]) => !String(input).endsWith("/workforce/context"),
+        ),
+      ).toEqual([]);
     },
   );
 

@@ -10,7 +10,8 @@ import {
   permissionsQueryKey,
   type PermissionsBundle,
 } from "@/api/permissions";
-import { useSession } from "@/api/session";
+import { type Session, useSession } from "@/api/session";
+import { useWorkforceContext } from "@/features/workforce/api";
 import { PageFrame } from "@/app/PageFrame";
 import { useText } from "@/i18n/useText";
 import { AdminIcon } from "@/ui/AdminIcon";
@@ -42,7 +43,32 @@ export function PermissionsPage() {
   return (
     <PageFrame>
       <PermissionsContent orgId={orgId} csrfToken={session.csrfToken} />
+      {session.identity.orgId === orgId && (
+        <WorkforcePermissionCard session={session} />
+      )}
     </PageFrame>
+  );
+}
+
+function WorkforcePermissionCard({ session }: { session: Session }) {
+  const { t } = useText();
+  const context = useWorkforceContext(session);
+  const enterprises = context.isError
+    ? []
+    : (context.data?.enterprises.filter(({ stores }) => stores.length > 0) ??
+      []);
+  if (!enterprises.length) return null;
+  return (
+    <PageSection title={t("workforce.permission.mine")}>
+      <ul className={styles.stack}>
+        {enterprises.map(({ enterpriseKey, enterpriseName, stores }) => (
+          <li key={enterpriseKey}>
+            <strong>{enterpriseName}</strong> ·{" "}
+            {stores.map(({ name }) => name).join(" · ")}
+          </li>
+        ))}
+      </ul>
+    </PageSection>
   );
 }
 

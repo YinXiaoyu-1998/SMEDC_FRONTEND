@@ -1440,6 +1440,84 @@ export const rStoreProfilesAreaSaveSchema0Schema = z.strictObject({
   ]),
 });
 
+export const bStoreProfilesBusinessDayPreviewSchema0Schema = z
+  .string()
+  .min(1)
+  .max(128);
+
+export const bStoreProfilesBusinessDayPreviewSchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bStoreProfilesBusinessDayPreviewSchema2Schema = z.union([
+  z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  z.null(),
+]);
+
+export const bStoreProfilesBusinessDayPreviewSchema3Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bStoreProfilesBusinessDayPreviewSchema4Schema = z
+  .string()
+  .regex(new RegExp("^(?:[01]\\d|2[0-3]):[0-5]\\d$"));
+
+export const bStoreProfilesBusinessDayPreviewSchema5Schema = z.enum([
+  "same_day",
+  "next_day",
+]);
+
+export const rStoreProfilesBusinessDayPreviewSchema0Schema = z
+  .string()
+  .regex(new RegExp("^(?:[01]\\d|2[0-3]):[0-5]\\d$"));
+
+export const bStoreProfilesBusinessDaySaveSchema0Schema = z
+  .string()
+  .min(1)
+  .max(128);
+
+export const bStoreProfilesBusinessDaySaveSchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bStoreProfilesBusinessDaySaveSchema2Schema = z.union([
+  z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  z.null(),
+]);
+
+export const bStoreProfilesBusinessDaySaveSchema3Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bStoreProfilesBusinessDaySaveSchema4Schema = z
+  .string()
+  .regex(new RegExp("^(?:[01]\\d|2[0-3]):[0-5]\\d$"));
+
+export const bStoreProfilesBusinessDaySaveSchema5Schema = z.enum([
+  "same_day",
+  "next_day",
+]);
+
+export const rStoreProfilesBusinessDaySaveSchema0Schema = z
+  .string()
+  .regex(new RegExp("^(?:[01]\\d|2[0-3]):[0-5]\\d$"));
+
 export const bStoreProfilesQuerySchema0Schema = z.enum(["summary", "detail"]);
 
 export const bStoreProfilesQuerySchema1Schema = z
@@ -1450,17 +1528,22 @@ export const bStoreProfilesQuerySchema1Schema = z
     ),
   );
 
-export const bStoreProfilesQuerySchema2Schema = z.enum([
+export const bStoreProfilesQuerySchema3Schema = z.boolean();
+
+export const bStoreProfilesQuerySchema2Schema =
+  bStoreProfilesQuerySchema3Schema;
+
+export const bStoreProfilesQuerySchema4Schema = z.enum([
   "active",
   "historical",
   "all",
 ]);
 
-export const bStoreProfilesQuerySchema3Schema = z.string().min(1).max(256);
+export const bStoreProfilesQuerySchema5Schema = z.string().min(1).max(256);
 
-export const bStoreProfilesQuerySchema4Schema = z.string().min(1).max(128);
+export const bStoreProfilesQuerySchema6Schema = z.string().min(1).max(128);
 
-export const bStoreProfilesQuerySchema6Schema = z
+export const bStoreProfilesQuerySchema8Schema = z
   .string()
   .regex(
     new RegExp(
@@ -1468,14 +1551,18 @@ export const bStoreProfilesQuerySchema6Schema = z
     ),
   );
 
-export const bStoreProfilesQuerySchema5Schema = z
-  .array(bStoreProfilesQuerySchema6Schema)
+export const bStoreProfilesQuerySchema7Schema = z
+  .array(bStoreProfilesQuerySchema8Schema)
   .min(1)
   .max(200);
 
-export const bStoreProfilesQuerySchema7Schema = z.string().min(1).max(4096);
+export const bStoreProfilesQuerySchema9Schema = z.string().min(1).max(4096);
 
-export const bStoreProfilesQuerySchema8Schema = z.number().int().min(1).max(50);
+export const bStoreProfilesQuerySchema10Schema = z
+  .number()
+  .int()
+  .min(1)
+  .max(50);
 
 export const rStoreProfilesQuerySchema0Schema = z.enum(["summary", "detail"]);
 
@@ -1607,7 +1694,31 @@ export const rStoreProfilesQuerySchema24Schema = z.strictObject({
   note: z.union([z.string().min(1).max(1000), z.null()]),
 });
 
+export const rStoreProfilesQuerySchema26Schema = z
+  .string()
+  .regex(new RegExp("^(?:[01]\\d|2[0-3]):[0-5]\\d$"));
+
 export const rStoreProfilesQuerySchema25Schema = z.strictObject({
+  startTime: rStoreProfilesQuerySchema26Schema,
+  endTime: rStoreProfilesQuerySchema26Schema,
+  endDay: z.enum(["same_day", "next_day"]),
+  effectiveFrom: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  version: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
+});
+
+export const rStoreProfilesQuerySchema27Schema = z.strictObject({
   id: rStoreProfilesQuerySchema8Schema,
   kind: z.enum(["floor_plan"]),
   title: z.union([z.string().min(1).max(255), z.null()]),
@@ -1671,8 +1782,13 @@ export const rStoreProfilesQuerySchema6Schema = z.strictObject({
     z.null(),
   ]),
   currentRent: z.union([rStoreProfilesQuerySchema24Schema, z.null()]),
+  businessDay: rStoreProfilesQuerySchema25Schema.optional(),
+  businessDayHistory: z
+    .array(rStoreProfilesQuerySchema25Schema)
+    .max(50)
+    .optional(),
   rentHistory: z.array(rStoreProfilesQuerySchema24Schema).max(50),
-  attachments: z.array(rStoreProfilesQuerySchema25Schema).max(50),
+  attachments: z.array(rStoreProfilesQuerySchema27Schema).max(50),
   canWrite: z.boolean(),
   version: z.union([
     z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
@@ -1684,7 +1800,7 @@ export const rStoreProfilesQuerySchema5Schema = z
   .array(rStoreProfilesQuerySchema6Schema)
   .max(50);
 
-export const rStoreProfilesQuerySchema26Schema = z.union([
+export const rStoreProfilesQuerySchema28Schema = z.union([
   z.string().min(1).max(4096),
   z.null(),
 ]);
@@ -7461,6 +7577,266 @@ export const rWorkflowsWecomRobotsSchema3Schema = z
     ),
   );
 
+export const bWorkforceCommandSchema0Schema = z.string().min(1).max(128);
+
+export const bWorkforceCommandSchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bWorkforceCommandSchema2Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(2147483647);
+
+export const bWorkforceCommandSchema3Schema = z.string().min(1).max(32);
+
+export const bWorkforceCommandSchema4Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bWorkforceCommandSchema7Schema = z.strictObject({
+  start: z.number().int().min(0).max(2879),
+  end: z.number().int().min(1).max(2880),
+});
+
+export const bWorkforceCommandSchema6Schema = z.strictObject({
+  employeeUid: bWorkforceCommandSchema1Schema,
+  rest: z.boolean(),
+  segments: z.array(bWorkforceCommandSchema7Schema).max(12),
+});
+
+export const bWorkforceCommandSchema5Schema = z
+  .array(bWorkforceCommandSchema6Schema)
+  .max(500);
+
+export const bWorkforceCommandSchema8Schema = z.number().int().min(0).max(2880);
+
+export const bWorkforceCommandSchema9Schema = z.enum(["start", "end"]);
+
+export const bWorkforceCommandSchema10Schema = z
+  .string()
+  .min(1)
+  .max(500)
+  .regex(new RegExp("\\S"));
+
+export const rWorkforceCommandSchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+    ),
+  );
+
+export const rWorkforceContextSchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const rWorkforceContextSchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bWorkforceQuerySchema0Schema = z.string().min(1).max(128);
+
+export const bWorkforceQuerySchema1Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bWorkforceQuerySchema2Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bWorkforceQuerySchema3Schema = z
+  .string()
+  .regex(new RegExp("^[1-9]\\d{3}-(0[1-9]|1[0-2])$"));
+
+export const rWorkforceQuerySchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const rWorkforceQuerySchema1Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(2147483647);
+
+export const rWorkforceQuerySchema2Schema = z.string().min(1).max(32);
+
+export const rWorkforceQuerySchema3Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+    ),
+  );
+
+export const rWorkforceQuerySchema4Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const rWorkforceQuerySchema6Schema = z.string().min(1).max(128);
+
+export const rWorkforceQuerySchema5Schema = z.strictObject({
+  start: z.number().int().min(-9007199254740991).max(9007199254740991),
+  end: z.number().int().min(-9007199254740991).max(9007199254740991),
+  version: z.union([rWorkforceQuerySchema6Schema, z.null()]),
+});
+
+export const rWorkforceQuerySchema7Schema = z.string();
+
+export const rWorkforceQuerySchema8Schema = z.string();
+
+export const rWorkforceQuerySchema12Schema = z.number().int().min(0).max(2879);
+
+export const rWorkforceQuerySchema13Schema = z.number().int().min(1).max(2880);
+
+export const rWorkforceQuerySchema11Schema = z.strictObject({
+  start: rWorkforceQuerySchema12Schema,
+  end: rWorkforceQuerySchema13Schema,
+});
+
+export const rWorkforceQuerySchema10Schema = z.strictObject({
+  employeeUid: rWorkforceQuerySchema0Schema,
+  rest: z.boolean(),
+  segments: z.array(rWorkforceQuerySchema11Schema).max(12),
+});
+
+export const rWorkforceQuerySchema9Schema = z
+  .array(rWorkforceQuerySchema10Schema)
+  .max(500);
+
+export const rWorkforceQuerySchema16Schema = z.enum(["start", "end"]);
+
+export const rWorkforceQuerySchema17Schema = z.number().int().min(0).max(2880);
+
+export const rWorkforceQuerySchema19Schema = z.enum([
+  "missing_start",
+  "missing_end",
+  "late",
+  "early",
+  "unplanned",
+  "rest",
+  "extra",
+  "ambiguous",
+  "outside",
+  "pending",
+  "awaiting",
+]);
+
+export const rWorkforceQuerySchema18Schema = z.strictObject({
+  start: rWorkforceQuerySchema12Schema,
+  end: rWorkforceQuerySchema13Schema,
+  startAt: z.union([rWorkforceQuerySchema3Schema, z.null()]),
+  endAt: z.union([rWorkforceQuerySchema3Schema, z.null()]),
+  issues: z.array(rWorkforceQuerySchema19Schema),
+});
+
+export const rWorkforceQuerySchema20Schema = z.strictObject({
+  id: rWorkforceQuerySchema0Schema,
+  at: rWorkforceQuerySchema3Schema,
+  source: z.enum(["web", "mcp", "wecom", "correction"]),
+  businessDate: z.union([rWorkforceQuerySchema4Schema, z.null()]),
+  matched: z.union([
+    z.strictObject({
+      minute: rWorkforceQuerySchema17Schema,
+      edge: rWorkforceQuerySchema16Schema,
+    }),
+    z.null(),
+  ]),
+  excluded: z.boolean(),
+  reason: z.union([z.string(), z.null()]),
+});
+
+export const rWorkforceQuerySchema15Schema = z.strictObject({
+  employeeUid: rWorkforceQuerySchema0Schema,
+  name: rWorkforceQuerySchema7Schema,
+  departmentId: rWorkforceQuerySchema0Schema,
+  departmentName: rWorkforceQuerySchema8Schema,
+  id: rWorkforceQuerySchema0Schema,
+  day: rWorkforceQuerySchema4Schema,
+  edge: rWorkforceQuerySchema16Schema,
+  minute: rWorkforceQuerySchema17Schema,
+  proposedAt: rWorkforceQuerySchema3Schema,
+  reason: z.string().min(1).max(500).regex(new RegExp("\\S")),
+  status: z.enum(["pending", "approved", "rejected"]),
+  submittedAt: rWorkforceQuerySchema3Schema,
+  submittedBy: z.string(),
+  reviewedBy: z.union([z.string(), z.null()]),
+  reviewedAt: z.union([rWorkforceQuerySchema3Schema, z.null()]),
+  comment: z.union([z.string(), z.null()]),
+  evidenceVersion: rWorkforceQuerySchema6Schema,
+  stale: z.boolean(),
+  canApprove: z.boolean(),
+  verifiedMinutes: z.union([z.number(), z.null()]),
+  projectedMinutes: z.union([z.number(), z.null()]),
+  segments: z.array(rWorkforceQuerySchema18Schema),
+  punches: z.array(rWorkforceQuerySchema20Schema),
+});
+
+export const rWorkforceQuerySchema14Schema = z.array(
+  rWorkforceQuerySchema15Schema,
+);
+
+export const rWorkforceQuerySchema22Schema = z.number();
+
+export const rWorkforceQuerySchema23Schema = z.union([z.number(), z.null()]);
+
+export const rWorkforceQuerySchema24Schema = z.array(
+  rWorkforceQuerySchema19Schema,
+);
+
+export const rWorkforceQuerySchema25Schema = z.boolean();
+
+export const rWorkforceQuerySchema21Schema = z.strictObject({
+  employeeUid: rWorkforceQuerySchema0Schema,
+  name: rWorkforceQuerySchema7Schema,
+  departmentId: rWorkforceQuerySchema0Schema,
+  departmentName: rWorkforceQuerySchema8Schema,
+  plannedMinutes: rWorkforceQuerySchema22Schema,
+  verifiedMinutes: rWorkforceQuerySchema23Schema,
+  issues: rWorkforceQuerySchema24Schema,
+  unresolved: rWorkforceQuerySchema25Schema,
+  rest: z.boolean(),
+  segments: z.array(rWorkforceQuerySchema18Schema),
+  punches: z.array(rWorkforceQuerySchema20Schema),
+});
+
+export const rWorkforceQuerySchema26Schema = z
+  .string()
+  .regex(new RegExp("^[1-9]\\d{3}-(0[1-9]|1[0-2])$"));
+
 export const accountManagementCreateBodySchema = z.strictObject({
   expectedVersion: z.string().regex(new RegExp("^(0|[1-9]\\d*)$")),
   email: z
@@ -10309,7 +10685,9 @@ export type PermissionsMeReadParams = z.infer<
   typeof permissionsMeReadParamsSchema
 >;
 
-export const permissionsMeReadQuerySchema = z.strictObject({});
+export const permissionsMeReadQuerySchema = z.strictObject({
+  includeWorkforce: z.enum(["true", "false"]).optional(),
+});
 
 export type PermissionsMeReadQuery = z.infer<
   typeof permissionsMeReadQuerySchema
@@ -10347,6 +10725,21 @@ export const permissionsMeReadResponseSchema = z.strictObject({
       dimensions: z.object({}).catchall(rPermissionsMeReadSchema1Schema),
     }),
   ),
+  workforceStores: z
+    .array(
+      z.strictObject({
+        enterpriseKey: z.string(),
+        storeId: z
+          .string()
+          .regex(
+            new RegExp(
+              "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            ),
+          ),
+        name: z.string(),
+      }),
+    )
+    .optional(),
   storeProfileEnterprises: rPermissionsMeReadSchema3Schema.optional(),
   profitStatementEnterprises: rPermissionsMeReadSchema3Schema.optional(),
   storeReviewEnterprises: rPermissionsMeReadSchema3Schema,
@@ -11057,6 +11450,174 @@ export type StoreProfilesAttachmentsUploadResponse = z.infer<
   typeof storeProfilesAttachmentsUploadResponseSchema
 >;
 
+export const storeProfilesBusinessDayPreviewBodySchema = z.strictObject({
+  enterpriseKey: bStoreProfilesBusinessDayPreviewSchema0Schema,
+  storeId: bStoreProfilesBusinessDayPreviewSchema1Schema,
+  expectedVersion: bStoreProfilesBusinessDayPreviewSchema2Schema,
+  effectiveFrom: bStoreProfilesBusinessDayPreviewSchema3Schema,
+  startTime: bStoreProfilesBusinessDayPreviewSchema4Schema,
+  endTime: bStoreProfilesBusinessDayPreviewSchema4Schema,
+  endDay: bStoreProfilesBusinessDayPreviewSchema5Schema,
+});
+
+export type StoreProfilesBusinessDayPreviewBody = z.infer<
+  typeof storeProfilesBusinessDayPreviewBodySchema
+>;
+
+export const storeProfilesBusinessDayPreviewParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesBusinessDayPreviewParams = z.infer<
+  typeof storeProfilesBusinessDayPreviewParamsSchema
+>;
+
+export const storeProfilesBusinessDayPreviewQuerySchema = z.strictObject({});
+
+export type StoreProfilesBusinessDayPreviewQuery = z.infer<
+  typeof storeProfilesBusinessDayPreviewQuerySchema
+>;
+
+export const storeProfilesBusinessDayPreviewResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.union([
+    z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+    z.null(),
+  ]),
+  window: z.strictObject({
+    businessDate: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    startsAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    endsAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    rule: z.strictObject({
+      startTime: rStoreProfilesBusinessDayPreviewSchema0Schema,
+      endTime: rStoreProfilesBusinessDayPreviewSchema0Schema,
+      endDay: z.enum(["same_day", "next_day"]),
+      effectiveFrom: z.union([
+        z
+          .string()
+          .regex(
+            new RegExp(
+              "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            ),
+          ),
+        z.null(),
+      ]),
+      version: z.union([
+        z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+        z.null(),
+      ]),
+    }),
+  }),
+  affectedPublishedDates: z.array(
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+  ),
+});
+
+export type StoreProfilesBusinessDayPreviewResponse = z.infer<
+  typeof storeProfilesBusinessDayPreviewResponseSchema
+>;
+
+export const storeProfilesBusinessDaySaveBodySchema = z.strictObject({
+  enterpriseKey: bStoreProfilesBusinessDaySaveSchema0Schema,
+  storeId: bStoreProfilesBusinessDaySaveSchema1Schema,
+  expectedVersion: bStoreProfilesBusinessDaySaveSchema2Schema,
+  effectiveFrom: bStoreProfilesBusinessDaySaveSchema3Schema,
+  startTime: bStoreProfilesBusinessDaySaveSchema4Schema,
+  endTime: bStoreProfilesBusinessDaySaveSchema4Schema,
+  endDay: bStoreProfilesBusinessDaySaveSchema5Schema,
+});
+
+export type StoreProfilesBusinessDaySaveBody = z.infer<
+  typeof storeProfilesBusinessDaySaveBodySchema
+>;
+
+export const storeProfilesBusinessDaySaveParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type StoreProfilesBusinessDaySaveParams = z.infer<
+  typeof storeProfilesBusinessDaySaveParamsSchema
+>;
+
+export const storeProfilesBusinessDaySaveQuerySchema = z.strictObject({});
+
+export type StoreProfilesBusinessDaySaveQuery = z.infer<
+  typeof storeProfilesBusinessDaySaveQuerySchema
+>;
+
+export const storeProfilesBusinessDaySaveResponseSchema = z.strictObject({
+  storeId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+  version: z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+  rule: z.strictObject({
+    startTime: rStoreProfilesBusinessDaySaveSchema0Schema,
+    endTime: rStoreProfilesBusinessDaySaveSchema0Schema,
+    endDay: z.enum(["same_day", "next_day"]),
+    effectiveFrom: z.union([
+      z
+        .string()
+        .regex(
+          new RegExp(
+            "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          ),
+        ),
+      z.null(),
+    ]),
+    version: z.union([
+      z.string().max(20).regex(new RegExp("^(0|[1-9]\\d*)$")),
+      z.null(),
+    ]),
+  }),
+  affectedPublishedDates: z.array(
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+  ),
+});
+
+export type StoreProfilesBusinessDaySaveResponse = z.infer<
+  typeof storeProfilesBusinessDaySaveResponseSchema
+>;
+
 export const storeProfilesContextBodySchema = z.strictObject({});
 
 export type StoreProfilesContextBody = z.infer<
@@ -11100,12 +11661,13 @@ export type StoreProfilesContextResponse = z.infer<
 export const storeProfilesQueryBodySchema = z.strictObject({
   view: bStoreProfilesQuerySchema0Schema.optional(),
   asOf: bStoreProfilesQuerySchema1Schema.optional(),
-  status: bStoreProfilesQuerySchema2Schema.optional(),
-  search: bStoreProfilesQuerySchema3Schema.optional(),
-  enterpriseKey: bStoreProfilesQuerySchema4Schema,
-  storeIds: bStoreProfilesQuerySchema5Schema.optional(),
-  cursor: bStoreProfilesQuerySchema7Schema.optional(),
-  limit: bStoreProfilesQuerySchema8Schema.optional(),
+  includeBusinessDay: bStoreProfilesQuerySchema2Schema.optional(),
+  status: bStoreProfilesQuerySchema4Schema.optional(),
+  search: bStoreProfilesQuerySchema5Schema.optional(),
+  enterpriseKey: bStoreProfilesQuerySchema6Schema,
+  storeIds: bStoreProfilesQuerySchema7Schema.optional(),
+  cursor: bStoreProfilesQuerySchema9Schema.optional(),
+  limit: bStoreProfilesQuerySchema10Schema.optional(),
 });
 
 export type StoreProfilesQueryBody = z.infer<
@@ -11134,7 +11696,7 @@ export const storeProfilesQueryResponseSchema = z.strictObject({
   writableCount: rStoreProfilesQuerySchema3Schema,
   matchedCount: rStoreProfilesQuerySchema4Schema,
   items: rStoreProfilesQuerySchema5Schema,
-  nextCursor: rStoreProfilesQuerySchema26Schema,
+  nextCursor: rStoreProfilesQuerySchema28Schema,
 });
 
 export type StoreProfilesQueryResponse = z.infer<
@@ -13075,6 +13637,398 @@ export type WorkflowsWecomRobotsResponse = z.infer<
   typeof workflowsWecomRobotsResponseSchema
 >;
 
+export const workforceCommandBodySchema = z.union([
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    employeeUid: bWorkforceCommandSchema1Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    action: z.literal("bind_account"),
+    userAccountId: z.union([bWorkforceCommandSchema3Schema, z.null()]),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    employeeUid: bWorkforceCommandSchema1Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    action: z.literal("pair_wecom"),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    employeeUid: bWorkforceCommandSchema1Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    action: z.literal("unbind_wecom"),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    action: z.literal("set_access"),
+    userAccountId: bWorkforceCommandSchema3Schema,
+    storeIds: z.array(bWorkforceCommandSchema1Schema).max(2000),
+    expectedVersion: z.string().regex(new RegExp("^\\d{1,20}$")),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    action: z.literal("set_robot"),
+    robotId: z.union([z.string().min(1).max(64), z.null()]),
+    expectedVersion: bWorkforceCommandSchema2Schema,
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    storeId: bWorkforceCommandSchema1Schema,
+    day: bWorkforceCommandSchema4Schema,
+    action: z.literal("save_draft"),
+    shifts: bWorkforceCommandSchema5Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    storeId: bWorkforceCommandSchema1Schema,
+    day: bWorkforceCommandSchema4Schema,
+    action: z.literal("publish"),
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    windowVersion: z.union([bWorkforceCommandSchema0Schema, z.null()]),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    storeId: bWorkforceCommandSchema1Schema,
+    action: z.literal("save_template"),
+    name: z.string().min(1).max(80).regex(new RegExp("\\S")),
+    shifts: bWorkforceCommandSchema5Schema,
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    action: z.literal("punch"),
+    requestId: z.string().regex(new RegExp("^[A-Za-z0-9_.:-]{1,128}$")),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    action: z.literal("request_correction"),
+    day: bWorkforceCommandSchema4Schema,
+    minute: bWorkforceCommandSchema8Schema,
+    edge: bWorkforceCommandSchema9Schema,
+    proposedAt: z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+        ),
+      ),
+    reason: bWorkforceCommandSchema10Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    forEmployee: z
+      .strictObject({
+        employeeUid: bWorkforceCommandSchema1Schema,
+        storeId: bWorkforceCommandSchema1Schema,
+      })
+      .optional(),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    storeId: bWorkforceCommandSchema1Schema,
+    action: z.literal("decide_correction"),
+    id: bWorkforceCommandSchema1Schema,
+    decision: z.enum(["approved", "rejected"]),
+    comment: bWorkforceCommandSchema10Schema.optional(),
+    evidenceVersion: bWorkforceCommandSchema0Schema,
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceCommandSchema0Schema,
+    storeId: bWorkforceCommandSchema1Schema,
+    day: bWorkforceCommandSchema4Schema,
+    action: z.literal("review_punch"),
+    punchId: bWorkforceCommandSchema1Schema,
+    reason: bWorkforceCommandSchema10Schema,
+    expectedVersion: bWorkforceCommandSchema2Schema,
+    review: z.union([
+      z.strictObject({
+        kind: z.literal("exclude"),
+      }),
+      z.strictObject({
+        kind: z.literal("reset"),
+      }),
+      z.strictObject({
+        kind: z.literal("assign"),
+        minute: bWorkforceCommandSchema8Schema,
+        edge: bWorkforceCommandSchema9Schema,
+      }),
+    ]),
+  }),
+]);
+
+export type WorkforceCommandBody = z.infer<typeof workforceCommandBodySchema>;
+
+export const workforceCommandParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type WorkforceCommandParams = z.infer<
+  typeof workforceCommandParamsSchema
+>;
+
+export const workforceCommandQuerySchema = z.strictObject({});
+
+export type WorkforceCommandQuery = z.infer<typeof workforceCommandQuerySchema>;
+
+export const workforceCommandResponseSchema = z.strictObject({
+  ok: z.literal(true),
+  version: z.string().optional(),
+  id: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    )
+    .optional(),
+  code: z.string().optional(),
+  expiresAt: rWorkforceCommandSchema0Schema.optional(),
+  punch: z
+    .strictObject({
+      at: rWorkforceCommandSchema0Schema,
+      businessDate: z.union([
+        z
+          .string()
+          .regex(
+            new RegExp(
+              "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            ),
+          ),
+        z.null(),
+      ]),
+      storeName: z.string(),
+      status: z.enum(["recorded", "outside", "unplanned", "rest"]),
+    })
+    .optional(),
+});
+
+export type WorkforceCommandResponse = z.infer<
+  typeof workforceCommandResponseSchema
+>;
+
+export const workforceContextBodySchema = z.strictObject({});
+
+export type WorkforceContextBody = z.infer<typeof workforceContextBodySchema>;
+
+export const workforceContextParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type WorkforceContextParams = z.infer<
+  typeof workforceContextParamsSchema
+>;
+
+export const workforceContextQuerySchema = z.strictObject({});
+
+export type WorkforceContextQuery = z.infer<typeof workforceContextQuerySchema>;
+
+export const workforceContextResponseSchema = z.strictObject({
+  today: rWorkforceContextSchema0Schema,
+  enterprises: z.array(
+    z.strictObject({
+      enterpriseKey: z.string().min(1).max(128),
+      enterpriseName: z.string(),
+      stores: z.array(
+        z.strictObject({
+          storeId: rWorkforceContextSchema1Schema,
+          name: z.string(),
+          businessDate: rWorkforceContextSchema0Schema,
+        }),
+      ),
+      self: z.union([
+        z.strictObject({
+          employeeUid: rWorkforceContextSchema1Schema,
+          name: z.string(),
+          storeId: z.union([rWorkforceContextSchema1Schema, z.null()]),
+          storeName: z.union([z.string(), z.null()]),
+          businessDate: rWorkforceContextSchema0Schema,
+        }),
+        z.null(),
+      ]),
+    }),
+  ),
+});
+
+export type WorkforceContextResponse = z.infer<
+  typeof workforceContextResponseSchema
+>;
+
+export const workforceQueryBodySchema = z.union([
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    employeeUid: bWorkforceQuerySchema1Schema,
+    action: z.literal("identity"),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    action: z.literal("access"),
+    userAccountId: z.string().min(1).max(32),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    action: z.literal("robot"),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    storeId: bWorkforceQuerySchema1Schema,
+    day: bWorkforceQuerySchema2Schema,
+    action: z.literal("schedule"),
+    revision: z.number().int().min(0).max(2147483647).optional(),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    storeId: bWorkforceQuerySchema1Schema,
+    day: bWorkforceQuerySchema2Schema,
+    action: z.literal("attendance"),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    storeId: bWorkforceQuerySchema1Schema,
+    action: z.literal("month"),
+    month: bWorkforceQuerySchema3Schema,
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    storeId: bWorkforceQuerySchema1Schema,
+    action: z.literal("approvals"),
+    month: bWorkforceQuerySchema3Schema,
+    view: z.enum(["pending", "processed", "submitted", "all"]),
+  }),
+  z.strictObject({
+    enterpriseKey: bWorkforceQuerySchema0Schema,
+    action: z.literal("mine"),
+    day: bWorkforceQuerySchema2Schema,
+  }),
+]);
+
+export type WorkforceQueryBody = z.infer<typeof workforceQueryBodySchema>;
+
+export const workforceQueryParamsSchema = z.strictObject({
+  orgId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{1,64}$")),
+});
+
+export type WorkforceQueryParams = z.infer<typeof workforceQueryParamsSchema>;
+
+export const workforceQueryQuerySchema = z.strictObject({});
+
+export type WorkforceQueryQuery = z.infer<typeof workforceQueryQuerySchema>;
+
+export const workforceQueryResponseSchema = z.union([
+  z.strictObject({
+    action: z.literal("access"),
+    storeIds: z.array(rWorkforceQuerySchema0Schema),
+    version: z.string(),
+    stores: z.array(
+      z.strictObject({
+        storeId: rWorkforceQuerySchema0Schema,
+        name: z.string(),
+      }),
+    ),
+  }),
+  z.strictObject({
+    action: z.literal("robot"),
+    robotId: z.union([z.string(), z.null()]),
+    version: rWorkforceQuerySchema1Schema,
+  }),
+  z.strictObject({
+    action: z.literal("identity"),
+    version: rWorkforceQuerySchema1Schema,
+    userAccountId: z.union([rWorkforceQuerySchema2Schema, z.null()]),
+    accounts: z.array(
+      z.strictObject({
+        userAccountId: rWorkforceQuerySchema2Schema,
+        displayName: z.string(),
+      }),
+    ),
+    wecom: z.enum(["unbound", "pending", "bound"]),
+    robotConfigured: z.boolean(),
+    expiresAt: z.union([rWorkforceQuerySchema3Schema, z.null()]),
+  }),
+  z.strictObject({
+    action: z.literal("schedule"),
+    day: rWorkforceQuerySchema4Schema,
+    version: rWorkforceQuerySchema1Schema,
+    window: rWorkforceQuerySchema5Schema,
+    employees: z.array(
+      z.strictObject({
+        employeeUid: rWorkforceQuerySchema0Schema,
+        name: rWorkforceQuerySchema7Schema,
+        departmentId: rWorkforceQuerySchema0Schema,
+        departmentName: rWorkforceQuerySchema8Schema,
+      }),
+    ),
+    draft: z.union([rWorkforceQuerySchema9Schema, z.null()]),
+    published: z.union([rWorkforceQuerySchema9Schema, z.null()]),
+    publishedWindow: z.union([rWorkforceQuerySchema5Schema, z.null()]),
+    templates: z.array(
+      z.strictObject({
+        id: rWorkforceQuerySchema0Schema,
+        name: z.string(),
+        shifts: rWorkforceQuerySchema9Schema,
+      }),
+    ),
+    revisions: z.array(
+      z.strictObject({
+        version: rWorkforceQuerySchema1Schema,
+        publishedAt: rWorkforceQuerySchema3Schema,
+        publishedBy: z.string(),
+      }),
+    ),
+  }),
+  z.strictObject({
+    action: z.literal("attendance"),
+    day: rWorkforceQuerySchema4Schema,
+    version: rWorkforceQuerySchema1Schema,
+    window: rWorkforceQuerySchema5Schema,
+    corrections: rWorkforceQuerySchema14Schema,
+    entries: z.array(rWorkforceQuerySchema21Schema),
+  }),
+  z.strictObject({
+    action: z.literal("mine"),
+    day: rWorkforceQuerySchema4Schema,
+    version: rWorkforceQuerySchema1Schema,
+    window: rWorkforceQuerySchema5Schema,
+    corrections: rWorkforceQuerySchema14Schema,
+    entry: z.union([rWorkforceQuerySchema21Schema, z.null()]),
+    storeName: z.union([z.string(), z.null()]),
+  }),
+  z.strictObject({
+    action: z.literal("month"),
+    month: rWorkforceQuerySchema26Schema,
+    employees: z.array(
+      z.strictObject({
+        employeeUid: rWorkforceQuerySchema0Schema,
+        name: rWorkforceQuerySchema7Schema,
+        departmentId: rWorkforceQuerySchema0Schema,
+        departmentName: rWorkforceQuerySchema8Schema,
+        days: z.array(
+          z.strictObject({
+            day: rWorkforceQuerySchema4Schema,
+            plannedMinutes: rWorkforceQuerySchema22Schema,
+            verifiedMinutes: rWorkforceQuerySchema23Schema,
+            issues: rWorkforceQuerySchema24Schema,
+            unresolved: rWorkforceQuerySchema25Schema,
+            rest: z.boolean(),
+          }),
+        ),
+        plannedMinutes: z.number(),
+        verifiedMinutes: z.union([z.number(), z.null()]),
+        unresolvedDays: z
+          .number()
+          .int()
+          .min(-9007199254740991)
+          .max(9007199254740991),
+      }),
+    ),
+  }),
+  z.strictObject({
+    action: z.literal("approvals"),
+    month: rWorkforceQuerySchema26Schema,
+    corrections: z.array(rWorkforceQuerySchema15Schema),
+  }),
+]);
+
+export type WorkforceQueryResponse = z.infer<
+  typeof workforceQueryResponseSchema
+>;
+
 // route id → 调用方需要的静态元数据；运行时校验以各自的 zod schema 为准
 
 export const webApiRoutes = {
@@ -14317,6 +15271,42 @@ export const webApiRoutes = {
     summary: "经写权限与 MIME 加文件头校验后上传一份平面图附件并递增资料版本",
     maxFileBytes: 52428800,
   },
+  "storeProfiles.businessDay.preview": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/business-day/preview",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "展开拟生效的上海营业日窗口，列出受影响的已发布排班日期",
+  },
+  "storeProfiles.businessDay.save": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/store-profiles/business-day/save",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "STORE_PROFILE_CONFLICT",
+      "STORE_PROFILE_FORBIDDEN",
+      "STORE_PROFILE_INVALID",
+      "STORE_PROFILE_NOT_FOUND",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "按资料版本追加一条门店营业日规则，保留过往规则与发布班表快照",
+  },
   "storeProfiles.context": {
     method: "POST",
     path: "/api/web/v1/orgs/:orgId/store-profiles/context",
@@ -14675,6 +15665,69 @@ export const webApiRoutes = {
       "WORKFLOW_VERSION_INCOMPATIBLE",
     ],
     summary: "管理业务企业的企业微信机器人与接收对象",
+  },
+  "workforce.command": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/workforce/command",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "WEB_API_INVALID_REQUEST",
+      "WORKFORCE_CONFLICT",
+      "WORKFORCE_FORBIDDEN",
+      "WORKFORCE_INVALID",
+      "WORKFORCE_NOT_FOUND",
+      "WORKFORCE_ROBOT_UNAVAILABLE",
+      "WORKFORCE_SELF_APPROVAL",
+      "WORKFORCE_UNBOUND",
+    ],
+    summary: "配置门店人事或办理排班、打卡、补卡与核对",
+  },
+  "workforce.context": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/workforce/context",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "WEB_API_INVALID_REQUEST",
+      "WORKFORCE_CONFLICT",
+      "WORKFORCE_FORBIDDEN",
+      "WORKFORCE_INVALID",
+      "WORKFORCE_NOT_FOUND",
+      "WORKFORCE_ROBOT_UNAVAILABLE",
+      "WORKFORCE_SELF_APPROVAL",
+      "WORKFORCE_UNBOUND",
+    ],
+    summary: "读取本人可用的打卡身份和人事管理门店",
+  },
+  "workforce.query": {
+    method: "POST",
+    path: "/api/web/v1/orgs/:orgId/workforce/query",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "INTERNAL_ERROR",
+      "ORGANIZATION_SERVICE_SUSPENDED",
+      "WEB_API_INVALID_REQUEST",
+      "WORKFORCE_CONFLICT",
+      "WORKFORCE_FORBIDDEN",
+      "WORKFORCE_INVALID",
+      "WORKFORCE_NOT_FOUND",
+      "WORKFORCE_ROBOT_UNAVAILABLE",
+      "WORKFORCE_SELF_APPROVAL",
+      "WORKFORCE_UNBOUND",
+    ],
+    summary: "查询门店人事配置、班表、出勤和补卡",
   },
 } as const satisfies Record<string, WebApiRouteMeta>;
 

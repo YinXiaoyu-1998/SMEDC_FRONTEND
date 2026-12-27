@@ -9443,6 +9443,16 @@
           },
           "required": ["orgId"],
           "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "includeWorkforce": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          },
+          "additionalProperties": false
         }
       },
       "response": {
@@ -9567,6 +9577,27 @@
                 "ownership",
                 "dimensions"
               ],
+              "additionalProperties": false
+            }
+          },
+          "workforceStores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "type": "string"
+                },
+                "storeId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["enterpriseKey", "storeId", "name"],
               "additionalProperties": false
             }
           },
@@ -11323,6 +11354,423 @@
       }
     },
     {
+      "id": "storeProfiles.businessDay.preview",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/store-profiles/business-day/preview",
+      "auth": "session-write",
+      "summary": "展开拟生效的上海营业日窗口，列出受影响的已发布排班日期",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "enterpriseKey": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema0"
+            },
+            "storeId": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema1"
+            },
+            "expectedVersion": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema2"
+            },
+            "effectiveFrom": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema3"
+            },
+            "startTime": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema4"
+            },
+            "endTime": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema4"
+            },
+            "endDay": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_preview___schema5"
+            }
+          },
+          "required": [
+            "enterpriseKey",
+            "storeId",
+            "expectedVersion",
+            "effectiveFrom",
+            "startTime",
+            "endTime",
+            "endDay"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "b_storeProfiles_businessDay_preview___schema0": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "b_storeProfiles_businessDay_preview___schema1": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "b_storeProfiles_businessDay_preview___schema2": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^(0|[1-9]\\d*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "b_storeProfiles_businessDay_preview___schema3": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            },
+            "b_storeProfiles_businessDay_preview___schema4": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "b_storeProfiles_businessDay_preview___schema5": {
+              "type": "string",
+              "enum": ["same_day", "next_day"]
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "pattern": "^(0|[1-9]\\d*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "businessDate": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "rule": {
+                "type": "object",
+                "properties": {
+                  "startTime": {
+                    "$ref": "#/$defs/r_storeProfiles_businessDay_preview___schema0"
+                  },
+                  "endTime": {
+                    "$ref": "#/$defs/r_storeProfiles_businessDay_preview___schema0"
+                  },
+                  "endDay": {
+                    "type": "string",
+                    "enum": ["same_day", "next_day"]
+                  },
+                  "effectiveFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20,
+                        "pattern": "^(0|[1-9]\\d*)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "startTime",
+                  "endTime",
+                  "endDay",
+                  "effectiveFrom",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": ["businessDate", "startsAt", "endsAt", "rule"],
+            "additionalProperties": false
+          },
+          "affectedPublishedDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            }
+          }
+        },
+        "required": ["storeId", "version", "window", "affectedPublishedDates"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_storeProfiles_businessDay_preview___schema0": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_FORBIDDEN",
+        "STORE_PROFILE_INVALID",
+        "STORE_PROFILE_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 524288
+        }
+      }
+    },
+    {
+      "id": "storeProfiles.businessDay.save",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/store-profiles/business-day/save",
+      "auth": "session-write",
+      "summary": "按资料版本追加一条门店营业日规则，保留过往规则与发布班表快照",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "enterpriseKey": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema0"
+            },
+            "storeId": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema1"
+            },
+            "expectedVersion": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema2"
+            },
+            "effectiveFrom": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema3"
+            },
+            "startTime": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema4"
+            },
+            "endTime": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema4"
+            },
+            "endDay": {
+              "$ref": "#/$defs/b_storeProfiles_businessDay_save___schema5"
+            }
+          },
+          "required": [
+            "enterpriseKey",
+            "storeId",
+            "expectedVersion",
+            "effectiveFrom",
+            "startTime",
+            "endTime",
+            "endDay"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "b_storeProfiles_businessDay_save___schema0": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "b_storeProfiles_businessDay_save___schema1": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "b_storeProfiles_businessDay_save___schema2": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^(0|[1-9]\\d*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "b_storeProfiles_businessDay_save___schema3": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            },
+            "b_storeProfiles_businessDay_save___schema4": {
+              "type": "string",
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "b_storeProfiles_businessDay_save___schema5": {
+              "type": "string",
+              "enum": ["same_day", "next_day"]
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^(0|[1-9]\\d*)$"
+          },
+          "rule": {
+            "type": "object",
+            "properties": {
+              "startTime": {
+                "$ref": "#/$defs/r_storeProfiles_businessDay_save___schema0"
+              },
+              "endTime": {
+                "$ref": "#/$defs/r_storeProfiles_businessDay_save___schema0"
+              },
+              "endDay": {
+                "type": "string",
+                "enum": ["same_day", "next_day"]
+              },
+              "effectiveFrom": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 20,
+                    "pattern": "^(0|[1-9]\\d*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "startTime",
+              "endTime",
+              "endDay",
+              "effectiveFrom",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "affectedPublishedDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            }
+          }
+        },
+        "required": ["storeId", "version", "rule", "affectedPublishedDates"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_storeProfiles_businessDay_save___schema0": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "STORE_PROFILE_CONFLICT",
+        "STORE_PROFILE_FORBIDDEN",
+        "STORE_PROFILE_INVALID",
+        "STORE_PROFILE_NOT_FOUND",
+        "WEB_API_INVALID_REQUEST"
+      ],
+      "transport": {
+        "request": {
+          "contentType": "application/json",
+          "maxBodyBytes": 524288
+        }
+      }
+    },
+    {
       "id": "storeProfiles.context",
       "method": "POST",
       "path": "/api/web/v1/orgs/:orgId/store-profiles/context",
@@ -11430,23 +11878,26 @@
             "asOf": {
               "$ref": "#/$defs/b_storeProfiles_query___schema1"
             },
-            "status": {
+            "includeBusinessDay": {
               "$ref": "#/$defs/b_storeProfiles_query___schema2"
             },
-            "search": {
-              "$ref": "#/$defs/b_storeProfiles_query___schema3"
-            },
-            "enterpriseKey": {
+            "status": {
               "$ref": "#/$defs/b_storeProfiles_query___schema4"
             },
-            "storeIds": {
+            "search": {
               "$ref": "#/$defs/b_storeProfiles_query___schema5"
             },
-            "cursor": {
+            "enterpriseKey": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema6"
+            },
+            "storeIds": {
               "$ref": "#/$defs/b_storeProfiles_query___schema7"
             },
+            "cursor": {
+              "$ref": "#/$defs/b_storeProfiles_query___schema9"
+            },
             "limit": {
-              "$ref": "#/$defs/b_storeProfiles_query___schema8"
+              "$ref": "#/$defs/b_storeProfiles_query___schema10"
             }
           },
           "required": ["enterpriseKey"],
@@ -11462,38 +11913,45 @@
               "format": "date"
             },
             "b_storeProfiles_query___schema2": {
+              "description": "附有效营业日规则；详情页同时返回版本记录。旧客户端省略此字段。",
+              "$ref": "#/$defs/b_storeProfiles_query___schema3"
+            },
+            "b_storeProfiles_query___schema3": {
+              "type": "boolean"
+            },
+            "b_storeProfiles_query___schema4": {
               "type": "string",
               "enum": ["active", "historical", "all"]
             },
-            "b_storeProfiles_query___schema3": {
+            "b_storeProfiles_query___schema5": {
               "type": "string",
               "minLength": 1,
               "maxLength": 256
             },
-            "b_storeProfiles_query___schema4": {
+            "b_storeProfiles_query___schema6": {
               "type": "string",
               "minLength": 1,
               "maxLength": 128
             },
-            "b_storeProfiles_query___schema5": {
+            "b_storeProfiles_query___schema7": {
               "minItems": 1,
               "maxItems": 200,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/b_storeProfiles_query___schema6"
+                "$ref": "#/$defs/b_storeProfiles_query___schema8"
               }
             },
-            "b_storeProfiles_query___schema6": {
+            "b_storeProfiles_query___schema8": {
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             },
-            "b_storeProfiles_query___schema7": {
+            "b_storeProfiles_query___schema9": {
               "type": "string",
               "minLength": 1,
               "maxLength": 4096
             },
-            "b_storeProfiles_query___schema8": {
+            "b_storeProfiles_query___schema10": {
               "type": "integer",
               "minimum": 1,
               "maximum": 50
@@ -11526,7 +11984,7 @@
             "$ref": "#/$defs/r_storeProfiles_query___schema5"
           },
           "nextCursor": {
-            "$ref": "#/$defs/r_storeProfiles_query___schema26"
+            "$ref": "#/$defs/r_storeProfiles_query___schema28"
           }
         },
         "required": [
@@ -11701,6 +12159,16 @@
                   }
                 ]
               },
+              "businessDay": {
+                "$ref": "#/$defs/r_storeProfiles_query___schema25"
+              },
+              "businessDayHistory": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_storeProfiles_query___schema25"
+                }
+              },
               "rentHistory": {
                 "maxItems": 50,
                 "type": "array",
@@ -11712,7 +12180,7 @@
                 "maxItems": 50,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/r_storeProfiles_query___schema25"
+                  "$ref": "#/$defs/r_storeProfiles_query___schema27"
                 }
               },
               "canWrite": {
@@ -11997,6 +12465,57 @@
           "r_storeProfiles_query___schema25": {
             "type": "object",
             "properties": {
+              "startTime": {
+                "$ref": "#/$defs/r_storeProfiles_query___schema26"
+              },
+              "endTime": {
+                "$ref": "#/$defs/r_storeProfiles_query___schema26"
+              },
+              "endDay": {
+                "type": "string",
+                "enum": ["same_day", "next_day"]
+              },
+              "effectiveFrom": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 20,
+                    "pattern": "^(0|[1-9]\\d*)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "startTime",
+              "endTime",
+              "endDay",
+              "effectiveFrom",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "r_storeProfiles_query___schema26": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "r_storeProfiles_query___schema27": {
+            "type": "object",
+            "properties": {
               "id": {
                 "$ref": "#/$defs/r_storeProfiles_query___schema8"
               },
@@ -12059,7 +12578,7 @@
             ],
             "additionalProperties": false
           },
-          "r_storeProfiles_query___schema26": {
+          "r_storeProfiles_query___schema28": {
             "anyOf": [
               {
                 "type": "string",
@@ -28757,6 +29276,1900 @@
         "WORKFLOW_SOURCE_UNAVAILABLE",
         "WORKFLOW_VERSION_CONFLICT",
         "WORKFLOW_VERSION_INCOMPATIBLE"
+      ]
+    },
+    {
+      "id": "workforce.command",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/workforce/command",
+      "auth": "session-write",
+      "summary": "配置门店人事或办理排班、打卡、补卡与核对",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "employeeUid": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "bind_account"
+                },
+                "userAccountId": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/b_workforce_command___schema3"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "employeeUid",
+                "expectedVersion",
+                "action",
+                "userAccountId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "employeeUid": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "pair_wecom"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "employeeUid",
+                "expectedVersion",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "employeeUid": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "unbind_wecom"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "employeeUid",
+                "expectedVersion",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "set_access"
+                },
+                "userAccountId": {
+                  "$ref": "#/$defs/b_workforce_command___schema3"
+                },
+                "storeIds": {
+                  "maxItems": 2000,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/b_workforce_command___schema1"
+                  }
+                },
+                "expectedVersion": {
+                  "type": "string",
+                  "pattern": "^\\d{1,20}$"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "action",
+                "userAccountId",
+                "storeIds",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "set_robot"
+                },
+                "robotId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "action",
+                "robotId",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_command___schema4"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "save_draft"
+                },
+                "shifts": {
+                  "$ref": "#/$defs/b_workforce_command___schema5"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "day",
+                "action",
+                "shifts",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_command___schema4"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "publish"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "windowVersion": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/b_workforce_command___schema0"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "day",
+                "action",
+                "expectedVersion",
+                "windowVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "save_template"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "\\S"
+                },
+                "shifts": {
+                  "$ref": "#/$defs/b_workforce_command___schema5"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "action",
+                "name",
+                "shifts"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "punch"
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": ["enterpriseKey", "action", "requestId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "request_correction"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_command___schema4"
+                },
+                "minute": {
+                  "$ref": "#/$defs/b_workforce_command___schema8"
+                },
+                "edge": {
+                  "$ref": "#/$defs/b_workforce_command___schema9"
+                },
+                "proposedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "reason": {
+                  "$ref": "#/$defs/b_workforce_command___schema10"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "forEmployee": {
+                  "type": "object",
+                  "properties": {
+                    "employeeUid": {
+                      "$ref": "#/$defs/b_workforce_command___schema1"
+                    },
+                    "storeId": {
+                      "$ref": "#/$defs/b_workforce_command___schema1"
+                    }
+                  },
+                  "required": ["employeeUid", "storeId"],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "action",
+                "day",
+                "minute",
+                "edge",
+                "proposedAt",
+                "reason",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "decide_correction"
+                },
+                "id": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": ["approved", "rejected"]
+                },
+                "comment": {
+                  "$ref": "#/$defs/b_workforce_command___schema10"
+                },
+                "evidenceVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "action",
+                "id",
+                "decision",
+                "evidenceVersion"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_command___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_command___schema4"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "review_punch"
+                },
+                "punchId": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "reason": {
+                  "$ref": "#/$defs/b_workforce_command___schema10"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_workforce_command___schema2"
+                },
+                "review": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "exclude"
+                        }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "reset"
+                        }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "assign"
+                        },
+                        "minute": {
+                          "$ref": "#/$defs/b_workforce_command___schema8"
+                        },
+                        "edge": {
+                          "$ref": "#/$defs/b_workforce_command___schema9"
+                        }
+                      },
+                      "required": ["kind", "minute", "edge"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "day",
+                "action",
+                "punchId",
+                "reason",
+                "expectedVersion",
+                "review"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "$defs": {
+            "b_workforce_command___schema0": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "b_workforce_command___schema1": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "b_workforce_command___schema2": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "b_workforce_command___schema3": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "b_workforce_command___schema4": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            },
+            "b_workforce_command___schema5": {
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/b_workforce_command___schema6"
+              }
+            },
+            "b_workforce_command___schema6": {
+              "type": "object",
+              "properties": {
+                "employeeUid": {
+                  "$ref": "#/$defs/b_workforce_command___schema1"
+                },
+                "rest": {
+                  "type": "boolean"
+                },
+                "segments": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/b_workforce_command___schema7"
+                  }
+                }
+              },
+              "required": ["employeeUid", "rest", "segments"],
+              "additionalProperties": false
+            },
+            "b_workforce_command___schema7": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2879
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2880
+                }
+              },
+              "required": ["start", "end"],
+              "additionalProperties": false
+            },
+            "b_workforce_command___schema8": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2880
+            },
+            "b_workforce_command___schema9": {
+              "type": "string",
+              "enum": ["start", "end"]
+            },
+            "b_workforce_command___schema10": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "version": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "$ref": "#/$defs/r_workforce_command___schema0"
+          },
+          "punch": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "$ref": "#/$defs/r_workforce_command___schema0"
+              },
+              "businessDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "storeName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["recorded", "outside", "unplanned", "rest"]
+              }
+            },
+            "required": ["at", "businessDate", "storeName", "status"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["ok"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_workforce_command___schema0": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "WEB_API_INVALID_REQUEST",
+        "WORKFORCE_CONFLICT",
+        "WORKFORCE_FORBIDDEN",
+        "WORKFORCE_INVALID",
+        "WORKFORCE_NOT_FOUND",
+        "WORKFORCE_ROBOT_UNAVAILABLE",
+        "WORKFORCE_SELF_APPROVAL",
+        "WORKFORCE_UNBOUND"
+      ]
+    },
+    {
+      "id": "workforce.context",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/workforce/context",
+      "auth": "session-write",
+      "summary": "读取本人可用的打卡身份和人事管理门店",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "$ref": "#/$defs/r_workforce_context___schema0"
+          },
+          "enterprises": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enterpriseName": {
+                  "type": "string"
+                },
+                "stores": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "storeId": {
+                        "$ref": "#/$defs/r_workforce_context___schema1"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "businessDate": {
+                        "$ref": "#/$defs/r_workforce_context___schema0"
+                      }
+                    },
+                    "required": ["storeId", "name", "businessDate"],
+                    "additionalProperties": false
+                  }
+                },
+                "self": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "employeeUid": {
+                          "$ref": "#/$defs/r_workforce_context___schema1"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "storeId": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/r_workforce_context___schema1"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "storeName": {
+                          "type": ["string", "null"]
+                        },
+                        "businessDate": {
+                          "$ref": "#/$defs/r_workforce_context___schema0"
+                        }
+                      },
+                      "required": [
+                        "employeeUid",
+                        "name",
+                        "storeId",
+                        "storeName",
+                        "businessDate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["enterpriseKey", "enterpriseName", "stores", "self"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["today", "enterprises"],
+        "additionalProperties": false,
+        "$defs": {
+          "r_workforce_context___schema0": {
+            "type": "string",
+            "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          },
+          "r_workforce_context___schema1": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "WEB_API_INVALID_REQUEST",
+        "WORKFORCE_CONFLICT",
+        "WORKFORCE_FORBIDDEN",
+        "WORKFORCE_INVALID",
+        "WORKFORCE_NOT_FOUND",
+        "WORKFORCE_ROBOT_UNAVAILABLE",
+        "WORKFORCE_SELF_APPROVAL",
+        "WORKFORCE_UNBOUND"
+      ]
+    },
+    {
+      "id": "workforce.query",
+      "method": "POST",
+      "path": "/api/web/v1/orgs/:orgId/workforce/query",
+      "auth": "session-write",
+      "summary": "查询门店人事配置、班表、出勤和补卡",
+      "request": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "required": ["orgId"],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "body": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "employeeUid": {
+                  "$ref": "#/$defs/b_workforce_query___schema1"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "identity"
+                }
+              },
+              "required": ["enterpriseKey", "employeeUid", "action"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "access"
+                },
+                "userAccountId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "required": ["enterpriseKey", "action", "userAccountId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "robot"
+                }
+              },
+              "required": ["enterpriseKey", "action"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_query___schema1"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_query___schema2"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "schedule"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                }
+              },
+              "required": ["enterpriseKey", "storeId", "day", "action"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_query___schema1"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_query___schema2"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "attendance"
+                }
+              },
+              "required": ["enterpriseKey", "storeId", "day", "action"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_query___schema1"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "month"
+                },
+                "month": {
+                  "$ref": "#/$defs/b_workforce_query___schema3"
+                }
+              },
+              "required": ["enterpriseKey", "storeId", "action", "month"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "storeId": {
+                  "$ref": "#/$defs/b_workforce_query___schema1"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "approvals"
+                },
+                "month": {
+                  "$ref": "#/$defs/b_workforce_query___schema3"
+                },
+                "view": {
+                  "type": "string",
+                  "enum": ["pending", "processed", "submitted", "all"]
+                }
+              },
+              "required": [
+                "enterpriseKey",
+                "storeId",
+                "action",
+                "month",
+                "view"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enterpriseKey": {
+                  "$ref": "#/$defs/b_workforce_query___schema0"
+                },
+                "action": {
+                  "type": "string",
+                  "const": "mine"
+                },
+                "day": {
+                  "$ref": "#/$defs/b_workforce_query___schema2"
+                }
+              },
+              "required": ["enterpriseKey", "action", "day"],
+              "additionalProperties": false
+            }
+          ],
+          "$defs": {
+            "b_workforce_query___schema0": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "b_workforce_query___schema1": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "b_workforce_query___schema2": {
+              "type": "string",
+              "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "format": "date"
+            },
+            "b_workforce_query___schema3": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+            }
+          }
+        }
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "access"
+              },
+              "storeIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema0"
+                }
+              },
+              "version": {
+                "type": "string"
+              },
+              "stores": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "storeId": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["storeId", "name"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["action", "storeIds", "version", "stores"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "robot"
+              },
+              "robotId": {
+                "type": ["string", "null"]
+              },
+              "version": {
+                "$ref": "#/$defs/r_workforce_query___schema1"
+              }
+            },
+            "required": ["action", "robotId", "version"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "identity"
+              },
+              "version": {
+                "$ref": "#/$defs/r_workforce_query___schema1"
+              },
+              "userAccountId": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema2"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "userAccountId": {
+                      "$ref": "#/$defs/r_workforce_query___schema2"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["userAccountId", "displayName"],
+                  "additionalProperties": false
+                }
+              },
+              "wecom": {
+                "type": "string",
+                "enum": ["unbound", "pending", "bound"]
+              },
+              "robotConfigured": {
+                "type": "boolean"
+              },
+              "expiresAt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema3"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "version",
+              "userAccountId",
+              "accounts",
+              "wecom",
+              "robotConfigured",
+              "expiresAt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "schedule"
+              },
+              "day": {
+                "$ref": "#/$defs/r_workforce_query___schema4"
+              },
+              "version": {
+                "$ref": "#/$defs/r_workforce_query___schema1"
+              },
+              "window": {
+                "$ref": "#/$defs/r_workforce_query___schema5"
+              },
+              "employees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "employeeUid": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "name": {
+                      "$ref": "#/$defs/r_workforce_query___schema7"
+                    },
+                    "departmentId": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "departmentName": {
+                      "$ref": "#/$defs/r_workforce_query___schema8"
+                    }
+                  },
+                  "required": [
+                    "employeeUid",
+                    "name",
+                    "departmentId",
+                    "departmentName"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "draft": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema9"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "published": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema9"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "publishedWindow": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema5"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "templates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shifts": {
+                      "$ref": "#/$defs/r_workforce_query___schema9"
+                    }
+                  },
+                  "required": ["id", "name", "shifts"],
+                  "additionalProperties": false
+                }
+              },
+              "revisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "$ref": "#/$defs/r_workforce_query___schema1"
+                    },
+                    "publishedAt": {
+                      "$ref": "#/$defs/r_workforce_query___schema3"
+                    },
+                    "publishedBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["version", "publishedAt", "publishedBy"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "action",
+              "day",
+              "version",
+              "window",
+              "employees",
+              "draft",
+              "published",
+              "publishedWindow",
+              "templates",
+              "revisions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "attendance"
+              },
+              "day": {
+                "$ref": "#/$defs/r_workforce_query___schema4"
+              },
+              "version": {
+                "$ref": "#/$defs/r_workforce_query___schema1"
+              },
+              "window": {
+                "$ref": "#/$defs/r_workforce_query___schema5"
+              },
+              "corrections": {
+                "$ref": "#/$defs/r_workforce_query___schema14"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema21"
+                }
+              }
+            },
+            "required": [
+              "action",
+              "day",
+              "version",
+              "window",
+              "corrections",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "mine"
+              },
+              "day": {
+                "$ref": "#/$defs/r_workforce_query___schema4"
+              },
+              "version": {
+                "$ref": "#/$defs/r_workforce_query___schema1"
+              },
+              "window": {
+                "$ref": "#/$defs/r_workforce_query___schema5"
+              },
+              "corrections": {
+                "$ref": "#/$defs/r_workforce_query___schema14"
+              },
+              "entry": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema21"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "storeName": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "action",
+              "day",
+              "version",
+              "window",
+              "corrections",
+              "entry",
+              "storeName"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "month"
+              },
+              "month": {
+                "$ref": "#/$defs/r_workforce_query___schema26"
+              },
+              "employees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "employeeUid": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "name": {
+                      "$ref": "#/$defs/r_workforce_query___schema7"
+                    },
+                    "departmentId": {
+                      "$ref": "#/$defs/r_workforce_query___schema0"
+                    },
+                    "departmentName": {
+                      "$ref": "#/$defs/r_workforce_query___schema8"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "$ref": "#/$defs/r_workforce_query___schema4"
+                          },
+                          "plannedMinutes": {
+                            "$ref": "#/$defs/r_workforce_query___schema22"
+                          },
+                          "verifiedMinutes": {
+                            "$ref": "#/$defs/r_workforce_query___schema23"
+                          },
+                          "issues": {
+                            "$ref": "#/$defs/r_workforce_query___schema24"
+                          },
+                          "unresolved": {
+                            "$ref": "#/$defs/r_workforce_query___schema25"
+                          },
+                          "rest": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "plannedMinutes",
+                          "verifiedMinutes",
+                          "issues",
+                          "unresolved",
+                          "rest"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "plannedMinutes": {
+                      "type": "number"
+                    },
+                    "verifiedMinutes": {
+                      "type": ["number", "null"]
+                    },
+                    "unresolvedDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "employeeUid",
+                    "name",
+                    "departmentId",
+                    "departmentName",
+                    "days",
+                    "plannedMinutes",
+                    "verifiedMinutes",
+                    "unresolvedDays"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["action", "month", "employees"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "approvals"
+              },
+              "month": {
+                "$ref": "#/$defs/r_workforce_query___schema26"
+              },
+              "corrections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema15"
+                }
+              }
+            },
+            "required": ["action", "month", "corrections"],
+            "additionalProperties": false
+          }
+        ],
+        "$defs": {
+          "r_workforce_query___schema0": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "r_workforce_query___schema1": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "r_workforce_query___schema2": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "r_workforce_query___schema3": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "r_workforce_query___schema4": {
+            "type": "string",
+            "pattern": "^(?=[1-9])(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          },
+          "r_workforce_query___schema5": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "end": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema6"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["start", "end", "version"],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema6": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "r_workforce_query___schema7": {
+            "type": "string"
+          },
+          "r_workforce_query___schema8": {
+            "type": "string"
+          },
+          "r_workforce_query___schema9": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/r_workforce_query___schema10"
+            }
+          },
+          "r_workforce_query___schema10": {
+            "type": "object",
+            "properties": {
+              "employeeUid": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "rest": {
+                "type": "boolean"
+              },
+              "segments": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema11"
+                }
+              }
+            },
+            "required": ["employeeUid", "rest", "segments"],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema11": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "$ref": "#/$defs/r_workforce_query___schema12"
+              },
+              "end": {
+                "$ref": "#/$defs/r_workforce_query___schema13"
+              }
+            },
+            "required": ["start", "end"],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema12": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2879
+          },
+          "r_workforce_query___schema13": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2880
+          },
+          "r_workforce_query___schema14": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/r_workforce_query___schema15"
+            }
+          },
+          "r_workforce_query___schema15": {
+            "type": "object",
+            "properties": {
+              "employeeUid": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "name": {
+                "$ref": "#/$defs/r_workforce_query___schema7"
+              },
+              "departmentId": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "departmentName": {
+                "$ref": "#/$defs/r_workforce_query___schema8"
+              },
+              "id": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "day": {
+                "$ref": "#/$defs/r_workforce_query___schema4"
+              },
+              "edge": {
+                "$ref": "#/$defs/r_workforce_query___schema16"
+              },
+              "minute": {
+                "$ref": "#/$defs/r_workforce_query___schema17"
+              },
+              "proposedAt": {
+                "$ref": "#/$defs/r_workforce_query___schema3"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "\\S"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["pending", "approved", "rejected"]
+              },
+              "submittedAt": {
+                "$ref": "#/$defs/r_workforce_query___schema3"
+              },
+              "submittedBy": {
+                "type": "string"
+              },
+              "reviewedBy": {
+                "type": ["string", "null"]
+              },
+              "reviewedAt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema3"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "comment": {
+                "type": ["string", "null"]
+              },
+              "evidenceVersion": {
+                "$ref": "#/$defs/r_workforce_query___schema6"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "canApprove": {
+                "type": "boolean"
+              },
+              "verifiedMinutes": {
+                "type": ["number", "null"]
+              },
+              "projectedMinutes": {
+                "type": ["number", "null"]
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema18"
+                }
+              },
+              "punches": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema20"
+                }
+              }
+            },
+            "required": [
+              "employeeUid",
+              "name",
+              "departmentId",
+              "departmentName",
+              "id",
+              "day",
+              "edge",
+              "minute",
+              "proposedAt",
+              "reason",
+              "status",
+              "submittedAt",
+              "submittedBy",
+              "reviewedBy",
+              "reviewedAt",
+              "comment",
+              "evidenceVersion",
+              "stale",
+              "canApprove",
+              "verifiedMinutes",
+              "projectedMinutes",
+              "segments",
+              "punches"
+            ],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema16": {
+            "type": "string",
+            "enum": ["start", "end"]
+          },
+          "r_workforce_query___schema17": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2880
+          },
+          "r_workforce_query___schema18": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "$ref": "#/$defs/r_workforce_query___schema12"
+              },
+              "end": {
+                "$ref": "#/$defs/r_workforce_query___schema13"
+              },
+              "startAt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema3"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "endAt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema3"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema19"
+                }
+              }
+            },
+            "required": ["start", "end", "startAt", "endAt", "issues"],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema19": {
+            "type": "string",
+            "enum": [
+              "missing_start",
+              "missing_end",
+              "late",
+              "early",
+              "unplanned",
+              "rest",
+              "extra",
+              "ambiguous",
+              "outside",
+              "pending",
+              "awaiting"
+            ]
+          },
+          "r_workforce_query___schema20": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "at": {
+                "$ref": "#/$defs/r_workforce_query___schema3"
+              },
+              "source": {
+                "type": "string",
+                "enum": ["web", "mcp", "wecom", "correction"]
+              },
+              "businessDate": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/r_workforce_query___schema4"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "matched": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "minute": {
+                        "$ref": "#/$defs/r_workforce_query___schema17"
+                      },
+                      "edge": {
+                        "$ref": "#/$defs/r_workforce_query___schema16"
+                      }
+                    },
+                    "required": ["minute", "edge"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "excluded": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": [
+              "id",
+              "at",
+              "source",
+              "businessDate",
+              "matched",
+              "excluded",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema21": {
+            "type": "object",
+            "properties": {
+              "employeeUid": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "name": {
+                "$ref": "#/$defs/r_workforce_query___schema7"
+              },
+              "departmentId": {
+                "$ref": "#/$defs/r_workforce_query___schema0"
+              },
+              "departmentName": {
+                "$ref": "#/$defs/r_workforce_query___schema8"
+              },
+              "plannedMinutes": {
+                "$ref": "#/$defs/r_workforce_query___schema22"
+              },
+              "verifiedMinutes": {
+                "$ref": "#/$defs/r_workforce_query___schema23"
+              },
+              "issues": {
+                "$ref": "#/$defs/r_workforce_query___schema24"
+              },
+              "unresolved": {
+                "$ref": "#/$defs/r_workforce_query___schema25"
+              },
+              "rest": {
+                "type": "boolean"
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema18"
+                }
+              },
+              "punches": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/r_workforce_query___schema20"
+                }
+              }
+            },
+            "required": [
+              "employeeUid",
+              "name",
+              "departmentId",
+              "departmentName",
+              "plannedMinutes",
+              "verifiedMinutes",
+              "issues",
+              "unresolved",
+              "rest",
+              "segments",
+              "punches"
+            ],
+            "additionalProperties": false
+          },
+          "r_workforce_query___schema22": {
+            "type": "number"
+          },
+          "r_workforce_query___schema23": {
+            "type": ["number", "null"]
+          },
+          "r_workforce_query___schema24": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/r_workforce_query___schema19"
+            }
+          },
+          "r_workforce_query___schema25": {
+            "type": "boolean"
+          },
+          "r_workforce_query___schema26": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+          }
+        }
+      },
+      "errors": [
+        "BROWSER_ACCESS_DENIED",
+        "BROWSER_SECURITY_CHECK_FAILED",
+        "BROWSER_SIGN_IN_REQUIRED",
+        "INTERNAL_ERROR",
+        "ORGANIZATION_SERVICE_SUSPENDED",
+        "WEB_API_INVALID_REQUEST",
+        "WORKFORCE_CONFLICT",
+        "WORKFORCE_FORBIDDEN",
+        "WORKFORCE_INVALID",
+        "WORKFORCE_NOT_FOUND",
+        "WORKFORCE_ROBOT_UNAVAILABLE",
+        "WORKFORCE_SELF_APPROVAL",
+        "WORKFORCE_UNBOUND"
       ]
     }
   ]

@@ -1,0 +1,403 @@
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { useText } from "@/i18n/useText";
+import { Panel } from "@/features/permissions/panel";
+import { ActionButton } from "@/ui/ActionButton";
+import { Field } from "@/ui/Field";
+import { FormDrawer } from "@/features/admin/FormDrawer";
+import { PageSection } from "@/ui/PageSection";
+import {
+  commandWorkforce,
+  contextQueryKey,
+  isUnconfirmedWorkforceCommand,
+  isWorkforceAccessError,
+  isWorkforceConflict,
+  useWorkforceQuery,
+  type WorkforceClient,
+} from "./api";
+import { CorrectionDetails, RequestCorrection } from "./Corrections";
+import { AttendanceTotals, Evidence } from "./Evidence";
+import {
+  boundaryText,
+  correctionStatus,
+  type AttendanceEntry,
+  type Boundary,
+  type DayScope,
+  type Issue,
+  type Punch,
+} from "./attendance";
+import { WorkforceError, WorkforceReadState } from "./Feedback";
+import { formatShanghai } from "./text";
+import styles from "./Workforce.module.css";
+
+const filters = [
+  { value: "missing", issues: ["missing_start", "missing_end"] },
+  { value: "no_shift", issues: ["unplanned"] },
+  { value: "rest", issues: ["rest"] },
+  { value: "late", issues: ["late"] },
+  { value: "early", issues: ["early"] },
+  { value: "duplicate", issues: ["extra"] },
+  { value: "review", issues: ["ambiguous", "outside", "pending"] },
+] satisfies { value: string; issues: Issue[] }[];
+
+export function AttendancePage({
+  client,
+  scope,
+  selectedRequest,
+  selectedEmployee,
+}: {
+  client: WorkforceClient;
+  scope: DayScope;
+  selectedRequest: string | null;
+  selectedEmployee?: string | null;
+}) {
+  const { t } = useText();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState("");
+  const [employee, setEmployee] = useState(selectedEmployee ?? "");
+  const [request, setRequest] = useState<string | null>(selectedRequest);
+  const [gap, setGap] = useState<{
+    entry: AttendanceEntry;
+    boundary: Boundary;
+  } | null>(null);
+  const [review, setReview] = useState<{
+    entry: AttendanceEntry;
+    punch: Punch;
+  } | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const query = useWorkforceQuery(client, { action: "attendance", ...scope });
+  const data = query.isError ? undefined : query.data;
+  const knownRequest = data?.corrections.find(({ id }) => id === request);
+  const refresh = async () => {
+    const result = await query.refetch();
+    if (isWorkforceAccessError(result.error))
+      void queryClient.invalidateQueries({ queryKey: contextQueryKey(client) });
+  };
+  const wanted = filters.find(({ value }) => value === filter)?.issues;
+  const entries = (data?.entries ?? []).filter(
+    (entry) =>
+      (!employee || employee === entry.employeeUid) &&
+      (wanted === undefined ||
+        wanted.some((issue) => entry.issues.includes(issue))),
+  );
+  const remember = () => {
+    if (document.activeElement instanceof HTMLButtonElement)
+      opener.current = document.activeElement;
+  };
+
+  return (
+    <PageSection
+      title={t("workforce.attendance")}
+      actions={
+        <ActionButton
+          label={t("workforce.refresh")}
+          variant="secondary"
+          busy={query.isFetching}
+          onRun={() => void refresh()}
+        />
+      }
+    >
+      <WorkforceReadState
+        pending={query.isPending}
+        error={query.error}
+        fetching={query.isFetching}
+        retry={() => void refresh()}
+      >
+        {data && (
+          <>
+            <div className={styles.fields}>
+              <Field label={t("workforce.employee")}>
+                <select
+                  value={employee}
+                  onChange={(event) => setEmployee(event.currentTarget.value)}
+                >
+                  <option value="">{t("workforce.allEmployees")}</option>
+                  {data.entries.map(({ employeeUid, name }) => (
+                    <option key={employeeUid} value={employeeUid}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("workforce.exceptions")}>
+                <select
+                  value={filter}
+                  onChange={(event) => setFilter(event.currentTarget.value)}
+                >
+                  <option value="">{t("workforce.allExceptions")}</option>
+                  {filters.map(({ value }) => (
+                    <option key={value} value={value}>
+                      {t("workforce.issue." + value)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            {!entries.length ? (
+              <p className={styles.muted}>{t("workforce.noRows")}</p>
+            ) : (
+              <ul className={styles.list}>
+                {entries.map((entry) => {
+                  const requests = data.corrections.filter(
+                    ({ employeeUid }) => employeeUid === entry.employeeUid,
+                  );
+                  return (
+                    <li key={entry.employeeUid} className={styles.shiftCard}>
+                      <header>
+                        <strong>{entry.name}</strong>
+                        <span className={styles.muted}>
+                          {entry.departmentName}
+                        </span>
+                      </header>
+                      <AttendanceTotals entry={entry} />
+                      <Evidence
+                        day={scope.day}
+                        segments={entry.segments}
+                        punches={entry.punches}
+                        rest={entry.rest}
+                        onGap={(boundary) => {
+                          const pending = requests.find(
+                            (record) =>
+                              record.status === "pending" &&
+                              record.minute === boundary.minute &&
+                              record.edge === boundary.edge,
+                          );
+                          return (
+                            <ActionButton
+                              label={
+                                pending
+                                  ? t("workforce.approval")
+                                  : t("workforce.recordCorrection")
+                              }
+                              variant="secondary"
+                              onRun={() => {
+                                remember();
+                                if (pending) setRequest(pending.id);
+                                else setGap({ entry, boundary });
+                              }}
+                            />
+                          );
+                        }}
+                        onReview={(punch) => (
+                          <ActionButton
+                            label={t("workforce.reviewCard")}
+                            variant="secondary"
+                            onRun={() => {
+                              remember();
+                              setReview({ entry, punch });
+                            }}
+                          />
+                        )}
+                      />
+                      {!!requests.length && (
+                        <div className={styles.actions}>
+                          {requests.map((record) => (
+                            <ActionButton
+                              key={record.id}
+                              label={
+                                boundaryText(record, t) +
+                                " · " +
+                                correctionStatus(record.status, t)
+                              }
+                              variant="ghost"
+                              onRun={() => {
+                                remember();
+                                setRequest(record.id);
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {knownRequest && (
+              <Panel
+                open
+                title={t("workforce.approval")}
+                onRequestClose={() => setRequest(null)}
+                returnFocusRef={opener}
+              >
+                <CorrectionDetails
+                  client={client}
+                  scope={scope}
+                  correction={knownRequest}
+                  onSaved={refresh}
+                />
+              </Panel>
+            )}
+            {gap && (
+              <RequestCorrection
+                client={client}
+                enterpriseKey={scope.enterpriseKey}
+                day={scope.day}
+                version={data.version}
+                boundary={gap.boundary}
+                forEmployee={{
+                  employeeUid: gap.entry.employeeUid,
+                  storeId: scope.storeId,
+                }}
+                name={gap.entry.name}
+                onClose={() => setGap(null)}
+                onSaved={refresh}
+                returnFocusRef={opener}
+              />
+            )}
+            {review && (
+              <ReviewPunch
+                client={client}
+                scope={scope}
+                version={data.version}
+                entry={review.entry}
+                punch={review.punch}
+                onClose={() => setReview(null)}
+                onSaved={refresh}
+                opener={opener}
+              />
+            )}
+          </>
+        )}
+      </WorkforceReadState>
+    </PageSection>
+  );
+}
+
+function ReviewPunch({
+  client,
+  scope,
+  version,
+  entry,
+  punch,
+  onClose,
+  onSaved,
+  opener,
+}: {
+  client: WorkforceClient;
+  scope: DayScope;
+  version: number;
+  entry: AttendanceEntry;
+  punch: Punch;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  opener: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const { t, locale } = useText();
+  const [kind, setKind] = useState<"exclude" | "reset" | "assign">(
+    punch.excluded ? "reset" : "exclude",
+  );
+  const [boundaryIndex, setBoundaryIndex] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [baseVersion] = useState(version);
+  const boundaries: Boundary[] = entry.segments.flatMap((segment) => [
+    { edge: "start", minute: segment.start },
+    { edge: "end", minute: segment.end },
+  ]);
+  const boundary = boundaryIndex
+    ? boundaries[Number(boundaryIndex)]
+    : undefined;
+  const valid =
+    reason.trim().length > 0 &&
+    (kind !== "assign" || boundary !== undefined) &&
+    baseVersion === version &&
+    !isWorkforceConflict(error) &&
+    !isUnconfirmedWorkforceCommand(error) &&
+    !isWorkforceAccessError(error);
+  const submit = async () => {
+    if (!valid || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      if (kind === "assign" && !boundary) return;
+      const review =
+        kind === "assign" && boundary
+          ? ({ kind, ...boundary } as const)
+          : ({ kind: kind === "reset" ? "reset" : "exclude" } as const);
+      await commandWorkforce(client, {
+        ...scope,
+        action: "review_punch",
+        punchId: punch.id,
+        reason: reason.trim(),
+        expectedVersion: baseVersion,
+        review,
+      });
+      await onSaved();
+      onClose();
+    } catch (caught) {
+      setError(caught);
+      if (isWorkforceAccessError(caught)) await onSaved();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <FormDrawer
+      open
+      title={t("workforce.reviewCard")}
+      subtitle={entry.name + " · " + formatShanghai(punch.at, locale)}
+      returnFocusRef={opener}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      onSubmit={() => void submit()}
+      saveDisabled={!valid}
+      submitting={busy}
+    >
+      <Field label={t("workforce.reviewAction")}>
+        <select
+          value={kind}
+          disabled={busy}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            if (next === "reset" || next === "assign" || next === "exclude")
+              setKind(next);
+          }}
+        >
+          <option value="exclude">{t("workforce.excludeCard")}</option>
+          <option value="reset">{t("workforce.resetMatch")}</option>
+          {boundaries.length > 0 && (
+            <option value="assign">{t("workforce.assignCard")}</option>
+          )}
+        </select>
+      </Field>
+      {kind === "assign" && (
+        <Field label={t("workforce.boundary")} required>
+          <select
+            value={boundaryIndex}
+            onChange={(event) => setBoundaryIndex(event.currentTarget.value)}
+            disabled={busy}
+          >
+            <option value="">{t("workforce.selectBoundary")}</option>
+            {boundaries.map((item, index) => (
+              <option value={index} key={item.edge + "-" + item.minute}>
+                {boundaryText(item, t)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Field label={t("workforce.reason")} required>
+        <textarea
+          value={reason}
+          required
+          maxLength={500}
+          disabled={busy}
+          onChange={(event) => setReason(event.currentTarget.value)}
+        />
+      </Field>
+      <WorkforceError error={error} />
+      {baseVersion !== version && (
+        <p className={styles.error} role="alert">
+          {t("workforce.error.conflict")}
+        </p>
+      )}
+    </FormDrawer>
+  );
+}

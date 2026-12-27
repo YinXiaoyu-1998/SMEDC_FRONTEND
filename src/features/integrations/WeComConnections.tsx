@@ -1,3 +1,6 @@
+import { useSession } from "@/api/session";
+import { useText } from "@/i18n/useText";
+import { AttendanceRobot, type RobotDesignation } from "./AttendanceRobot";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 
@@ -188,16 +191,21 @@ function TargetItem({
 function RobotPanel({
   robot,
   onAction,
+  designation,
 }: {
   readonly robot: WeComRobot;
   readonly onAction: (action: RobotAction) => void;
+  readonly designation?: RobotDesignation;
 }) {
   const { w, locale } = useWorkflowText();
+  const { t } = useText();
+  const designated = designation?.robotId === robot.id;
   return (
     <article className={styles.subpanel} aria-label={robot.displayName}>
       <div className={styles.actionsRow}>
         <h3 className={styles.subheading}>{robot.displayName}</h3>
         <strong>{w(`wecomRobotState_${robot.state}`)}</strong>
+        {designated && <strong>{t("workforce.robot.current")}</strong>}
       </div>
       <RecordDetails
         fields={[
@@ -257,6 +265,23 @@ function RobotPanel({
           onRun={() => onAction({ kind: "remove", robot })}
         />
       </div>
+      {designation && (
+        <ActionButton
+          label={t(
+            designated ? "workforce.robot.clear" : "workforce.robot.use",
+          )}
+          variant="secondary"
+          aria-label={
+            t(designated ? "workforce.robot.clear" : "workforce.robot.use") +
+            " · " +
+            robot.displayName
+          }
+          disabled={
+            designation.busy || (!designated && robot.state !== "online")
+          }
+          onRun={() => designation.request(robot)}
+        />
+      )}
       <h4 className={styles.subheading}>{w("wecomTargets")}</h4>
       {robot.targets.length === 0 ? (
         <p className={styles.hint}>{w("wecomNoTargets")}</p>
@@ -789,6 +814,7 @@ function EnterpriseConnections({
   readonly enterpriseName: string;
 }) {
   const { w } = useWorkflowText();
+  const workforceClient = useSession().data;
   const queryClient = useQueryClient();
   const queryKey = workflowQueryKeys.wecomRobots(client.orgId, enterpriseKey);
   const [notice, setNotice] = useState<string | null>(null);
@@ -980,9 +1006,28 @@ function EnterpriseConnections({
             onDismiss={() => setPairing(null)}
           />
         )}
-        {robots.map((robot) => (
-          <RobotPanel key={robot.id} robot={robot} onAction={open} />
-        ))}
+        {workforceClient ? (
+          <AttendanceRobot
+            client={workforceClient}
+            enterpriseKey={enterpriseKey}
+            robots={robots}
+          >
+            {(designation) =>
+              robots.map((robot) => (
+                <RobotPanel
+                  key={robot.id}
+                  robot={robot}
+                  onAction={open}
+                  {...(designation ? { designation } : {})}
+                />
+              ))
+            }
+          </AttendanceRobot>
+        ) : (
+          robots.map((robot) => (
+            <RobotPanel key={robot.id} robot={robot} onAction={open} />
+          ))
+        )}
       </div>
       {action === null ? null : (
         <ConnectionActionDialog

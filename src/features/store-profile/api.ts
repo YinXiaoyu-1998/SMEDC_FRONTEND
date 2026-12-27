@@ -5,6 +5,9 @@ import {
 } from "@/api/client";
 import {
   storeProfilesContextResponseSchema,
+  storeProfilesBusinessDayPreviewResponseSchema,
+  storeProfilesBusinessDaySaveResponseSchema,
+  type StoreProfilesBusinessDaySaveBody,
   storeProfilesAreaSaveResponseSchema,
   storeProfilesRentVoidResponseSchema,
   type StoreProfilesAreaSaveBody,
@@ -44,6 +47,7 @@ export type {
 };
 
 export type StoreProfileItem = StoreProfilesQueryResponse["items"][number];
+export type StoreBusinessDay = NonNullable<StoreProfileItem["businessDay"]>;
 export type StoreProfileFields = NonNullable<StoreProfileItem["profile"]>;
 export type StoreAreaRecord = StoreProfileItem["areaHistory"][number];
 export type StoreRentRecord = StoreProfileItem["rentHistory"][number];
@@ -93,6 +97,38 @@ export function queryStoreProfiles(
       ...(signal === undefined ? {} : { signal }),
     },
     storeProfilesQueryResponseSchema,
+  );
+}
+
+export function previewBusinessDay(
+  client: StoreProfileClient,
+  body: StoreProfilesBusinessDaySaveBody,
+) {
+  return requestWebApi(
+    {
+      ...webApiRoutes["storeProfiles.businessDay.preview"],
+      params: { orgId: client.orgId },
+      body,
+      csrfToken: client.csrfToken,
+      handleForbiddenLocally: true,
+    },
+    storeProfilesBusinessDayPreviewResponseSchema,
+  );
+}
+
+export function saveBusinessDay(
+  client: StoreProfileClient,
+  body: StoreProfilesBusinessDaySaveBody,
+) {
+  return requestWebApi(
+    {
+      ...webApiRoutes["storeProfiles.businessDay.save"],
+      params: { orgId: client.orgId },
+      body,
+      csrfToken: client.csrfToken,
+      handleForbiddenLocally: true,
+    },
+    storeProfilesBusinessDaySaveResponseSchema,
   );
 }
 
@@ -268,7 +304,24 @@ export async function readDetail(
     asOf,
     limit: 50,
   };
-  const first = await queryStoreProfiles(client, body, signal);
+  let includeBusinessDay = true;
+  let first: StoreProfilesQueryResponse;
+  try {
+    first = await queryStoreProfiles(
+      client,
+      { ...body, includeBusinessDay },
+      signal,
+    );
+  } catch (error) {
+    if (
+      !(error instanceof WebApiError) ||
+      error.status !== 400 ||
+      error.code !== "WEB_API_INVALID_REQUEST"
+    )
+      throw error;
+    includeBusinessDay = false;
+    first = await queryStoreProfiles(client, body, signal);
+  }
   const item = first.items[0];
   if (!item || item.storeId !== storeId || first.view !== "detail") {
     throw new WebApiError({
@@ -287,7 +340,15 @@ export async function readDetail(
         message: "Repeated cursor.",
       });
     seen.add(cursor);
-    const page = await queryStoreProfiles(client, { ...body, cursor }, signal);
+    const page = await queryStoreProfiles(
+      client,
+      {
+        ...body,
+        ...(includeBusinessDay ? { includeBusinessDay } : {}),
+        cursor,
+      },
+      signal,
+    );
     const row = page.items[0];
     if (!row || row.storeId !== storeId || row.canWrite !== item.canWrite) {
       throw new WebApiError({
@@ -308,6 +369,8 @@ export async function readDetail(
       });
     }
     item.areaHistory.push(...row.areaHistory);
+    if (includeBusinessDay && item.businessDayHistory && row.businessDayHistory)
+      item.businessDayHistory.push(...row.businessDayHistory);
     item.rentHistory.push(...row.rentHistory);
     item.attachments.push(...row.attachments);
     cursor = page.nextCursor;

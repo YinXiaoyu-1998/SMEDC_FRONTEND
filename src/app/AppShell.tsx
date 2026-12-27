@@ -13,6 +13,7 @@ import {
   resolveInspectionPath,
   resolveOperationsPath,
 } from "@/app/paths";
+import { useWorkforceContext } from "@/features/workforce/api";
 import { Brand } from "@/app/Brand";
 import { OperationsSectionNav, SupplyChainSectionNav } from "@/app/SectionNav";
 import { useText } from "@/i18n/useText";
@@ -35,6 +36,8 @@ type ConsoleSection =
       readonly kind: "operations";
       readonly inspectionPath: string | null;
       readonly showStoreProfiles: boolean;
+      readonly showWorkforce: boolean;
+      readonly showSelfAttendance: boolean;
     }
   | { readonly kind: "supplyChain" };
 
@@ -108,7 +111,23 @@ export function AppShell({
     : undefined;
   const managementPath = appPaths.permissions(session.identity.orgId);
   const inspectionPath = resolveInspectionPath(session);
-  const operationsPath = resolveOperationsPath(session);
+  const workforce = useWorkforceContext(session);
+  const workforceEnterprises = workforce.isError
+    ? []
+    : (workforce.data?.enterprises ?? []);
+  const showWorkforce = workforceEnterprises.some(
+    ({ stores }) => stores.length > 0,
+  );
+  const showSelfAttendance = workforceEnterprises.some(
+    ({ self }) => self !== null,
+  );
+  const operationsPath =
+    resolveOperationsPath(session) ??
+    (showWorkforce
+      ? appPaths.workforceSchedule
+      : showSelfAttendance
+        ? appPaths.workforceSelf
+        : null);
   const showStoreProfiles = canReadStoreProfiles(session);
 
   // 一级入口不变，二级导航随所属业务段显示：管理设置、企业经营、供应链共用同一套侧栏
@@ -116,7 +135,13 @@ export function AppShell({
     consoleOrg !== undefined
       ? { kind: "admin", orgId: consoleOrg }
       : operationsPath !== null && isOperationsSection
-        ? { kind: "operations", inspectionPath, showStoreProfiles }
+        ? {
+            kind: "operations",
+            inspectionPath,
+            showStoreProfiles,
+            showWorkforce,
+            showSelfAttendance,
+          }
         : isSupplyChainSection
           ? { kind: "supplyChain" }
           : null;
@@ -262,6 +287,8 @@ export function AppShell({
               <OperationsSectionNav
                 inspectionPath={consoleSection.inspectionPath}
                 showStoreProfiles={consoleSection.showStoreProfiles}
+                showWorkforce={consoleSection.showWorkforce}
+                showSelfAttendance={consoleSection.showSelfAttendance}
               />
             ) : (
               <SupplyChainSectionNav />

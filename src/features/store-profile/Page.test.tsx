@@ -1063,6 +1063,7 @@ describe("摘要、详情与授权边界", () => {
       storeIds: [STORE_B],
       asOf: "2025-01-01",
       limit: 50,
+      includeBusinessDay: true,
     });
   });
   it("详情取完全部续页，使用详情新版本", async () => {
@@ -1332,4 +1333,85 @@ describe("独立草稿与业务日期", () => {
     )[0] as FormData;
     expect(input.has("expectedVersion")).toBe(false);
   });
+});
+
+it("previews the complete overnight business window and affected publications before saving it", async () => {
+  const state = createState();
+  state.items[0]!.businessDay = {
+    startTime: "00:00",
+    endTime: "00:00",
+    endDay: "next_day",
+    effectiveFrom: null,
+    version: null,
+  };
+  state.items[0]!.businessDayHistory = [];
+  const rule = {
+    startTime: "08:00",
+    endTime: "03:00",
+    endDay: "next_day" as const,
+    effectiveFrom: "2030-12-12",
+    version: "4",
+  };
+  const expected = {
+    storeId: STORE_A,
+    enterpriseKey: "ent-1",
+    expectedVersion: "3",
+    effectiveFrom: rule.effectiveFrom,
+    startTime: rule.startTime,
+    endTime: rule.endTime,
+    endDay: rule.endDay,
+  };
+  const { fetchMock } = renderPage({
+    state,
+    overrides: {
+      "POST business-day/preview": (_state, request) => {
+        expect(request.body).toEqual(expected);
+        return jsonResponse({
+          storeId: STORE_A,
+          version: "3",
+          window: {
+            businessDate: rule.effectiveFrom,
+            startsAt: "2030-12-12T00:00:00Z",
+            endsAt: "2030-12-12T19:00:00Z",
+            rule,
+          },
+          affectedPublishedDates: ["2030-12-14"],
+        });
+      },
+      "POST business-day/save": (target, request) => {
+        expect(request.body).toEqual(expected);
+        Object.assign(target.items[0]!, {
+          version: "4",
+          businessDay: rule,
+          businessDayHistory: [rule],
+        });
+        return jsonResponse({
+          storeId: STORE_A,
+          version: "4",
+          rule,
+          affectedPublishedDates: ["2030-12-14"],
+        });
+      },
+    },
+  });
+  const drawer = await openStore("一号店");
+  expect(within(drawer).getByText(/默认上海自然日/)).toBeVisible();
+  fireEvent.click(within(drawer).getByRole("button", { name: "设置营业时间" }));
+  expect(within(drawer).getByLabelText("营业日生效日期")).toHaveValue(
+    "2030-12-12",
+  );
+  fireEvent.change(within(drawer).getByLabelText("开始时刻"), {
+    target: { value: "08:00" },
+  });
+  fireEvent.change(within(drawer).getByLabelText("结束时刻"), {
+    target: { value: "03:00" },
+  });
+  fireEvent.click(within(drawer).getByRole("button", { name: "预览影响" }));
+  const review = await screen.findByRole("dialog", { name: "预览影响" });
+  expect(within(review).getByText("2030-12-14")).toBeVisible();
+  expect(within(review).getByText(/08:00.*03:00/)).toBeVisible();
+  expect(bodyOf(fetchMock, "POST", "/business-day/save")).toEqual([]);
+  fireEvent.click(within(review).getByRole("button", { name: "保存" }));
+  await within(drawer).findByText("营业日设置已保存");
+  expect(bodyOf(fetchMock, "POST", "/business-day/save")).toEqual([expected]);
 });

@@ -1770,7 +1770,9 @@ describe("权限设置页", () => {
       "href",
       "/admin/org-9/permissions",
     );
-    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    const urls = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => !url.endsWith("/workforce/context"));
     expect(urls.every((url) => url.includes("/orgs/org-9/permissions/"))).toBe(
       true,
     );
