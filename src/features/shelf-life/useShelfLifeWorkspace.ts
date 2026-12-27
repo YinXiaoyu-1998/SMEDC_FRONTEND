@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { WebApiError } from "@/api/client";
+import { isUnconfirmedWrite } from "@/api/client";
 import type { ShelfLifeSaveResponse } from "@/api/generated/contract";
 import { useSession } from "@/api/session";
 import { readShelfLife, saveShelfLife } from "@/features/shelf-life/api";
@@ -342,11 +342,7 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
         setSaveResult(result);
         await queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
       } catch (error) {
-        const uncertain =
-          error instanceof WebApiError &&
-          (error.status === 0 ||
-            error.status >= 500 ||
-            (error.status >= 200 && error.status < 300));
+        const uncertain = isUnconfirmedWrite(error);
         if (isShelfLifeConflict(error) || uncertain) {
           await checkValues(payload, uncertain);
         } else {

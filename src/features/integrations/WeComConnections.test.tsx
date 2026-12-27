@@ -537,6 +537,9 @@ it("验证发送前写入未知回执，继续查到最终结果且只申请一�
             ...TARGET,
             textVerified: false,
             fileVerified: false,
+            ...(op.kind === "test"
+              ? { checkedAt: "2026-01-01T10:09:00.000Z" }
+              : {}),
             ...(sent && op.kind === "list"
               ? {
                   checkedAt: "2026-01-01T10:10:00.000Z",

@@ -118,12 +118,3 @@ export function isStaleSkill(error: unknown): boolean {
   const issue = skillIssue(error);
   return issue === "conflict" || issue === "missing";
 }
-
-export function isUnconfirmedWrite(error: unknown): boolean {
-  return (
-    error instanceof WebApiError &&
-    (error.status === 0 ||
-      error.status >= 500 ||
-      (error.status >= 200 && error.status < 300))
-  );
-}

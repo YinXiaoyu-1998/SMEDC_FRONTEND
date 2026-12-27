@@ -887,7 +887,8 @@ function EnterpriseConnections({
       // Only the open pairing panel may hold the one-time code.
       queryClient.setQueryData(queryKey, { robots: response.robots });
       if (operation.kind === "test") {
-        const before = robotsQuery.data?.robots
+        // 以申请被受理时的回执为基线。此前业务投递也可能更新 checkedAt。
+        const before = response.robots
           .find((robot) => robot.id === operation.id)
           ?.targets.find((target) => target.id === operation.targetId);
         setChecking({

@@ -62,6 +62,16 @@ export class WebApiError extends Error {
   }
 }
 
+/** 在写入路径使用。连接中断、服务异常和缺失回执都需核对后才能确定结果。 */
+export function isUnconfirmedWrite(error: unknown): boolean {
+  return (
+    error instanceof WebApiError &&
+    (error.status === 0 ||
+      error.status >= 500 ||
+      (error.status >= 200 && error.status < 300))
+  );
+}
+
 type WebApiEventHandler = () => void;
 
 let unauthorizedHandler: WebApiEventHandler | undefined;
@@ -151,10 +161,9 @@ export async function requestWebApi<T>(
   schema?: ZodType<T>,
 ): Promise<T> {
   const response = await requestWebApiResponse(request);
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
-  const payload = await readJsonBody(response);
+  // 只有允许空响应的调用才把 204 视为成功。需要回执时同样执行契约校验。
+  const payload =
+    response.status === 204 ? undefined : await readJsonBody(response);
   if (payload === UNREADABLE_RESPONSE) {
     throw new WebApiError({
       status: response.status,
@@ -249,11 +258,12 @@ export async function requestWebApiResponse(
 const UNREADABLE_RESPONSE = Symbol("unreadable-response");
 
 async function readJsonBody(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (text === "") return undefined;
   try {
-    return JSON.parse(text) as unknown;
-  } catch {
+    const text = await response.text();
+    return text === "" ? undefined : (JSON.parse(text) as unknown);
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    // 收到响应头后连接也可能中断。保留 HTTP 状态及 401/403 会话处理。
     return UNREADABLE_RESPONSE;
   }
 }

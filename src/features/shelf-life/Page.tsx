@@ -143,6 +143,7 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
             </p>
           ) : (
             <DataTable
+              stackWhenNarrow
               label={t("shelfLife.list.title")}
               loading={workspace.listLoading}
               loadingLabel={t("shelfLife.loading")}
@@ -411,6 +412,7 @@ function AdditionsSection({ workspace }: { readonly workspace: Workspace }) {
       description={t("shelfLife.add.description")}
     >
       <DataTable
+        stackWhenNarrow
         label={t("shelfLife.add.title")}
         rows={additions}
         getRowId={(row) => row.id}

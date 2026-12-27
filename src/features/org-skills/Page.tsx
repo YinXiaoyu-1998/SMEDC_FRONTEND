@@ -2,7 +2,7 @@ import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import { WebApiError } from "@/api/client";
+import { WebApiError, isUnconfirmedWrite } from "@/api/client";
 import { useSession, type Session } from "@/api/session";
 import { ForbiddenPage } from "@/app/ForbiddenPage";
 import { PageFrame } from "@/app/PageFrame";
@@ -24,12 +24,7 @@ import {
   type OrgSkill,
 } from "./api";
 import styles from "./Page.module.css";
-import {
-  isStaleSkill,
-  isUnconfirmedWrite,
-  skillIssue,
-  useOrgSkillsText,
-} from "./text";
+import { isStaleSkill, skillIssue, useOrgSkillsText } from "./text";
 
 type UploadMode = { kind: "create" } | { kind: "replace"; skill: OrgSkill };
 type Notice = { action: "uploaded" | "replaced" | "removed"; name: string };

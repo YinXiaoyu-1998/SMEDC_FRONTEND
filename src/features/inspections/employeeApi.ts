@@ -206,12 +206,7 @@ export function isConflict(error: unknown) {
   return error instanceof WebApiError && error.status === 409;
 }
 
-export function isUncertain(error: unknown) {
-  return (
-    error instanceof WebApiError &&
-    (error.status === 0 || error.status === 200 || error.status >= 500)
-  );
-}
+export { isUnconfirmedWrite as isUncertain } from "@/api/client";
 
 const REPLAY_MS = 24 * 60 * 60 * 1000;
 

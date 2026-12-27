@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   buildPath,
+  isUnconfirmedWrite,
   onForbidden,
   onUnauthorized,
   requestWebApi,
@@ -83,6 +84,57 @@ describe("requestWebApi", () => {
       code: "BROWSER_INVALID_CREDENTIALS",
       message: "邮箱或密码错误",
     });
+  });
+
+  it("响应头后断流或回执为空时保留写入的未知结果", async () => {
+    for (const status of [200, 201, 204, 503]) {
+      const body =
+        status === 204
+          ? null
+          : new ReadableStream({
+              start(controller) {
+                controller.error(new TypeError("stream closed"));
+              },
+            });
+      fetchMock.mockResolvedValueOnce(new Response(body, { status }));
+      const error = await requestWebApi(
+        { method: "POST", path: "/api/web/v1/session" },
+        echoSchema,
+      ).catch((e) => e);
+      expect(error).toBeInstanceOf(WebApiError);
+      expect(error).toMatchObject({ status });
+      expect(isUnconfirmedWrite(error)).toBe(true);
+    }
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      requestWebApi(
+        { method: "DELETE", path: "/api/web/v1/session" },
+        z.void(),
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it("读取错误正文时断流仍触发拒绝访问处理", async () => {
+    const handler = vi.fn();
+    const unsubscribe = onForbidden(handler);
+    try {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new TypeError("stream closed"));
+            },
+          }),
+          { status: 403 },
+        ),
+      );
+      await expect(
+        requestWebApi({ method: "GET", path: "/api/web/v1/session" }),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(handler).toHaveBeenCalledOnce();
+    } finally {
+      unsubscribe();
+    }
   });
 
   it("网络失败使用稳定的 NETWORK_ERROR", async () => {
