@@ -10,8 +10,71 @@ import { workflowQueryKeys } from "@/features/workflows/api";
 import { adminSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
+import { AttendanceIdentity } from "./AttendanceIdentity";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("explains account linking before selection without submitting the employee form", async () => {
+  const submit = vi.fn();
+  const fetch = vi.fn(async () =>
+    jsonResponse({
+      action: "identity",
+      version: 0,
+      userAccountId: null,
+      accounts: [{ userAccountId: "employee-2", displayName: "林晓" }],
+      wecom: "unbound",
+      robotConfigured: true,
+      expiresAt: null,
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  renderApp({
+    session: adminSession,
+    routes: [
+      {
+        path: "/",
+        element: (
+          <form onSubmit={submit}>
+            <AttendanceIdentity
+              client={adminSession}
+              enterpriseKey="enterprise-1"
+              employeeUid="22222222-2222-4222-8222-222222222222"
+              name="林晓"
+              hasStore
+              disabled={false}
+              onBusyChange={vi.fn()}
+            />
+          </form>
+        ),
+      },
+    ],
+  });
+  const help = await screen.findByRole("button", {
+    name: "为什么要关联企业账号？",
+  });
+  const link = screen.getByRole("button", { name: "关联企业账号" });
+  expect(link).toBeDisabled();
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.mouseEnter(help);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(
+    /Agent.*网页版打卡.*企业微信打卡无需关联/,
+  );
+  fireEvent.mouseLeave(help);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.focus(help);
+  expect(help).toHaveAccessibleDescription(
+    screen.getByRole("tooltip").textContent!,
+  );
+  fireEvent.keyDown(help, { key: "Escape" });
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.click(help);
+  expect(screen.getByRole("tooltip")).toBeVisible();
+  fireEvent.blur(help);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  expect(submit).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 it("shows the enterprise directory and its three sections", async () => {
   vi.stubGlobal(
     "fetch",

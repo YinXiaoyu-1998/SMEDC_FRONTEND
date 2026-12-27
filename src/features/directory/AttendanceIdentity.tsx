@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CircleAlert } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { WorkforceCommandBody } from "@/api/generated/contract";
@@ -23,6 +24,57 @@ import {
 } from "@/features/workforce/Feedback";
 import { formatShanghai } from "@/features/workforce/text";
 import styles from "@/features/workforce/Workforce.module.css";
+import directory from "./Page.module.css";
+
+function AccountLinkHelp() {
+  const { t } = useText();
+  const id = useId();
+  const [side, setSide] = useState<"above" | "below" | null>(null);
+  function show(target: HTMLElement) {
+    setSide(
+      target.getBoundingClientRect().top > window.innerHeight / 2
+        ? "above"
+        : "below",
+    );
+  }
+
+  useEffect(() => {
+    if (!side) return;
+    // Dismiss the hint before the drawer's document-level Escape handler.
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setSide(null);
+    }
+    window.addEventListener("keydown", dismiss, true);
+    return () => window.removeEventListener("keydown", dismiss, true);
+  }, [side]);
+
+  return (
+    <span
+      className={directory.linkHelp}
+      onMouseEnter={(event) => show(event.currentTarget)}
+      onMouseLeave={() => setSide(null)}
+    >
+      <button
+        type="button"
+        aria-label={t("workforce.binding.linkWhy")}
+        aria-describedby={id}
+        onFocus={(event) => show(event.currentTarget)}
+        onBlur={() => setSide(null)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          show(event.currentTarget);
+        }}
+      >
+        <CircleAlert aria-hidden="true" size={18} />
+      </button>
+      <span id={id} role="tooltip" hidden={!side} data-side={side}>
+        {t("workforce.binding.linkHelp")}
+      </span>
+    </span>
+  );
+}
 
 type IdentityCommand = Extract<
   WorkforceCommandBody,
@@ -174,20 +226,23 @@ export function AttendanceIdentity({
                         )}
                       </select>
                     </Field>
-                    <ActionButton
-                      label={t("workforce.binding.link")}
-                      variant="secondary"
-                      disabled={
-                        !hasStore || !selected || disabled || query.isFetching
-                      }
-                      onRun={() =>
-                        request({
-                          ...scope,
-                          action: "bind_account",
-                          userAccountId: selected,
-                        })
-                      }
-                    />
+                    <div className={directory.linkActions}>
+                      <ActionButton
+                        label={t("workforce.binding.link")}
+                        variant="secondary"
+                        disabled={
+                          !hasStore || !selected || disabled || query.isFetching
+                        }
+                        onRun={() =>
+                          request({
+                            ...scope,
+                            action: "bind_account",
+                            userAccountId: selected,
+                          })
+                        }
+                      />
+                      <AccountLinkHelp />
+                    </div>
                   </>
                 )}
               </div>
@@ -296,13 +351,11 @@ export function AttendanceIdentity({
                 ) +
                 " · " +
                 t("workforce.binding.wecom")
-              : t(
-                  destructive
-                    ? "workforce.binding.unlink"
-                    : "workforce.binding.link",
-                ) +
-                " · " +
-                t("workforce.binding.account")}
+              : destructive
+                ? t("workforce.binding.unlink") +
+                  " · " +
+                  t("workforce.binding.account")
+                : t("workforce.binding.link")}
         </p>
         {flow.prepared?.action === "bind_account" &&
           flow.prepared.userAccountId && (

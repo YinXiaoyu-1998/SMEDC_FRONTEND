@@ -271,8 +271,8 @@ export const workforceMessages = {
   "workforce.binding.title": ["打卡身份", "Clock-in identity"],
   "workforce.binding.account": ["企业智脑账号", "SMEDC account"],
   "workforce.binding.accountChoose": [
-    "选择要绑定的账号",
-    "Select an account to link",
+    "选择要关联的企业账号",
+    "Select an SMEDC account to link",
   ],
   "workforce.binding.wecom": ["企业微信身份", "WeCom identity"],
   "workforce.binding.pending": ["等待员工配对", "Awaiting employee pairing"],
@@ -282,7 +282,15 @@ export const workforceMessages = {
   ],
   "workforce.binding.linked": ["已关联", "Linked"],
   "workforce.binding.unlinked": ["未关联", "Unlinked"],
-  "workforce.binding.link": ["关联账号", "Link account"],
+  "workforce.binding.link": ["关联企业账号", "Link SMEDC account"],
+  "workforce.binding.linkWhy": [
+    "为什么要关联企业账号？",
+    "Why link an SMEDC account?",
+  ],
+  "workforce.binding.linkHelp": [
+    "关联企业智脑账号后，员工可以通过 Agent 查排班、打卡，也可以直接在网页版打卡。只用企业微信打卡无需关联。",
+    "Linking an SMEDC account lets employees check shifts and clock in through their agent or clock in directly on the web. WeCom clock-ins work without this link.",
+  ],
   "workforce.binding.unlink": ["解除关联", "Unlink"],
   "workforce.binding.createCode": ["生成配对码", "Generate pairing code"],
   "workforce.binding.revokeCode": ["撤销配对码", "Revoke pairing code"],
