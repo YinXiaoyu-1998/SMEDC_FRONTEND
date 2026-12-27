@@ -15,25 +15,51 @@ import {
 export const sessionQueryKey = ["web-api", "session"] as const;
 
 const inspectionQuery = { includeInspection: "true" } as const;
+const orgSkillsQuery = {
+  ...inspectionQuery,
+  includeOrgSkills: "true",
+} as const;
+const storeProfileQuery = {
+  ...orgSkillsQuery,
+  includeStoreProfiles: "true",
+} as const;
 
+type SessionCapabilityQuery = typeof inspectionQuery & {
+  includeOrgSkills?: "true";
+  includeStoreProfiles?: "true";
+};
+
+function isUnknownQueryParameter(error: unknown): boolean {
+  // The previous API rejects this query before invoking either session handler.
+  return (
+    error instanceof WebApiError &&
+    error.status === 400 &&
+    error.code === "WEB_API_INVALID_REQUEST" &&
+    error.message === "请求参数无效：query"
+  );
+}
+
+/**
+ * 旧主机不认识后加的能力参数时整笔请求被拒；按加入顺序逐级去参数重试，
+ * 缺失的能力字段由调用方按无权限处理，不影响登录本身。
+ */
 async function withSessionCapabilities<T>(
-  request: (
-    query: typeof inspectionQuery & { includeOrgSkills?: "true" },
-  ) => Promise<T>,
+  request: (query: SessionCapabilityQuery) => Promise<T>,
 ) {
-  try {
-    return await request({ ...inspectionQuery, includeOrgSkills: "true" });
-  } catch (error) {
-    // The previous API rejects this query before invoking either session handler.
-    if (!(
-      error instanceof WebApiError &&
-      error.status === 400 &&
-      error.code === "WEB_API_INVALID_REQUEST" &&
-      error.message === "请求参数无效：query"
-    ))
-      throw error;
-    return request(inspectionQuery);
+  const ladder: readonly SessionCapabilityQuery[] = [
+    storeProfileQuery,
+    orgSkillsQuery,
+    inspectionQuery,
+  ];
+  for (let index = 0; index < ladder.length; index += 1) {
+    try {
+      return await request(ladder[index]!);
+    } catch (error) {
+      if (!isUnknownQueryParameter(error) || index === ladder.length - 1)
+        throw error;
+    }
   }
+  throw new Error("会话能力查询降级失败");
 }
 
 export type Session = SessionReadResponse;

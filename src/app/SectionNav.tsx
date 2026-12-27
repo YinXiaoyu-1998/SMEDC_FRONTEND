@@ -39,11 +39,16 @@ export function SectionNav({
   );
 }
 
-/** 企业经营：门店巡检沿用原有巡检入口、页签和权限，旧路径保持不变。 */
+/**
+ * 企业经营：门店巡检沿用原有巡检入口、页签和权限，旧路径保持不变；
+ * 门店资料只在会话下发读能力时出现。只有资料权限时不显示巡检条目。
+ */
 export function OperationsSectionNav({
   inspectionPath,
+  showStoreProfiles = false,
 }: {
-  readonly inspectionPath: string;
+  readonly inspectionPath: string | null;
+  readonly showStoreProfiles?: boolean;
 }) {
   const { t } = useText();
 
@@ -51,11 +56,24 @@ export function OperationsSectionNav({
     <SectionNav
       label={t("nav.operationsSections")}
       items={[
-        {
-          to: inspectionPath,
-          label: t("nav.storeInspections"),
-          icon: <AdminIcon name="store" />,
-        },
+        ...(inspectionPath === null
+          ? []
+          : [
+              {
+                to: inspectionPath,
+                label: t("nav.storeInspections"),
+                icon: <AdminIcon name="store" />,
+              },
+            ]),
+        ...(showStoreProfiles
+          ? [
+              {
+                to: appPaths.storeProfiles,
+                label: t("nav.storeProfiles"),
+                icon: <AdminIcon name="document" />,
+              },
+            ]
+          : []),
       ]}
     />
   );

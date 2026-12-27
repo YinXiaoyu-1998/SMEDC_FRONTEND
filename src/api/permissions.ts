@@ -98,8 +98,31 @@ export type PermissionStore = PermissionsStoresListResponse["stores"][number];
 export type InspectionAccountPolicy = NonNullable<
   PermissionsAccountsReadResponse["inspectionPermissions"]
 >[number];
+export type StoreProfileAccountPolicy = NonNullable<
+  PermissionsAccountsReadResponse["storeProfilePermissions"]
+>[number];
+
+/**
+ * 账号更新载荷是「通用授权 / 巡检 / 门店资料」三个分支的联合；
+ * 取某个分支独有的字段时先筛出含该字段的成员，避免直接索引联合报错。
+ */
+type MemberWith<T, Key extends PropertyKey> = T extends unknown
+  ? Key extends keyof T
+    ? T
+    : never
+  : never;
+
 export type InspectionAccountChange = NonNullable<
-  PermissionsAccountsUpdateBody["inspectionPermissions"]
+  MemberWith<
+    PermissionsAccountsUpdateBody,
+    "inspectionPermissions"
+  >["inspectionPermissions"]
+>[number];
+export type StoreProfileAccountChange = NonNullable<
+  MemberWith<
+    PermissionsAccountsUpdateBody,
+    "storeProfilePermissions"
+  >["storeProfilePermissions"]
 >[number];
 
 export type PermissionAccount =
@@ -179,6 +202,7 @@ export function readAccount(
   orgId: string,
   userAccountId: string,
   includeInspection = false,
+  includeStoreProfiles = false,
 ): Promise<PermissionsAccountsReadResponse> {
   const { method, path } = webApiRoutes["permissions.accounts.read"];
   return requestWebApi(
@@ -186,7 +210,14 @@ export function readAccount(
       method,
       path,
       params: { orgId, userAccountId },
-      ...(includeInspection ? { query: { includeInspection: "true" } } : {}),
+      ...(includeInspection || includeStoreProfiles
+        ? {
+            query: {
+              ...(includeInspection ? { includeInspection: "true" } : {}),
+              ...(includeStoreProfiles ? { includeStoreProfiles: "true" } : {}),
+            },
+          }
+        : {}),
     },
     permissionsAccountsReadResponseSchema,
   );

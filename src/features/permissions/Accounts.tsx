@@ -17,7 +17,10 @@ import { InlineError } from "@/ui/InlineError";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
 
 import { DraftFeedback, LevelSelect, SearchInput } from "./components";
-import { INSPECTION_CATEGORY_KEY } from "./constants";
+import {
+  INSPECTION_CATEGORY_KEY,
+  STORE_PROFILE_CATEGORY_KEY,
+} from "./constants";
 import type { Confirmation } from "./diff";
 import {
   accountDiff,
@@ -40,6 +43,7 @@ import {
 } from "./labels";
 import { GrantEditor } from "./GrantEditor";
 import { InspectionAccountPanel } from "./InspectionAccountPanel";
+import { StoreProfileAccountPanel } from "./StoreProfileAccountPanel";
 import {
   DraftConflict,
   ListHeader,
@@ -55,21 +59,27 @@ import { useRegisterDraft } from "./useRegisterDraft";
 
 const NEW_GRANT = "\u0000new";
 
-// The server preserves inspection access on general account writes. Exclude
-// its category from both the controls and the draft sent by this editor.
+// The server preserves inspection and store profile access on general account
+// writes. Exclude their categories from both the controls and the draft sent by
+// this editor so the dedicated panels stay the only entry for read and write.
 function generalAccountDraft(
   account: Parameters<typeof accountToDraft>[0],
   categories: readonly PermissionCategory[],
 ): AccountDraft {
   const draft = accountToDraft(account);
-  const inspectionId = categories.find(
-    ({ key }) => key === INSPECTION_CATEGORY_KEY,
-  )?.id;
-  if (inspectionId === undefined) return draft;
+  const dedicatedIds = categories
+    .filter(
+      ({ key }) =>
+        key === INSPECTION_CATEGORY_KEY || key === STORE_PROFILE_CATEGORY_KEY,
+    )
+    .map(({ id }) => id);
+  if (dedicatedIds.length === 0) return draft;
   return {
     ...draft,
     grants: draft.grants.flatMap((grant) => {
-      const categoryIds = grant.categoryIds.filter((id) => id !== inspectionId);
+      const categoryIds = grant.categoryIds.filter(
+        (id) => !dedicatedIds.includes(id),
+      );
       return categoryIds.length === 0 ? [] : [{ ...grant, categoryIds }];
     }),
   };
@@ -330,6 +340,7 @@ function AccountPanel({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [inspectionOpen, setInspectionOpen] = useState(false);
+  const [storeProfileOpen, setStoreProfileOpen] = useState(false);
   const pendingRemoval = useRef<string | null>(null);
 
   const removeFlow = useConfirmFlow<{ confirmation: Confirmation }, void>({
@@ -423,6 +434,21 @@ function AccountPanel({
     );
   }
 
+  if (storeProfileOpen) {
+    return (
+      <StoreProfileAccountPanel
+        account={account}
+        onClose={() => setStoreProfileOpen(false)}
+        onSaved={() => {
+          scope.setNotice("permissions.saved");
+          onClose();
+        }}
+        onDirtyChange={onDirtyChange}
+        returnFocusRef={returnFocusRef}
+      />
+    );
+  }
+
   return (
     <>
       <Panel
@@ -480,6 +506,14 @@ function AccountPanel({
               save.isDirty || save.conflict || scope.busy || account.disabled
             }
             onRun={() => setInspectionOpen(true)}
+          />
+          <ActionButton
+            label={t("permissions.storeProfile.open")}
+            variant="secondary"
+            disabled={
+              save.isDirty || save.conflict || scope.busy || account.disabled
+            }
+            onRun={() => setStoreProfileOpen(true)}
           />
         </div>
         <ObjectListHead

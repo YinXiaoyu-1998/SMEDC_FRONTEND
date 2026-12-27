@@ -7,9 +7,11 @@ import { AdminSectionNav } from "@/app/AdminSectionNav";
 import { LanguageSwitch } from "@/app/LanguageSwitch";
 import {
   appPaths,
-  isInspectionSectionPath,
+  canReadStoreProfiles,
+  isOperationsSectionPath,
   isSupplyChainSectionPath,
   resolveInspectionPath,
+  resolveOperationsPath,
 } from "@/app/paths";
 import { Brand } from "@/app/Brand";
 import { OperationsSectionNav, SupplyChainSectionNav } from "@/app/SectionNav";
@@ -29,7 +31,11 @@ interface AppShellProps {
 
 type ConsoleSection =
   | { readonly kind: "admin"; readonly orgId: string }
-  | { readonly kind: "operations"; readonly inspectionPath: string }
+  | {
+      readonly kind: "operations";
+      readonly inspectionPath: string | null;
+      readonly showStoreProfiles: boolean;
+    }
   | { readonly kind: "supplyChain" };
 
 export function AppShell({
@@ -55,7 +61,7 @@ export function AppShell({
   }, [menuOpen]);
 
   const isAdminSection = location.pathname.startsWith("/admin/");
-  const isInspectionSection = isInspectionSectionPath(location.pathname);
+  const isOperationsSection = isOperationsSectionPath(location.pathname);
   const isSupplyChainSection = isSupplyChainSectionPath(location.pathname);
   const permissionsMatch = useMatch("/admin/:orgId/permissions");
   const directoryMatch = useMatch("/admin/:orgId/directory");
@@ -75,13 +81,15 @@ export function AppShell({
     : undefined;
   const managementPath = appPaths.permissions(session.identity.orgId);
   const inspectionPath = resolveInspectionPath(session);
+  const operationsPath = resolveOperationsPath(session);
+  const showStoreProfiles = canReadStoreProfiles(session);
 
   // 一级入口不变，二级导航随所属业务段显示：管理设置、企业经营、供应链共用同一套侧栏
   const consoleSection: ConsoleSection | null =
     consoleOrg !== undefined
       ? { kind: "admin", orgId: consoleOrg }
-      : inspectionPath !== null && isInspectionSection
-        ? { kind: "operations", inspectionPath }
+      : operationsPath !== null && isOperationsSection
+        ? { kind: "operations", inspectionPath, showStoreProfiles }
         : isSupplyChainSection
           ? { kind: "supplyChain" }
           : null;
@@ -129,12 +137,12 @@ export function AppShell({
                 </Link>
               </li>
             ) : null}
-            {inspectionPath !== null ? (
+            {operationsPath !== null ? (
               <li>
                 <Link
-                  to={inspectionPath}
-                  className={navLinkClass(isInspectionSection)}
-                  {...(isInspectionSection
+                  to={operationsPath}
+                  className={navLinkClass(isOperationsSection)}
+                  {...(isOperationsSection
                     ? { "aria-current": "page" as const }
                     : {})}
                 >
@@ -206,6 +214,7 @@ export function AppShell({
             ) : consoleSection.kind === "operations" ? (
               <OperationsSectionNav
                 inspectionPath={consoleSection.inspectionPath}
+                showStoreProfiles={consoleSection.showStoreProfiles}
               />
             ) : (
               <SupplyChainSectionNav />

@@ -1,0 +1,337 @@
+.workspace {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  align-items: end;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-bottom: var(--space-2);
+}
+
+.summaryValue {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.summaryNote {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.tableFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.storeCell {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.storeName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.subText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.locationCell {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 12rem;
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rentCell {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+}
+
+.rentValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  composes: badge from "../../ui/Surface.module.css";
+}
+
+.unfilledBadge {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.readBadge {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.writeBadge {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--panel-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.errorBlock {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+}
+
+.sectionHint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.spanAll {
+  grid-column: 1 / -1;
+}
+
+.idRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.identifier {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.readOnlyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.readOnlyItem {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.readOnlyLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.readOnlyValue {
+  overflow-wrap: anywhere;
+}
+
+.rentCard {
+  composes: card from "../../ui/Surface.module.css";
+  display: grid;
+  gap: var(--space-1);
+}
+
+.rentAmount {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+}
+
+.timeline {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.timelineMain {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.timelineDate {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rentForm {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--panel-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fileList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fileCard {
+  composes: card from "../../ui/Surface.module.css";
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fileHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fileName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.uploadBox {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--panel-padding);
+  border: 1px dashed var(--color-input-border);
+  border-radius: var(--radius-lg);
+}
+
+.status {
+  margin: 0;
+  color: var(--color-success);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+@media (max-width: 48rem) {
+  .filters,
+  .fields,
+  .readOnlyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary {
+    padding-bottom: 0;
+  }
+}
+
+.section,
+.timelineRow,
+.rentForm,
+.uploadBox,
+.fileCard,
+.fields,
+.filters {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.section input,
+.filters input,
+.filters select,
+.section select {
+  min-width: 0;
+  max-width: 100%;
+}
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.details > section + section {
+  padding-block-start: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}

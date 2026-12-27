@@ -8,7 +8,11 @@ import { Field } from "@/ui/Field";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
 
 import { Checklist } from "./components";
-import { INSPECTION_CATEGORY_KEY, INTERNAL_CATEGORY_KEY } from "./constants";
+import {
+  INSPECTION_CATEGORY_KEY,
+  INTERNAL_CATEGORY_KEY,
+  STORE_PROFILE_CATEGORY_KEY,
+} from "./constants";
 import { createId } from "./ids";
 import { categoryLabel, itemLabel } from "./labels";
 import {
@@ -122,6 +126,7 @@ export function GrantEditor({
       (category) =>
         category.key !== INTERNAL_CATEGORY_KEY &&
         category.key !== INSPECTION_CATEGORY_KEY &&
+        category.key !== STORE_PROFILE_CATEGORY_KEY &&
         !category.retired &&
         (draft.categoryIds.includes(category.id) ||
           ownershipAllowed(draft, data, category.id)),
