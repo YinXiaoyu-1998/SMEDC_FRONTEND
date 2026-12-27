@@ -210,6 +210,7 @@ describe("Workforce public web routes", () => {
       target: { value: "01:00" },
     });
     fireEvent.click(within(editor).getByRole("button", { name: "应用班段" }));
+    expect(screen.getByRole("button", { name: "发布班表" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
     await screen.findByText("草稿待发布");
     expect(commands).toEqual([
@@ -325,6 +326,9 @@ describe("Workforce public web routes", () => {
         initialEntries: ["/workforce/attendance"],
       });
       const original = await screen.findByText("09:10", { exact: true });
+      expect(screen.getByRole("heading", { name: "当日排班" })).toBeVisible();
+      if (issue === "unplanned")
+        expect(screen.getByText("暂无已发布班段")).toBeVisible();
       const total = screen.getByText(
         issue === "late" ? /5 小时 0 分/ : /^待核$/,
       );

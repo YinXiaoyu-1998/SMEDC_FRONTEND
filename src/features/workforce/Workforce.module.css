@@ -48,6 +48,10 @@
   gap: var(--space-4);
 }
 
+.specimens > .stack {
+  align-content: start;
+}
+
 .reviewSummary,
 .shiftCard {
   border: 1px solid var(--color-border);

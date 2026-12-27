@@ -355,6 +355,19 @@ export function Forms() {
           onResubmit={submit}
         />
       )}
+      <Panel title={t("输入框对照", "Input fields")}>
+        <div className="duo fieldSamples">
+          <Field label={t("搜索员工姓名", "Search employee names")}>
+            <input type="search" />
+          </Field>
+          <Field label={t("月份", "Month")}>
+            <input type="month" />
+          </Field>
+          <Field label={t("巡检评分", "Inspection score")}>
+            <input type="text" inputMode="decimal" />
+          </Field>
+        </div>
+      </Panel>
     </>
   );
 }
