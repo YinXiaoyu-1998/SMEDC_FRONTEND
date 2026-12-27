@@ -73,13 +73,15 @@ a {
   border: 0;
 }
 
+/* 用根变量关闭常规过渡，避免逐个匹配长表的所有单元格和伪元素。
+   位移和关键帧只在 no-preference 下启用，持续指示器按组件降级。 */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+  :root {
+    --motion-press: 0ms !important;
+    --motion-feedback: 0ms !important;
+    --motion-enter: 0ms !important;
+    --motion-exit: 0ms !important;
+    scroll-behavior: auto;
   }
 }
 
