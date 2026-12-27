@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type {
@@ -142,12 +148,10 @@ async function selectScope() {
     session: inspectingEmployeeSession,
     initialEntries: [`/inspections?date=${scope.inspectionDate}`],
   });
-  await screen.findByRole("option", { name: "样例企业" });
-  expect(screen.getByLabelText("企业")).toHaveValue(scope.enterpriseKey);
-  await screen.findByRole("option", { name: "东门店" });
-  fireEvent.change(screen.getByLabelText("门店"), {
-    target: { value: scope.storeId },
-  });
+  await screen.findByText("东门店", { selector: "strong, option" });
+  const picker = screen.queryByRole("combobox", { name: "门店" });
+  if (picker) fireEvent.change(picker, { target: { value: scope.storeId } });
+  else expect(screen.getByText("样例企业")).toBeVisible();
 }
 
 async function openSheet() {
@@ -204,15 +208,13 @@ it.each([true, false])(
       initialEntries: ["/inspections"],
     });
 
-    await screen.findByRole("option", { name: "样例企业" });
-    expect(screen.getByLabelText("企业")).toHaveValue(
-      hasStore ? scope.enterpriseKey : "",
-    );
     if (hasStore) {
-      await screen.findByRole("option", { name: "东门店" });
-      expect(screen.getByLabelText("门店")).toHaveValue("");
+      await screen.findByText("东门店", { selector: "strong" });
+      expect(screen.queryByRole("combobox", { name: "门店" })).toBeNull();
       expect(screen.queryByRole("button", { name: "加载更多" })).toBeNull();
     } else {
+      await screen.findByRole("option", { name: "样例企业" });
+      expect(screen.getByLabelText("企业")).toHaveValue("");
       expect(screen.getByLabelText("门店")).toBeDisabled();
       fireEvent.click(screen.getByRole("button", { name: "加载更多" }));
       await screen.findByRole("option", { name: "其他企业" });
@@ -427,7 +429,7 @@ it("refreshes a stale department selection and rereads the returned sheet", asyn
   );
   expect(picker).toHaveValue("");
   expect(create).toBeDisabled();
-  expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+  expect(screen.getByText("东门店", { selector: "strong" })).toBeVisible();
   fireEvent.change(picker, { target: { value: newId } });
   fireEvent.click(create);
   expect(await screen.findByText("部门 · 后厨")).toBeInTheDocument();
@@ -671,7 +673,7 @@ it("creates a sheet and recovers a lost staged photo without losing the other an
   expect(
     await screen.findByRole("img", { name: "cold-room.png" }),
   ).toHaveAttribute("src", `/api/web/v1/inspections/photos/${photoId}`);
-  expect(screen.getByText("缺少 1 项必填答案")).toBeInTheDocument();
+  expect(screen.getByText("已补 1 项必填答案，尚未保存。")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "保存答案" }));
   expect(
@@ -815,6 +817,7 @@ it("shows added and renamed titles before confirming replacement", async () => {
     }),
   );
   await openSheet();
+  fireEvent.click(await screen.findByText("卷信息与管理"));
   fireEvent.click(await screen.findByRole("button", { name: "预览换版" }));
   expect(await screen.findByText("冷柜整洁 → 冷柜消毒")).toBeInTheDocument();
   expect(screen.getByText("排水沟检查")).toBeInTheDocument();
@@ -937,4 +940,131 @@ it("selects and reuses the 41st authorized photo across sheets without uploading
   fireEvent.click(await screen.findByRole("button", { name: "查看 晚班" }));
   await screen.findByLabelText("原图");
   expect(screen.queryByLabelText("复用照片 · 原图")).not.toBeInTheDocument();
+});
+
+it("单店自动读卷，改日期或返回前保留未保存答案，确认后才离开", async () => {
+  vi.stubGlobal("fetch", mockInspectionApi(true));
+  renderApp({
+    session: inspectingEmployeeSession,
+    initialEntries: [`/inspections?date=${scope.inspectionDate}`],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看 卫生巡检" }));
+  const note = await screen.findByRole("textbox", { name: "评价" });
+  fireEvent.change(note, { target: { value: "待复核" } });
+  const date = screen.getByLabelText("巡检日期");
+  fireEvent.change(date, { target: { value: "2026-11-24" } });
+  fireEvent.click(await screen.findByRole("button", { name: "继续填写" }));
+  expect(date).toHaveValue(scope.inspectionDate);
+  expect(note).toHaveValue("待复核");
+  fireEvent.click(screen.getByRole("button", { name: "返回列表" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "取消未保存改动" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: "查看 卫生巡检" }),
+  ).toBeInTheDocument();
+});
+
+it("单店自动选中后，重查暂时失败或新增门店不打断填写", async () => {
+  let mode = "initial";
+  vi.stubGlobal(
+    "fetch",
+    mockInspectionApi(true, (url) => {
+      if (
+        !url.pathname.endsWith("/context") ||
+        !url.searchParams.has("enterpriseKey") ||
+        url.searchParams.has("inspectionDate")
+      )
+        return;
+      if (mode === "fail")
+        return jsonResponse(
+          { error: { code: "INTERNAL_ERROR", message: "busy" } },
+          500,
+        );
+      if (mode === "more")
+        return jsonResponse({
+          items: [1, 2].map((n) => ({
+            kind: "store",
+            enterpriseKey: scope.enterpriseKey,
+            enterpriseName: "样例企业",
+            storeId: id(n),
+            officialName: n === 1 ? "东门店" : "西门店",
+            retired: false,
+            canReadInspections: true,
+            canFillInspections: true,
+            canManageInspectionTemplates: false,
+          })),
+          nextCursor: null,
+        });
+    }),
+  );
+  const { queryClient } = renderApp({
+    session: inspectingEmployeeSession,
+    initialEntries: [`/inspections?date=${scope.inspectionDate}`],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看 卫生巡检" }));
+  const note = await screen.findByRole("textbox", { name: "评价" });
+  fireEvent.change(note, { target: { value: "未提交的答案" } });
+  for (const next of ["fail", "more"]) {
+    mode = next;
+    await act(async () => {
+      await queryClient.refetchQueries({
+        predicate: (q) =>
+          q.queryKey[2] === "context" && q.queryKey[3] === scope.enterpriseKey,
+      });
+    });
+    if (mode === "fail") await screen.findByRole("alert");
+    else await screen.findByRole("option", { name: "西门店" });
+    if (mode === "more")
+      expect(screen.getByLabelText("门店")).toHaveValue(scope.storeId);
+    expect(screen.getByRole("textbox", { name: "评价" })).toHaveValue(
+      "未提交的答案",
+    );
+  }
+});
+
+it("定位未补答案会展开后面的题并将焦点交给对应输入框", async () => {
+  vi.stubGlobal(
+    "fetch",
+    mockInspectionApi(true, (url) => {
+      if (!url.pathname.endsWith("/sheets/" + sheet.sheetId)) return;
+      const questions = Array.from({ length: 21 }, (_, n) => ({
+        ...question,
+        questionId: id(500 + n),
+        title: "巡查 " + n,
+        components: [
+          { ...question.components[0], componentId: id(600 + n) },
+          {
+            componentId: id(700 + n),
+            kind: "comment",
+            required: n === 20,
+            label: "现场说明 " + n,
+          },
+        ],
+        answers: [
+          { componentId: id(700 + n), componentRevision: 0, value: null },
+        ],
+      }));
+      return jsonResponse({
+        ...readResponse(),
+        questions,
+        missingRequired: [{ questionId: id(520), componentId: id(720) }],
+      });
+    }),
+  );
+  await openSheet();
+  const button = await screen.findByRole("button", { name: "定位待补项" });
+  expect(screen.queryByRole("textbox", { name: "现场说明 20" })).toBeNull();
+  fireEvent.click(button);
+  expect(
+    await screen.findByRole("textbox", { name: "现场说明 20" }),
+  ).toHaveFocus();
+  const answer = screen.getByRole("textbox", { name: "现场说明 20" });
+  fireEvent.change(answer, { target: { value: "已核对" } });
+  expect(screen.getByText("已补 1 项必填答案，尚未保存。")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "定位待补项" })).toBeNull();
+  expect(screen.queryByText("待补")).toBeNull();
+  fireEvent.change(answer, { target: { value: "" } });
+  expect(screen.getByRole("button", { name: "定位待补项" })).toBeEnabled();
 });

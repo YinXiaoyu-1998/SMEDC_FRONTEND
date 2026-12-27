@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 
 import { useSession } from "@/api/session";
 import { PageFrame } from "@/app/PageFrame";
@@ -9,6 +9,7 @@ import {
   canMaintainInspectionTemplates,
 } from "@/app/paths";
 import { useText } from "@/i18n/useText";
+import { PageSection } from "@/ui/PageSection";
 
 import styles from "./InspectionFrame.module.css";
 
@@ -48,5 +49,16 @@ export function InspectionFrame({
     <PageFrame title={title} navigation={navigation}>
       {children}
     </PageFrame>
+  );
+}
+
+export function InspectionAccessNotice({ message }: { message: string }) {
+  const { t } = useText();
+  return (
+    <PageSection title={t("errors.forbidden.title")} description={message}>
+      <div>
+        <Link to={appPaths.home}>{t("errors.home")}</Link>
+      </div>
+    </PageSection>
   );
 }

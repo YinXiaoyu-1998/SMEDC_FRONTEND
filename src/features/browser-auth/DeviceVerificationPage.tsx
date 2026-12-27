@@ -3,6 +3,7 @@ import { useLoaderData, useNavigate } from "react-router";
 
 import { isAccountNotActivatedError } from "@/app/accountActivation";
 import { appPaths } from "@/app/paths";
+import { PasswordInput } from "@/ui/PasswordInput";
 import { AuthCard } from "@/app/AuthCard";
 import { useText } from "@/i18n/useText";
 import { Button } from "@/ui/Button";
@@ -83,12 +84,19 @@ export function DeviceVerificationPage() {
           <dt>{t("deviceVerification.device")}</dt>
           <dd>{device.instanceName}</dd>
         </div>
-        <div>
-          <dt>{t("deviceVerification.host")}</dt>
-          <dd>{device.instanceHostname}</dd>
-        </div>
+        {device.instanceName !== device.instanceHostname && (
+          <div>
+            <dt>{t("deviceVerification.host")}</dt>
+            <dd>{device.instanceHostname}</dd>
+          </div>
+        )}
       </dl>
-      <form className={styles.form} method="post" onSubmit={submit}>
+      <form
+        className={styles.form}
+        method="post"
+        onSubmit={submit}
+        onChange={() => setError(undefined)}
+      >
         {error && (
           <p className={styles.formError} role="alert">
             {t(error)}
@@ -104,18 +112,21 @@ export function DeviceVerificationPage() {
             required
           />
         </label>
-        <label className={styles.field}>
-          <span className={styles.label}>{t("login.password")}</span>
-          <input
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="device-password">
+            {t("login.password")}
+          </label>
+          <PasswordInput
+            id="device-password"
+            label={t("login.password")}
             name="password"
-            type="password"
             className={styles.input}
             autoComplete="current-password"
             required
           />
-        </label>
+        </div>
         <Button type="submit" busy={busy} className={styles.submit}>
-          {t("login.submit")}
+          {t("deviceVerification.authorize")}
         </Button>
       </form>
     </AuthCard>

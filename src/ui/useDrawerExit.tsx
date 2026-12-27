@@ -76,6 +76,7 @@ export function useDrawerExit({
             if (blocker.state === "blocked") blocker.reset();
           },
         }}
+        destructive
         title={labels?.title ?? t("permissions.discardTitle")}
         description={labels?.description ?? t("permissions.discardDescription")}
         cancelLabel={labels?.keep ?? t("permissions.discard.keep")}

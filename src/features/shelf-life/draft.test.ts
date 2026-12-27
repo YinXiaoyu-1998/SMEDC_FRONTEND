@@ -300,6 +300,23 @@ describe("版本冲突后的比较与重新应用", () => {
     ]);
   });
 
+  it("冲突改变操作类型后仍能撤销每一项", () => {
+    let draft = editShelfLife(emptyDraft(), "牛奶", "7天", "10天");
+    draft = updateAddition(addAddition(draft, "row-1"), "row-1", {
+      itemName: "豆腐",
+      shelfLife: "3天",
+    });
+    draft = rebaseDraft(
+      draft,
+      new Map([
+        ["牛奶", null],
+        ["豆腐", "2天"],
+      ]),
+    );
+    for (const change of draftChanges(draft)) draft = undoChange(draft, change);
+    expect(hasDraftChanges(draft)).toBe(false);
+  });
+
   it("重新载入只放弃冲突项", () => {
     let draft = emptyDraft();
     draft = editShelfLife(draft, "鸡蛋", "30天", "45天");

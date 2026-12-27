@@ -29,3 +29,14 @@
     --panel-padding: var(--space-4);
   }
 }
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --overlay: rgb(0 0 0 / 56%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme]) {
+    color-scheme: dark;
+    --overlay: rgb(0 0 0 / 56%);
+  }
+}

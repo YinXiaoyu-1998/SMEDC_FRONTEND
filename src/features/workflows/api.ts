@@ -87,11 +87,13 @@ export type ActionIdentity = RecordedWorkflowAction["identity"];
 
 export async function listEnterprises(
   client: WorkflowClient,
+  signal?: AbortSignal,
 ): Promise<PermissionsEnterprisesListResponse> {
   return requestWebApi(
     {
       method: "GET",
       path: webApiRoutes["permissions.enterprises.list"].path,
+      ...(signal ? { signal } : {}),
       params: { orgId: client.orgId },
     },
     permissionsEnterprisesListResponseSchema,

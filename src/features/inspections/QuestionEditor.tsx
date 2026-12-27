@@ -75,12 +75,19 @@ export function QuestionEditor(props: QuestionEditorProps) {
             {missing.has(component.componentId) && (
               <span className={styles.missing}>{t("missingRequired")}</span>
             )}
-            {draft && <span>{t("pending")}</span>}
+            {draft && !missing.has(component.componentId) && (
+              <span>{t("pending")}</span>
+            )}
           </span>
         );
 
         return (
-          <div key={component.componentId} className={styles.answer}>
+          <div
+            key={component.componentId}
+            data-answer={component.componentId}
+            tabIndex={-1}
+            className={styles.answer}
+          >
             {flags}
             {canFill ? (
               component.kind === "photo" ? (

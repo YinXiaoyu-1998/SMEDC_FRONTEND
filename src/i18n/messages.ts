@@ -51,6 +51,10 @@ export const baseMessages = {
     "登录状态已过期，请重新登录",
     "Your session has expired. Sign in again.",
   ],
+  "login.error.connection": [
+    "暂时无法登录。请检查网络，稍后重试。",
+    "Couldn’t sign in. Check your connection and try again.",
+  ],
   "login.error.generic": [
     "邮箱或密码不正确，请重试",
     "Incorrect email or password. Please try again.",

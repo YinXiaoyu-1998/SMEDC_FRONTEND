@@ -96,6 +96,7 @@
 /* ---------- 侧边编辑面板 ---------- */
 
 .panelOverlay {
+  composes: scrim from "../../ui/Overlay.module.css";
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -114,6 +115,7 @@
 }
 
 .panelDrawer {
+  composes: drawer from "../../ui/Overlay.module.css";
   top: 0;
   right: 0;
   bottom: 0;
@@ -123,6 +125,7 @@
 }
 
 .panelModal {
+  composes: modal from "../../ui/Overlay.module.css";
   top: 50%;
   left: 50%;
   width: min(calc(100vw - 2 * var(--space-4)), 40rem);
@@ -570,7 +573,7 @@
   display: grid;
   color: var(--color-text-muted);
   transform: rotate(90deg);
-  transition: transform 120ms ease;
+  transition: transform var(--transition-fast);
 }
 
 .multiSelectTrigger[aria-expanded="true"] .multiSelectChevron {
@@ -807,7 +810,7 @@
 
 .pageTitle {
   font-weight: 750;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
 }
 
 .bannerBody p,
@@ -1101,7 +1104,9 @@
   }
 
   .tabs {
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    overflow: visible;
   }
 
   .catalogCard .listHeader,
@@ -1119,4 +1124,26 @@
 
 .conflictChoice label span {
   white-space: pre-line;
+}
+
+.catalogCard .sectionNote {
+  padding-inline: var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+@media (max-width: 48rem) {
+  .tab {
+    min-height: 36px;
+    padding-block: var(--space-1);
+  }
+  .segmented {
+    max-width: 100%;
+  }
+  .segmentedOption {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .catalogTable .rowAction {
+    white-space: nowrap;
+    min-height: 40px;
+  }
 }

@@ -12,9 +12,9 @@
 .search input {
   flex: 0 1 24rem;
   min-width: 0;
-  min-height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
@@ -129,6 +129,11 @@
 
 .notice,
 .error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   overflow-wrap: anywhere;
@@ -141,7 +146,10 @@
 
 .error {
   background: var(--color-danger-soft);
+}
+.errorText {
   color: var(--color-danger);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 42rem) {

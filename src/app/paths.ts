@@ -76,11 +76,9 @@ export function sanitizeNextPath(rawNext: string | null): string | null {
   return `${pathname}${url.search}`;
 }
 
-/** 看卷与填写共用同一入口；具体按钮差异由巡检页按 canFillInspections 处理。 */
+/** 进入副本须有明确读权，能否填写再按门店和日期核对。 */
 export function canAccessInspections(session: Session): boolean {
-  return (
-    session.canReadInspections === true || session.canFillInspections === true
-  );
+  return session.canReadInspections === true;
 }
 
 export function canMaintainInspectionTemplates(session: Session): boolean {

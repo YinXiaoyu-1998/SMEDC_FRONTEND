@@ -64,7 +64,7 @@ export function WorkflowEditDialog({
         onSaved?.();
         onClose();
       } else {
-        if (reviewHelp && content.current) {
+        if (content.current) {
           content.current.focus();
           content.current.scrollTop = 0;
         }
@@ -161,6 +161,8 @@ export function WorkflowEditDialog({
                   variant="secondary"
                   disabled={busy}
                   onClick={() => {
+                    content.current?.focus();
+                    if (content.current) content.current.scrollTop = 0;
                     setReview(null);
                     setError(null);
                   }}

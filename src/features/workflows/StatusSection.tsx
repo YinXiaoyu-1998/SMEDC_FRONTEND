@@ -138,13 +138,7 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
     }
   };
 
-  if (view === undefined || workflowId === undefined) {
-    return (
-      <PageSection title={w("status")}>
-        <p className={styles.hint}>{w("statusUnavailable")}</p>
-      </PageSection>
-    );
-  }
+  if (view === undefined || workflowId === undefined) return null;
 
   const status = statusQuery.data;
   const designated = status?.installations.find(

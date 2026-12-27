@@ -2,11 +2,15 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type { PermissionsEnterprisesListResponse } from "@/api/generated/contract";
+import { useEnterpriseChoice } from "@/features/admin/useAdminEnterprises";
+import { EnterprisePicker } from "./EnterprisePicker";
 import { appPaths } from "@/app/paths";
 import { PageSection } from "@/ui/PageSection";
 import { BusinessNotifications } from "./BusinessNotifications";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { ConfigurationSection } from "@/features/workflows/ConfigurationSection";
+import { TextField } from "./Fields";
 import { ControlSection } from "@/features/workflows/ControlSection";
 import { IntegrationSection } from "@/features/workflows/IntegrationSection";
 import { StatusSection } from "@/features/workflows/StatusSection";
@@ -63,6 +67,7 @@ export interface WorkflowEditorProps {
   readonly client: WorkflowClient;
   readonly enterpriseKey: string;
   readonly enterpriseName: string;
+  readonly enterprises: PermissionsEnterprisesListResponse["enterprises"];
   readonly stores: readonly WorkflowStore[];
   readonly bundle: WorkflowBundle;
   readonly onUpdateBundle: (
@@ -108,6 +113,7 @@ export function WorkflowEditor({
   client,
   enterpriseKey,
   enterpriseName,
+  enterprises,
   stores,
   bundle,
   onUpdateBundle,
@@ -122,6 +128,8 @@ export function WorkflowEditor({
 
   const view = bundle.views[selected];
   const installationId = view?.assignedInstallationId ?? null;
+  const { remember } = useEnterpriseChoice();
+  const hasActiveStores = stores.some((store) => !store.retired);
   const discoveryEnabled =
     selected === "weekly-business-report" && view !== undefined;
   const discoveryQuery = useQuery({
@@ -240,22 +248,34 @@ export function WorkflowEditor({
           <AdminIcon name="building" />
         </span>
         <div className={styles.enterpriseInfo}>
-          <h2 className={styles.enterpriseName}>{enterpriseName}</h2>
-          <p className={styles.hint}>{w("installHelp")}</p>
+          {enterprises.length > 1 ? (
+            <EnterprisePicker
+              orgId={client.orgId}
+              enterprises={enterprises}
+              selected={enterpriseKey}
+            />
+          ) : (
+            <h2 className={styles.enterpriseName}>{enterpriseName}</h2>
+          )}
+          {hasActiveStores && !installationId && (
+            <p className={styles.hint}>
+              {w(view ? "installHelp" : "createGuide")}
+            </p>
+          )}
         </div>
       </div>
 
-      {bundle.needsConfiguration ? (
+      {!hasActiveStores && (
         <div className={styles.notice}>
-          <div className={styles.stack}>
-            <p>{w("needsConfigurationNotice")}</p>
-            <p>{w("createGuide")}</p>
-            <Link to={appPaths.permissions(client.orgId)}>
-              {w("permissionsLink")}
-            </Link>
-          </div>
+          <p>{w("noStores")}</p>
+          <Link
+            to={appPaths.directory(client.orgId)}
+            onClick={() => remember(enterpriseKey)}
+          >
+            {w("storeDirectory")}
+          </Link>
         </div>
-      ) : null}
+      )}
 
       {savedNotice === selected ? (
         <p className={styles.success} role="status">
@@ -399,22 +419,19 @@ function WorkflowControls({
   readonly showOrderScopeHelp: boolean;
 }) {
   const { w } = useWorkflowText();
-  const [reason, setReason] = useState("");
   const [edit, setEdit] = useState<ControlEdit | null>(null);
 
   return (
     <>
       <ControlSection
         view={view}
-        reason={reason}
-        onReasonChange={setReason}
         showOrderScopeHelp={showOrderScopeHelp}
         onRequest={(state) => {
           if (view === undefined) return;
           setEdit({
             original: view.controlState,
             state,
-            reason,
+            reason: "",
             trigger:
               document.activeElement instanceof HTMLElement
                 ? document.activeElement
@@ -430,7 +447,7 @@ function WorkflowControls({
           destructive={edit.state === "revoked"}
           trigger={edit.trigger}
           onClose={() => setEdit(null)}
-          onSaved={() => setReason("")}
+          disabled={!edit.reason.trim()}
           onSubmit={() =>
             submitEdit({
               before: { state: edit.original },
@@ -454,8 +471,17 @@ function WorkflowControls({
             fields={[
               { label: w("before"), value: w(edit.original) },
               { label: w("after"), value: w(edit.state) },
-              { label: w("reason"), value: edit.reason },
             ]}
+          />
+          <TextField
+            label={w("reason")}
+            value={edit.reason}
+            required
+            multiline
+            rows={3}
+            maxLength={2000}
+            hint={edit.reason.trim() ? w("reasonHint") : w("reasonRequired")}
+            onChange={(reason) => setEdit({ ...edit, reason })}
           />
         </WorkflowEditDialog>
       )}

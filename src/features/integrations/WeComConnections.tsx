@@ -55,6 +55,7 @@ type RobotAction =
 
 interface PairingCode {
   readonly robotName: string;
+  readonly robotId: string;
   readonly code: string;
   readonly expiresAt?: string;
 }
@@ -493,6 +494,7 @@ function PairDialog({
         if (response.code !== undefined) {
           onPaired({
             robotName: robot.displayName,
+            robotId: robot.id,
             code: response.code,
             ...(response.expiresAt === undefined
               ? {}
@@ -789,6 +791,13 @@ function EnterpriseConnections({
   const { w } = useWorkflowText();
   const queryClient = useQueryClient();
   const queryKey = workflowQueryKeys.wecomRobots(client.orgId, enterpriseKey);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pairing, setPairing] = useState<PairingCode | null>(null);
+  const [checking, setChecking] = useState<{
+    robotId: string;
+    targetId: string;
+    previous: string | undefined;
+  } | null>(null);
   const robotsQuery = useQuery({
     queryKey,
     queryFn: async ({ signal }) => {
@@ -804,13 +813,24 @@ function EnterpriseConnections({
     },
     gcTime: 0,
     retry: false,
-    // The connect response precedes the WebSocket handshake. Only re-read
-    // the list while a visible connection is still being established.
-    refetchInterval: ({ state }) =>
-      state.status === "success" &&
-      state.data?.robots.some((robot) => robot.state === "connecting")
-        ? 2_000
-        : false,
+    // Only re-read the list. A refresh must never re-send verification.
+    refetchInterval: ({ state }) => {
+      if (state.status !== "success") return false;
+      if (state.data?.robots.some((robot) => robot.state === "connecting"))
+        return 2_000;
+      if (pairing?.expiresAt) return 3_000;
+      if (!checking) return false;
+      const target = state.data?.robots
+        .find((robot) => robot.id === checking.robotId)
+        ?.targets.find((item) => item.id === checking.targetId);
+      // 投递前会先写入双 unknown 和新的 checkedAt，不能据此提前结束轮询。
+      return target?.state === "bound" &&
+        (target.checkedAt === checking.previous ||
+          target.reason?.includes("_unknown"))
+        ? 3_000
+        : false;
+    },
+    refetchOnWindowFocus: !!pairing || !!checking,
     refetchIntervalInBackground: false,
   });
   const mounted = useRef(false);
@@ -821,14 +841,24 @@ function EnterpriseConnections({
     };
   }, []);
   const [action, setAction] = useState<RobotAction | null>(null);
-  const [pairing, setPairing] = useState<PairingCode | null>(null);
+
   useEffect(() => {
     if (!pairing?.expiresAt) return;
     const until = Date.parse(pairing.expiresAt) - Date.now();
-    const timer = window.setTimeout(() => setPairing(null), Math.max(0, until));
+    const timer = window.setTimeout(
+      () => {
+        setPairing(null);
+        setNotice("wecomPairExpired");
+      },
+      Math.max(0, until),
+    );
     return () => window.clearTimeout(timer);
   }, [pairing]);
-  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!checking) return;
+    const timer = window.setTimeout(() => setChecking(null), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [checking]);
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
 
   const open = (next: RobotAction) => {
@@ -838,7 +868,6 @@ function EnterpriseConnections({
         : null,
     );
     setNotice(null);
-    setPairing(null);
     setAction(next);
   };
   const close = () => setAction(null);
@@ -857,6 +886,23 @@ function EnterpriseConnections({
       if (!mounted.current) return response;
       // Only the open pairing panel may hold the one-time code.
       queryClient.setQueryData(queryKey, { robots: response.robots });
+      if (operation.kind === "test") {
+        // 以申请被受理时的回执为基线。此前业务投递也可能更新 checkedAt。
+        const before = response.robots
+          .find((robot) => robot.id === operation.id)
+          ?.targets.find((target) => target.id === operation.targetId);
+        setChecking({
+          robotId: operation.id,
+          targetId: operation.targetId,
+          previous: before?.checkedAt,
+        });
+      }
+      if (
+        "id" in operation &&
+        pairing?.robotId === operation.id &&
+        ["remove", "disable", "rotate", "confirm"].includes(operation.kind)
+      )
+        setPairing(null);
       const confirmed =
         operation.kind !== "confirm" ||
         response.robots.some(
@@ -912,7 +958,12 @@ function EnterpriseConnections({
           />
         </div>
         {notice ? (
-          <p className={styles.success} role="status">
+          <p
+            className={
+              notice === "wecomPairExpired" ? styles.hint : styles.success
+            }
+            role="status"
+          >
             {w(notice)}
           </p>
         ) : null}

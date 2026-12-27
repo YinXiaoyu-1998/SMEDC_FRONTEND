@@ -75,9 +75,18 @@ export const shelfLifeMessages = {
   ],
 
   "shelfLife.draft.title": ["待保存修改", "Unsaved changes"],
-  "shelfLife.draft.empty": [
-    "暂无未保存的修改。在列表中直接改保质期，或新增品名后统一保存。",
-    "No unsaved changes. Edit a shelf life in the list or add an item, then save together.",
+  "shelfLife.dismiss": ["关闭提示", "Dismiss"],
+  "shelfLife.reloadedTitle": ["已重新加载", "Reloaded"],
+  "shelfLife.deleteLabel": ["删除 · {item}", "Delete · {item}"],
+  "shelfLife.undoDeleteLabel": ["撤销删除 · {item}", "Undo delete · {item}"],
+  "shelfLife.undoEditLabel": ["撤销修改 · {item}", "Undo change · {item}"],
+  "shelfLife.delete.discardsEdit": [
+    "标记删除会放弃这一行未保存的修改。撤销删除后将恢复原值。",
+    "Marking this item for deletion discards its unsaved edit. Undoing the deletion restores the original value.",
+  ],
+  "shelfLife.emptyPage": [
+    "本页已无记录，请返回上一页。",
+    "This page is empty. Go back to the previous page.",
   ],
   "shelfLife.draft.summary": [
     "新增 {added} · 修改 {updated} · 删除 {removed}",
@@ -97,8 +106,8 @@ export const shelfLifeMessages = {
     "There are no changes to save",
   ],
   "shelfLife.save.disabled.invalid": [
-    "请先修正标出的内容",
-    "Fix the highlighted fields first",
+    "请补全或修正标出的内容，其他页的问题可在「查看本次修改」中核对。",
+    "Complete or correct the highlighted fields. Open Review changes to check issues on other pages.",
   ],
   "shelfLife.save.disabled.tooLarge": [
     "本次修改超过 1 MiB，请减少修改项后再保存。",
@@ -159,6 +168,26 @@ export const shelfLifeMessages = {
     "Shelf lives can be up to 255 characters",
   ],
 
+  "shelfLife.checkRequired": ["请先核对服务器值", "Check current values first"],
+  "shelfLife.checkFailed": [
+    "未能核对服务器值，草稿已保留。请重新核对后再提交。",
+    "Could not check the current values. Your draft is kept. Check again before submitting.",
+  ],
+  "shelfLife.checkAgain": ["重新核对", "Check again"],
+  "shelfLife.unconfirmed": ["保存结果待核对", "Save result unknown"],
+  "shelfLife.unconfirmedDetail": [
+    "未收到保存回执。请对比服务器值和草稿。重新加载会放弃下列草稿，重新提交会覆盖服务器值。",
+    "No save receipt was received. Compare the current values with your draft. Reload discards the drafts below. Resubmitting overwrites the current values.",
+  ],
+  "shelfLife.matches": [
+    "服务器上的值已与草稿一致，无需重复保存。未收到保存回执，无法确认历史记录和台账的处理结果。",
+    "The server values match your draft. No further save is needed. Without a receipt, updates to historical records and ledgers are unconfirmed.",
+  ],
+  "shelfLife.acceptValues": ["采用服务器值", "Use server values"],
+  "shelfLife.reviewed": [
+    "已采用核对时的服务器值。",
+    "Using the values found on the server.",
+  ],
   "shelfLife.conflict.description": [
     "其他人已修改这些物品。请核对新值，重新加载会放弃冲突项的草稿，重新提交会覆盖新值。",
     "The original values you submitted have changed on the server. Your draft is kept. Compare the latest server values with your draft, then reload or explicitly resubmit; resubmitting overwrites the newer server values.",

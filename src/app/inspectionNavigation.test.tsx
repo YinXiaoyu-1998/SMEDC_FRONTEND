@@ -242,6 +242,71 @@ describe("巡检导航与路由", () => {
 });
 
 describe("巡检深链登录", () => {
+  it.each([
+    {
+      session: adminSession,
+      path: "/inspections?date=2026-12-27",
+      reason: "无权查看巡检卷",
+      alternate: null,
+    },
+    {
+      session: {
+        ...employeeSession,
+        canFillInspections: true,
+        canReadInspections: false,
+      },
+      path: "/inspections",
+      reason: "无权查看巡检卷",
+      alternate: null,
+    },
+    {
+      session: templateMaintainerSession,
+      path: "/inspections",
+      reason: "无权查看巡检卷",
+      alternate: "巡检模板",
+    },
+    {
+      session: inspectionViewerSession,
+      path: "/inspections/templates",
+      reason: "没有模板维护权限",
+      alternate: "巡检副本",
+    },
+    {
+      session: employeeSession,
+      path: "/inspections/templates",
+      reason: "没有模板维护权限",
+      alternate: null,
+    },
+  ])(
+    "直接访问 $path 缺少对应权限时给出说明和去向，不发起业务请求（$alternate）",
+    ({ session, path, reason, alternate }) => {
+      const request = vi.fn();
+      vi.stubGlobal("fetch", request);
+      renderApp({ session, initialEntries: [path] });
+      const notice = within(screen.getByRole("region", { name: "无访问权限" }));
+      expect(notice.getByText(new RegExp(reason))).toBeVisible();
+      expect(notice.getByRole("link", { name: "返回首页" })).toHaveAttribute(
+        "href",
+        "/",
+      );
+      const tabs = screen.queryByRole("navigation", { name: "巡检子导航" });
+      if (alternate)
+        expect(
+          within(tabs!).getByRole("link", { name: alternate }),
+        ).toBeVisible();
+      else expect(tabs).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "English" }));
+      expect(
+        screen.getByRole("region", { name: "No access" }),
+      ).toHaveTextContent(/This account can’t/);
+      expect(screen.getByRole("link", { name: "Go home" })).toHaveAttribute(
+        "href",
+        "/",
+      );
+      expect(request).not.toHaveBeenCalled();
+    },
+  );
+
   it("未登录访问巡检深链时保留查询参数到登录页", async () => {
     const { router } = renderApp({
       session: null,

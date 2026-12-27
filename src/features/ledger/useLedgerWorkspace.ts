@@ -57,7 +57,6 @@ const CONTEXT_QUERY_KEY = ["web-api", "ledger", "context"] as const;
 const COVERAGE_QUERY_KEY = ["web-api", "ledger", "coverage"] as const;
 const POLL_INTERVAL_MS = 2_500;
 const EMPTY_ROWS: readonly LedgerPartition[] = [];
-const FALLBACK_FILTER = defaultFilter();
 
 export interface PreparedBundle {
   readonly selection: readonly PartitionRef[];
@@ -173,19 +172,16 @@ export function useLedgerWorkspace({
   const limits: LedgerLimits = context.limits;
   const [searchParams, setSearchParams] = useSearchParams();
   const searchText = searchParams.toString();
+  const [initialFilter] = useState(() => defaultFilter());
   const parsed = useMemo(
     () =>
-      parseScopeFilter(
-        new URLSearchParams(searchText),
-        limits,
-        FALLBACK_FILTER,
-      ),
-    [searchText, limits],
+      parseScopeFilter(new URLSearchParams(searchText), limits, initialFilter),
+    [searchText, limits, initialFilter],
   );
   const catalog = context.storeNames;
   const appliedDraft = useMemo(
     () =>
-      parsed.scope && !parsed.scope.storeNames.length
+      !parsed.draft.storeNames.length && (parsed.scope || catalog?.length === 1)
         ? { ...parsed.draft, storeNames: catalog ?? [] }
         : parsed.draft,
     [parsed, catalog],

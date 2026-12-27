@@ -20,7 +20,7 @@ import { InlineError } from "@/ui/InlineError";
 import { useConfirmFlow } from "@/ui/useConfirmFlow";
 
 import { isAccessError } from "./employeeApi";
-import { InspectionFrame } from "./InspectionFrame";
+import { InspectionAccessNotice, InspectionFrame } from "./InspectionFrame";
 import { TemplateEditor } from "./TemplateEditor";
 import type { TemplateStore } from "./TemplateBuilder";
 import styles from "./Templates.module.css";
@@ -151,7 +151,7 @@ export function InspectionTemplatesPage() {
   return (
     <InspectionFrame title={t("pages.inspectionTemplates.title")}>
       {!canManage ? (
-        <p>{labels("unavailable")}</p>
+        <InspectionAccessNotice message={labels("unavailable")} />
       ) : (
         <div className={styles.stack}>
           {context.isPending ? (

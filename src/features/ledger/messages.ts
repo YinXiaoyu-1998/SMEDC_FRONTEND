@@ -17,8 +17,21 @@ export const ledgerMessages = {
   "ledger.filters.title": ["筛选条件", "Filters"],
   "ledger.store": ["门店", "Stores"],
   "ledger.pickStores": ["请选择门店", "Choose stores"],
+  "ledger.noStoresHelp": [
+    "当前账号没有可选门店。请联系企业管理员核对台账下载权限，再刷新门店。",
+    "No stores are available. Ask your administrator to check your ledger access, then refresh stores.",
+  ],
+  "ledger.refreshStores": ["刷新门店", "Refresh stores"],
   "ledger.noStores": ["暂无可选门店", "No stores available"],
   "ledger.picked": ["已选 {count} 家门店", "{count} stores selected"],
+  "ledger.selectMatches": [
+    "全选匹配的 {count} 家门店",
+    "Select all {count} matching stores",
+  ],
+  "ledger.initialSingle": [
+    "已选好门店，确认日期后即可查询。",
+    "Store selected. Check the dates and find ledgers.",
+  ],
   "ledger.selectAllStores": ["全选门店", "Select all stores"],
   "ledger.searchStores": ["搜索门店", "Search stores"],
   "ledger.noMatch": ["没有匹配的门店", "No matching stores"],

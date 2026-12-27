@@ -1,10 +1,11 @@
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
 
 import { inspectionsDayQuerySchema } from "@/api/generated/contract";
 import { useSession } from "@/api/session";
+import { canAccessInspections } from "@/app/paths";
 import { singleEnterpriseKey } from "@/features/singleEnterpriseKey";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
@@ -23,8 +24,8 @@ import {
   type ReusablePhoto,
 } from "./employeeDraft";
 import { errorText, useEmployeeText } from "./employeeText";
-import { InspectionFrame } from "./InspectionFrame";
-import { SheetEditor, Summary } from "./SheetEditor";
+import { InspectionAccessNotice, InspectionFrame } from "./InspectionFrame";
+import { SheetEditor, Summary, type SheetExit } from "./SheetEditor";
 import { SheetTarget } from "./SheetTarget";
 import { TemplateEntry } from "./TemplateEntry";
 import styles from "./Employee.module.css";
@@ -40,10 +41,11 @@ function today() {
 
 export function InspectionsPage() {
   const { t } = useText();
+  const labels = useEmployeeText();
   const session = useSession().data;
   return (
     <InspectionFrame title={t("pages.inspections.title")}>
-      {session?.canReadInspections && (
+      {session && canAccessInspections(session) ? (
         <ScopePicker
           key={JSON.stringify([
             session.identity.orgId,
@@ -56,6 +58,8 @@ export function InspectionsPage() {
             session.identity.userAccountId,
           ])}
         />
+      ) : (
+        <InspectionAccessNotice message={labels("noSheetAccess")} />
       )}
     </InspectionFrame>
   );
@@ -90,7 +94,12 @@ function ScopePicker({
 }) {
   const t = useEmployeeText();
   const [selectedEnterprise, setEnterprise] = useState<string>();
-  const [storeId, setStore] = useState("");
+  const [chosenStore, setStore] = useState<string>();
+  const sheetExit = useRef<SheetExit>(null);
+  const changeScope = (next: () => void) => {
+    if (sheetExit.current) sheetExit.current.requestClose(next);
+    else next();
+  };
   const [search] = useSearchParams();
   const dateFromUrl = search.get("date");
   const [inspectionDate, setDate] = useState(() =>
@@ -115,12 +124,23 @@ function ScopePicker({
     (hasMoreEnterprises || isAccessError(enterpriseList.error)
       ? ""
       : singleEnterpriseKey(enterprises));
+  // 首次唯一选择与手选一样保留。目录重查失败或新增可见选项不能切走正在填写的卷。
+  if (selectedEnterprise === undefined && enterpriseKey)
+    setEnterprise(enterpriseKey);
   const storeList = useContextPages(identityKey, enterpriseKey);
 
   const stores =
     storeList.data?.pages.flatMap(({ items }) =>
       items.filter((item) => item.kind === "store" && item.canReadInspections),
     ) ?? [];
+  const single =
+    stores.length === 1 && !storeList.hasNextPage && storeList.isSuccess
+      ? stores[0]
+      : undefined;
+  const storeId =
+    chosenStore ??
+    (single?.kind === "store" && !single.retired ? single.storeId : "");
+  if (chosenStore === undefined && storeId) setStore(storeId);
   const allowedStore =
     !isAccessError(enterpriseList.error) &&
     !isAccessError(storeList.error) &&
@@ -132,73 +152,99 @@ function ScopePicker({
     inspectionDate,
   });
   const listError = enterpriseList.error ?? storeList.error;
+  const onlyStore =
+    allowedStore &&
+    !hasMoreEnterprises &&
+    enterprises.length === 1 &&
+    single?.kind === "store" &&
+    !single.retired
+      ? single
+      : undefined;
 
   return (
     <div className={styles.workspace}>
-      <div className={styles.filters}>
-        <div>
-          <Field label={t("enterprise")}>
-            <select
-              value={enterpriseKey}
-              onChange={(event) => {
-                setEnterprise(event.target.value);
-                setStore("");
-              }}
-            >
-              <option value="">{t("choose")}</option>
-              {enterprises.map((item) => (
-                <option key={item.enterpriseKey} value={item.enterpriseKey}>
-                  {item.enterpriseName}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {hasMoreEnterprises && (
-            <ActionButton
-              label={t("loadMore")}
-              variant="secondary"
-              busy={enterpriseList.isFetchingNextPage}
-              onRun={() => void enterpriseList.fetchNextPage()}
-            />
-          )}
-        </div>
-        <div>
-          <Field label={t("store")}>
-            <select
-              value={storeId}
-              disabled={!enterpriseKey}
-              onChange={(event) => {
-                setEnterprise(enterpriseKey);
-                setStore(event.target.value);
-              }}
-            >
-              <option value="">{t("choose")}</option>
-              {stores.map(
-                (item) =>
-                  item.kind === "store" && (
-                    <option key={item.storeId} value={item.storeId}>
-                      {item.officialName}
-                      {item.retired ? ` · ${t("retired")}` : ""}
+      <div className={onlyStore ? styles.fixedScope : styles.filters}>
+        {onlyStore ? (
+          <div className={styles.scopeNames}>
+            <span>{onlyStore.enterpriseName}</span>
+            <strong>{onlyStore.officialName}</strong>
+          </div>
+        ) : (
+          <>
+            <div>
+              <Field label={t("enterprise")}>
+                <select
+                  value={enterpriseKey}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    changeScope(() => {
+                      setEnterprise(next);
+                      setStore(undefined);
+                    });
+                  }}
+                >
+                  <option value="">{t("choose")}</option>
+                  {enterprises.map((item) => (
+                    <option key={item.enterpriseKey} value={item.enterpriseKey}>
+                      {item.enterpriseName}
                     </option>
-                  ),
+                  ))}
+                </select>
+              </Field>
+              {hasMoreEnterprises && (
+                <ActionButton
+                  label={t("loadMore")}
+                  variant="secondary"
+                  busy={enterpriseList.isFetchingNextPage}
+                  onRun={() => void enterpriseList.fetchNextPage()}
+                />
               )}
-            </select>
-          </Field>
-          {storeList.hasNextPage && (
-            <ActionButton
-              label={t("loadMore")}
-              variant="secondary"
-              busy={storeList.isFetchingNextPage}
-              onRun={() => void storeList.fetchNextPage()}
-            />
-          )}
-        </div>
+            </div>
+            <div>
+              <Field label={t("store")}>
+                <select
+                  value={storeId}
+                  disabled={!enterpriseKey}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    changeScope(() => {
+                      setEnterprise(enterpriseKey);
+                      setStore(next);
+                    });
+                  }}
+                >
+                  <option value="">{t("choose")}</option>
+                  {stores.map(
+                    (item) =>
+                      item.kind === "store" && (
+                        <option key={item.storeId} value={item.storeId}>
+                          {item.officialName}
+                          {item.retired ? ` · ${t("retired")}` : ""}
+                        </option>
+                      ),
+                  )}
+                </select>
+              </Field>
+              {storeList.hasNextPage && (
+                <ActionButton
+                  label={t("loadMore")}
+                  variant="secondary"
+                  busy={storeList.isFetchingNextPage}
+                  onRun={() => void storeList.fetchNextPage()}
+                />
+              )}
+            </div>
+          </>
+        )}
         <div>
           <Field label={t("date")}>
             <input
               type="date"
               value={inspectionDate}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                changeScope(() => setDate(next));
+              }}
             />
           </Field>
         </div>
@@ -223,6 +269,7 @@ function ScopePicker({
         <InspectionDay
           key={JSON.stringify(scope.data)}
           scope={scope.data}
+          sheetExit={sheetExit}
           orgId={orgId}
           csrfToken={csrfToken}
           identityKey={identityKey}
@@ -240,11 +287,13 @@ function ScopePicker({
 }
 
 function InspectionDay({
+  sheetExit,
   scope,
   orgId,
   csrfToken,
   identityKey,
 }: {
+  sheetExit: RefObject<SheetExit | null>;
   scope: Scope;
   orgId: string;
   csrfToken: string;
@@ -344,6 +393,7 @@ function InspectionDay({
   if (selected && !isAccessError(dayList.error))
     return (
       <SheetEditor
+        sheetExit={sheetExit}
         key={`${selected}:${allowWrite}`}
         sheetId={selected}
         identityKey={identityKey}

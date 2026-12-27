@@ -52,45 +52,39 @@ export function FormDrawer({
           {title}
         </Button>
       )}
-      {open && (
-        <Panel
-          open
-          title={title}
-          {...(subtitle ? { subtitle } : {})}
-          returnFocusRef={returnFocusRef ?? trigger}
-          onRequestClose={onClose}
-          footer={
-            <>
-              <Button
-                variant="secondary"
-                disabled={submitting}
-                onClick={onClose}
-              >
-                {locale === "zh" ? "取消" : "Cancel"}
-              </Button>
-              <Button
-                type="submit"
-                form={formId}
-                busy={submitting || checking}
-                disabled={saveDisabled}
-              >
-                {submitLabel ?? (locale === "zh" ? "保存" : "Save")}
-              </Button>
-            </>
-          }
+      <Panel
+        open={open}
+        title={title}
+        {...(subtitle ? { subtitle } : {})}
+        returnFocusRef={returnFocusRef ?? trigger}
+        onRequestClose={onClose}
+        footer={
+          <>
+            <Button variant="secondary" disabled={submitting} onClick={onClose}>
+              {locale === "zh" ? "取消" : "Cancel"}
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              busy={submitting || checking}
+              disabled={saveDisabled}
+            >
+              {submitLabel ?? (locale === "zh" ? "保存" : "Save")}
+            </Button>
+          </>
+        }
+      >
+        <form
+          className={styles.drawerFields}
+          id={formId}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!saveDisabled && !submitting && !checking) onSubmit();
+          }}
         >
-          <form
-            className={styles.drawerFields}
-            id={formId}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!saveDisabled && !submitting && !checking) onSubmit();
-            }}
-          >
-            {children}
-          </form>
-        </Panel>
-      )}
+          {children}
+        </form>
+      </Panel>
     </>
   );
 }

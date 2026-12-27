@@ -21,14 +21,8 @@
 .block {
   display: block;
   border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-muted),
-    var(--color-surface),
-    var(--color-surface-muted)
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  background: var(--color-border);
+  animation: shimmer 1.4s ease-in-out infinite alternate;
 }
 
 .logo {
@@ -68,11 +62,10 @@
 
 @keyframes shimmer {
   from {
-    background-position: 200% 0;
+    opacity: 0.38;
   }
-
   to {
-    background-position: -200% 0;
+    opacity: 0.78;
   }
 }
 

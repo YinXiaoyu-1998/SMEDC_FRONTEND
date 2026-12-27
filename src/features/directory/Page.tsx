@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
 import { WebApiError } from "@/api/client";
-import { useSession } from "@/api/session";
+import { ForbiddenPage } from "@/app/ForbiddenPage";
 import { PageFrame } from "@/app/PageFrame";
-import { listEnterprises } from "@/features/workflows/api";
+import {
+  useAdminEnterprises,
+  useEnterpriseChoice,
+} from "@/features/admin/useAdminEnterprises";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { AdminIcon } from "@/ui/AdminIcon";
@@ -13,12 +15,14 @@ import { InlineError } from "@/ui/InlineError";
 import { directoryApi, type DirectoryApiClient } from "./api";
 import { FormDrawer } from "@/features/admin/FormDrawer";
 import { useDrawerExit } from "@/ui/useDrawerExit";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import { useConfirmFlow } from "@/ui/useConfirmFlow";
+import { CopyEmployeeId } from "./CopyEmployeeId";
 import { Field } from "@/ui/Field";
 import styles from "./Page.module.css";
 import type {
   DirectoryListEmployeesResponse,
   DirectoryManageStoreBody,
-  DirectoryManageDepartmentBody,
 } from "@/api/generated/contract";
 
 type Employee = DirectoryListEmployeesResponse["employees"][number];
@@ -45,6 +49,13 @@ function employeeDraft(e: Employee): Draft {
     status: e.status,
   };
 }
+type Review = {
+  title: string;
+  impact: string;
+  action: string;
+  destructive: boolean;
+  submit: () => Promise<void>;
+};
 type Tab = "employees" | "stores" | "departments";
 type DepartmentNameIssue = "empty" | "whitespace" | "tooLong" | "duplicate";
 
@@ -112,25 +123,28 @@ function useDepartmentNameCheck(
 }
 
 export function DirectoryPage() {
-  const { orgId = "" } = useParams<"orgId">();
-  const session = useSession().data;
+  const {
+    allowed,
+    client,
+    directory: enterprises,
+    enterprises: options,
+    loading,
+  } = useAdminEnterprises();
+  const { orgId } = client;
+  const { choice, remember } = useEnterpriseChoice();
   const { locale } = useText();
   const queryClient = useQueryClient();
   const L = ([zh, en]: readonly [string, string]) =>
     locale === "en" ? en : zh;
-  const client = useMemo(
-    () => ({ orgId, csrfToken: session?.csrfToken ?? "" }),
-    [orgId, session?.csrfToken],
-  );
-  const enterprises = useQuery({
-    queryKey: ["directory-enterprises", orgId],
-    queryFn: () => listEnterprises(client),
-    enabled: !!session,
-    retry: false,
-  });
   const [selected, setSelected] = useState("");
-  const enterprise =
-    selected || enterprises.data?.enterprises[0]?.enterpriseKey || "";
+  const initial =
+    options.length === 1 || !choice ? options[0]?.enterpriseKey : choice;
+  const currentEnterprise = options.find(
+    (item) => item.enterpriseKey === (selected || initial),
+  );
+  const enterprise = currentEnterprise?.enterpriseKey ?? "";
+  if (!selected && enterprise) setSelected(enterprise);
+  const enterpriseName = currentEnterprise?.enterpriseName;
   const [tab, setTab] = useState<Tab>("employees");
   const [status, setStatus] = useState<"active" | "departed">("active");
   const [search, setSearch] = useState("");
@@ -173,7 +187,7 @@ export function DirectoryPage() {
         enterpriseKey: enterprise,
         management: true,
       }),
-    enabled: !!session && !!enterprise,
+    enabled: !!enterprise,
     retry: false,
   });
   const createStore = useMutation({
@@ -214,7 +228,7 @@ export function DirectoryPage() {
         ...(cursor ? { cursor } : {}),
         limit: 10,
       }),
-    enabled: !!session && !!enterprise && tab === "employees",
+    enabled: !!enterprise && tab === "employees",
     retry: false,
   });
   const nextEmployeeCursor = employees.data?.nextCursor;
@@ -222,7 +236,7 @@ export function DirectoryPage() {
   const createNameCheck = useDepartmentNameCheck(
     client,
     enterprise,
-    session && enterprise && departmentCreateOpen && createInputIssue === null
+    enterprise && departmentCreateOpen && createInputIssue === null
       ? departmentNameDraft
       : null,
     directory.dataUpdatedAt,
@@ -234,8 +248,7 @@ export function DirectoryPage() {
   const renameNameCheck = useDepartmentNameCheck(
     client,
     enterprise,
-    session &&
-      enterprise &&
+    enterprise &&
       rename?.kind === "department" &&
       rename.name !== rename.original &&
       renameInputIssue === null
@@ -262,7 +275,7 @@ export function DirectoryPage() {
       (!!rename && rename.name !== rename.original) ||
       storeNameDraft !== "" ||
       departmentNameDraft !== "",
-    busy: editorOpen && busy,
+    busy,
     onDiscard: () => {
       setEditing(null);
       setDraft(null);
@@ -277,7 +290,32 @@ export function DirectoryPage() {
       setError(null);
     },
   });
-  if (!session) return null;
+  const nextReview = useRef<
+    (Review & { enterprise: string; enterpriseName: string }) | null
+  >(null);
+  const activeTab = useRef<HTMLButtonElement>(null);
+  const focusAfterSubmit = useRef<HTMLElement | null>(null);
+  const confirmation = useConfirmFlow({
+    prepare: () => {
+      const review = nextReview.current!;
+      nextReview.current = null;
+      return review;
+    },
+    submit: async (review) => {
+      await review.submit();
+      const original = confirmation.returnFocusRef.current;
+      if (!original?.isConnected || original === document.body)
+        focusAfterSubmit.current = activeTab.current;
+    },
+  });
+  const review = (request: Review) => {
+    if (busy || confirmation.status !== "idle") return;
+    focusAfterSubmit.current = null;
+    if (!enterpriseName) return;
+    nextReview.current = { ...request, enterprise, enterpriseName };
+    void confirmation.request();
+  };
+  if (!allowed) return <ForbiddenPage />;
   const reload = async () => {
     await Promise.all([
       directory.refetch(),
@@ -292,16 +330,18 @@ export function DirectoryPage() {
       DepartmentNameConflict,
       "name" | "departmentId"
     >,
+    receipt = L(["操作已完成", "Operation completed"]),
   ) => {
     setPendingAction(actionKey);
     setError(null);
+    setConflict(false);
     setSuccess("");
     setCreatedUid("");
     try {
       const result = await action();
       after?.(result);
       await reload();
-      setSuccess(L(["操作已完成", "Operation completed"]));
+      setSuccess(receipt);
     } catch (e) {
       if (
         departmentNameSubmission &&
@@ -348,69 +388,117 @@ export function DirectoryPage() {
       draft.ownership === "group"
         ? { ownership: "group" as const, storeId: null }
         : { ownership: "store" as const, storeId: draft.storeId };
-    if (
-      editing &&
-      (editing.scope.ownership !== scope.ownership ||
-        editing.scope.storeId !== scope.storeId) &&
-      !window.confirm(
-        L([
-          `确认调动：${editing.scope.storeName ?? "集团直属"} → ${scope.ownership === "group" ? "集团直属" : directory.data?.stores.find((s) => s.storeId === scope.storeId)?.name}`,
-          `Confirm transfer from ${editing.scope.storeName ?? "Group"} to ${scope.ownership === "group" ? "Group" : directory.data?.stores.find((s) => s.storeId === scope.storeId)?.name}`,
-        ]),
-      )
-    )
-      return;
-    if (
-      editing &&
-      editing.status === "active" &&
-      draft.status === "departed" &&
-      !window.confirm(
-        L([
-          "标记离职后，员工档案会保留，并从默认在职名单移除。企业智脑登录账号和访问权限不会因此改变。",
-          "The record remains and leaves the active list. SMEDC account access is unchanged.",
-        ]),
-      )
-    )
-      return;
     const base = {
       enterpriseKey: enterprise,
       name: draft.name,
       departmentId: draft.departmentId,
       scope,
     };
-    void run(
-      () =>
+    const submit = (receipt: string) =>
+      run(
+        () =>
+          editing
+            ? directoryApi.update(client, {
+                ...base,
+                employeeUid: editing.employeeUid,
+                expectedVersion: editing.version,
+                status: draft.status,
+              })
+            : directoryApi.create(client, base),
+        (result) => {
+          if (
+            !editing &&
+            result &&
+            typeof result === "object" &&
+            "employeeUid" in result
+          )
+            setCreatedUid(String(result.employeeUid));
+          setDraft(null);
+          setEditing(null);
+        },
+        "employee-save",
+        undefined,
+        receipt,
+      );
+    if (editing && editing.status === "active" && draft.status === "departed") {
+      review({
+        title: L([
+          `将「${editing.name}」标记为离职？`,
+          `Mark ${editing.name} as departed?`,
+        ]),
+        impact: L([
+          "员工档案将保留，并从在职名单移除。企业智脑登录账号和访问权限不会因此改变。",
+          "The record will leave the active list. The employee’s SMEDC account and access will remain unchanged.",
+        ]),
+        action: L(["标记离职", "Mark as departed"]),
+        destructive: true,
+        submit: () =>
+          submit(
+            L([
+              `已将「${draft.name}」标记为离职`,
+              `Marked ${draft.name} as departed`,
+            ]),
+          ),
+      });
+    } else if (
+      editing &&
+      (editing.scope.ownership !== scope.ownership ||
+        editing.scope.storeId !== scope.storeId)
+    ) {
+      const group = L(["集团直属", "Group"]);
+      const from = editing.scope.storeName ?? group;
+      const to =
+        scope.ownership === "group"
+          ? group
+          : directory.data?.stores.find((s) => s.storeId === scope.storeId)
+              ?.name;
+      if (!to) return;
+      review({
+        title: L([`调动「${editing.name}」？`, `Transfer ${editing.name}?`]),
+        impact: L([
+          `归属将从「${from}」变为「${to}」。`,
+          `The assignment will change from ${from} to ${to}.`,
+        ]),
+        action: L(["确认调动", "Transfer employee"]),
+        destructive: false,
+        submit: () =>
+          submit(
+            L([
+              `已将「${draft.name}」调至「${to}」`,
+              `Transferred ${draft.name} to ${to}`,
+            ]),
+          ),
+      });
+    } else {
+      void submit(
         editing
-          ? directoryApi.update(client, {
-              ...base,
-              employeeUid: editing.employeeUid,
-              expectedVersion: editing.version,
-              status: draft.status,
-            })
-          : directoryApi.create(client, base),
-      (result) => {
-        if (
-          !editing &&
-          result &&
-          typeof result === "object" &&
-          "employeeUid" in result
-        )
-          setCreatedUid(String(result.employeeUid));
-        setDraft(null);
-        setEditing(null);
-      },
-    );
+          ? L([
+              `已更新「${draft.name}」的档案`,
+              `Updated ${draft.name}’s record`,
+            ])
+          : L([`已新增员工「${draft.name}」`, `Added ${draft.name}`]),
+      );
+    }
   };
   const current =
     editing &&
     employees.data?.employees.find(
       (e) => e.employeeUid === editing.employeeUid,
     );
+  const unavailableStore =
+    draft?.ownership === "store" &&
+    !!draft.storeId &&
+    draft.storeId !== editing?.scope.storeId &&
+    !directory.data?.stores.some(
+      (store) =>
+        store.storeId === draft.storeId && store.status === "confirmed",
+    );
   const canSaveEmployee =
     !!draft &&
     !busy &&
     !conflict &&
     !departureAssignmentChanged &&
+    !unavailableStore &&
     !!draft.name.trim() &&
     !!draft.departmentId &&
     !!draft.ownership &&
@@ -487,6 +575,14 @@ export function DirectoryPage() {
             <option value="departed">{L(["离职", "Departed"])}</option>
           </select>
         </Field>
+      )}
+      {unavailableStore && (
+        <p role="alert" className={styles.error}>
+          {L([
+            "所选门店已不可用，请重新选择。",
+            "This store is no longer available. Choose another store.",
+          ])}
+        </p>
       )}
       {departureAssignmentChanged && (
         <p>
@@ -591,25 +687,69 @@ export function DirectoryPage() {
         </button>
       </div>
     );
-  const changeStore = (operation: DirectoryManageStoreBody["operation"]) =>
-    void run(
+  const changeStore = (
+    operation: DirectoryManageStoreBody["operation"],
+    receipt: string,
+  ) =>
+    run(
       () =>
         directoryApi.store(client, { enterpriseKey: enterprise, operation }),
       undefined,
       `store:${"storeId" in operation ? operation.storeId : "new"}:${operation.kind}`,
-    );
-  const changeDepartment = (
-    operation: DirectoryManageDepartmentBody["operation"],
-  ) =>
-    void run(
-      () =>
-        directoryApi.department(client, {
-          enterpriseKey: enterprise,
-          operation,
-        }),
       undefined,
-      `department:${"departmentId" in operation ? operation.departmentId : "new"}:${operation.kind}`,
+      receipt,
     );
+  const reviewStatus = (
+    type: "store" | "department",
+    id: string,
+    name: string,
+    version: string,
+    retired: boolean,
+  ) => {
+    const kind = retired ? "restore" : "retire";
+    const noun =
+      type === "store" ? L(["门店", "store"]) : L(["部门", "department"]);
+    const verb = retired ? L(["恢复", "Restore"]) : L(["停用", "Retire"]);
+    const action = L([`${verb}${noun}`, `${verb} ${noun}`]);
+    const receipt = retired
+      ? L([`已恢复${noun}「${name}」`, `Restored ${noun} ${name}`])
+      : L([`已停用${noun}「${name}」`, `Retired ${noun} ${name}`]);
+    review({
+      title: L([`${action}「${name}」？`, `${action} ${name}?`]),
+      impact: retired
+        ? L([
+            `恢复后，可以再次将员工分配到此${noun}。`,
+            `Employees can be assigned to this ${noun} again.`,
+          ])
+        : L([
+            `停用后，不能再将员工分配到此${noun}。已有记录会保留，可随时恢复。`,
+            `Employees can no longer be assigned to this ${noun}. Existing records are kept. You can restore it later.`,
+          ]),
+      action,
+      destructive: !retired,
+      submit: () =>
+        type === "store"
+          ? changeStore(
+              { kind, storeId: id, expectedVersion: version },
+              receipt,
+            )
+          : run(
+              () =>
+                directoryApi.department(client, {
+                  enterpriseKey: enterprise,
+                  operation: {
+                    kind,
+                    departmentId: id,
+                    expectedVersion: version,
+                  },
+                }),
+              undefined,
+              `department:${id}:${kind}`,
+              undefined,
+              receipt,
+            ),
+    });
+  };
   const editorError = (error !== null || directory.isError) && (
     <p role="alert" className={styles.error}>
       {error instanceof WebApiError && error.code === "DIRECTORY_IN_USE"
@@ -617,15 +757,20 @@ export function DirectoryPage() {
             "仍有在职员工归属，请联系有权限的人员处理。",
             "Active employees remain assigned. Contact an authorized administrator.",
           ])
-        : conflict
+        : conflict && !editorOpen
           ? L([
-              "数据已变化，草稿保留。请比较最新数据并确认后继续。",
-              "The record changed. Your draft is retained; compare and confirm before continuing.",
+              "资料已变化，请核对当前记录后再操作。",
+              "The record changed. Check its current details first.",
             ])
-          : L([
-              "操作失败，请检查权限或重试。",
-              "Operation failed. Check access or retry.",
-            ])}
+          : conflict
+            ? L([
+                "数据已变化，草稿保留。请比较最新数据并确认后继续。",
+                "The record changed. Your draft is retained; compare and confirm before continuing.",
+              ])
+            : L([
+                "操作失败，请检查权限或重试。",
+                "Operation failed. Check access or retry.",
+              ])}
     </p>
   );
   return (
@@ -637,15 +782,30 @@ export function DirectoryPage() {
         >
           <select
             value={enterprise}
+            disabled={busy}
             onChange={(e) => {
               const next = e.target.value;
+              if (!options.some((item) => item.enterpriseKey === next)) return;
               exit.requestClose(() => {
                 setSelected(next);
+                remember(next);
                 setPageCursors([]);
+                setSearch("");
+                setDepartmentFilter("");
+                setStoreFilter("");
+                setStatus("active");
+                setStoreStatus("confirmed");
+                setSuccess("");
+                setCreatedUid("");
               });
             }}
           >
-            {(enterprises.data?.enterprises ?? []).map((e) => (
+            {!enterprise && options.length > 0 && (
+              <option value="" disabled>
+                {L(["请选择业务企业", "Choose an enterprise"])}
+              </option>
+            )}
+            {options.map((e) => (
               <option key={e.enterpriseKey} value={e.enterpriseKey}>
                 {e.enterpriseName}
               </option>
@@ -657,7 +817,10 @@ export function DirectoryPage() {
             {L(["无法读取业务企业", "Unable to load enterprises"])}
           </p>
         )}
-        {!enterprise && (
+        {loading && (
+          <p role="status">{L(["正在读取企业…", "Loading enterprises…"])}</p>
+        )}
+        {enterprises.isSuccess && !loading && !options.length && (
           <p>{L(["请先登记业务企业。", "Register an enterprise first."])}</p>
         )}
         <div
@@ -670,9 +833,16 @@ export function DirectoryPage() {
               type="button"
               className={styles.tab}
               key={key}
+              ref={tab === key ? activeTab : undefined}
+              disabled={busy && tab !== key}
               aria-pressed={tab === key}
               onClick={() => {
-                if (key !== tab) exit.requestClose(() => setTab(key));
+                if (key !== tab)
+                  exit.requestClose(() => {
+                    setTab(key);
+                    setSuccess("");
+                    setCreatedUid("");
+                  });
               }}
             >
               {
@@ -686,19 +856,15 @@ export function DirectoryPage() {
           ))}
         </div>
         {(!editorOpen || directory.isError) && editorError}
-        {success && <p role="status">{success}</p>}
-        {createdUid && (
+        {enterprise && success && <p role="status">{success}</p>}
+        {enterprise && createdUid && (
           <p>
-            {L(["员工档案标识", "Employee ID"])}: <code>{createdUid}</code>{" "}
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard.writeText(createdUid)}
-            >
-              {L(["复制标识", "Copy ID"])}
-            </button>
+            {L(["员工档案标识", "Employee ID"])}{" "}
+            <CopyEmployeeId key={createdUid} uid={createdUid} showId />
           </p>
         )}
-        {rename &&
+        {enterprise &&
+          rename &&
           tab === (rename.kind === "store" ? "stores" : "departments") &&
           (() => {
             const latest =
@@ -817,65 +983,67 @@ export function DirectoryPage() {
                 ])}
               </p>
             )}
-            <div className={styles.employeeFilters}>
-              <label className={styles.field}>
-                {L(["姓名", "Name"])}
-                <input
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPageCursors([]);
-                  }}
-                />
-              </label>
-              <label className={styles.field}>
-                {L(["状态", "Status"])}
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value as "active" | "departed");
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="active">{L(["在职", "Active"])}</option>
-                  <option value="departed">{L(["离职", "Departed"])}</option>
-                </select>
-              </label>
-              <label className={styles.field}>
-                {L(["部门", "Department"])}
-                <select
-                  value={departmentFilter}
-                  onChange={(e) => {
-                    setDepartmentFilter(e.target.value);
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="">{L(["全部", "All"])}</option>
-                  {directory.data?.departments.map((d) => (
-                    <option key={d.departmentId} value={d.departmentId}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={styles.field}>
-                {L(["门店", "Store"])}
-                <select
-                  value={storeFilter}
-                  onChange={(e) => {
-                    setStoreFilter(e.target.value);
-                    setPageCursors([]);
-                  }}
-                >
-                  <option value="">{L(["全部", "All"])}</option>
-                  {directory.data?.stores.map((s) => (
-                    <option key={s.storeId} value={s.storeId}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            {employees.data?.access !== "none" && (
+              <div className={styles.employeeFilters}>
+                <label className={styles.field}>
+                  {L(["姓名", "Name"])}
+                  <input
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  />
+                </label>
+                <label className={styles.field}>
+                  {L(["状态", "Status"])}
+                  <select
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as "active" | "departed");
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="active">{L(["在职", "Active"])}</option>
+                    <option value="departed">{L(["离职", "Departed"])}</option>
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  {L(["部门", "Department"])}
+                  <select
+                    value={departmentFilter}
+                    onChange={(e) => {
+                      setDepartmentFilter(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="">{L(["全部", "All"])}</option>
+                    {directory.data?.departments.map((d) => (
+                      <option key={d.departmentId} value={d.departmentId}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.field}>
+                  {L(["门店", "Store"])}
+                  <select
+                    value={storeFilter}
+                    onChange={(e) => {
+                      setStoreFilter(e.target.value);
+                      setPageCursors([]);
+                    }}
+                  >
+                    <option value="">{L(["全部", "All"])}</option>
+                    {directory.data?.stores.map((s) => (
+                      <option key={s.storeId} value={s.storeId}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {employees.isPending && (
               <p role="status" className={styles.scopeHint}>
                 {L(["正在读取员工档案…", "Loading employees…"])}
@@ -907,73 +1075,67 @@ export function DirectoryPage() {
                 {editorError}
               </FormDrawer>
             )}
-            <div className={styles.tableScroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{L(["姓名", "Name"])}</th>
-                    <th>{L(["归属", "Assignment"])}</th>
-                    <th>{L(["部门", "Department"])}</th>
-                    <th>{L(["状态", "Status"])}</th>
-                    <th>{L(["操作", "Actions"])}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.data?.employees.map((e) => (
-                    <tr key={e.employeeUid}>
-                      <td>
-                        <span className={styles.employeeName}>
-                          <span className={styles.employeeIcon}>
-                            <AdminIcon name="person" />
-                          </span>
-                          {e.name}
-                        </span>
-                      </td>
-                      <td>{e.scope.storeName ?? L(["集团直属", "Group"])}</td>
-                      <td>{e.departmentName}</td>
-                      <td>
-                        <span
-                          className={
-                            e.status === "active"
-                              ? styles.activeBadge
-                              : styles.inactiveBadge
-                          }
-                        >
-                          {e.status === "active"
-                            ? L(["在职", "Active"])
-                            : L(["离职", "Departed"])}
-                        </span>
-                      </td>
-                      <td>
-                        <Button
-                          variant="ghost"
-                          className={styles.rowAction}
-                          disabled={
-                            busy || employees.isFetching || employees.isError
-                          }
-                          onClick={(event) => {
-                            editTrigger.current = event.currentTarget;
-                            startEdit(e);
-                          }}
-                        >
-                          <AdminIcon name="edit" />
-                          {L(["编辑", "Edit"])}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className={styles.rowAction}
-                          onClick={() =>
-                            void navigator.clipboard.writeText(e.employeeUid)
-                          }
-                        >
-                          {L(["复制标识", "Copy ID"])}
-                        </Button>
-                      </td>
+            {employees.data?.access !== "none" && (
+              <div className={styles.tableScroll}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>{L(["姓名", "Name"])}</th>
+                      <th>{L(["归属", "Assignment"])}</th>
+                      <th>{L(["部门", "Department"])}</th>
+                      <th>{L(["状态", "Status"])}</th>
+                      <th>{L(["操作", "Actions"])}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {employees.data?.employees.map((e) => (
+                      <tr key={e.employeeUid}>
+                        <td>
+                          <span className={styles.employeeName}>
+                            <span className={styles.employeeIcon}>
+                              <AdminIcon name="person" />
+                            </span>
+                            {e.name}
+                          </span>
+                        </td>
+                        <td>{e.scope.storeName ?? L(["集团直属", "Group"])}</td>
+                        <td>{e.departmentName}</td>
+                        <td>
+                          <span
+                            className={
+                              e.status === "active"
+                                ? styles.activeBadge
+                                : styles.inactiveBadge
+                            }
+                          >
+                            {e.status === "active"
+                              ? L(["在职", "Active"])
+                              : L(["离职", "Departed"])}
+                          </span>
+                        </td>
+                        <td>
+                          <Button
+                            variant="ghost"
+                            className={styles.rowAction}
+                            disabled={
+                              busy || employees.isFetching || employees.isError
+                            }
+                            onClick={(event) => {
+                              editTrigger.current = event.currentTarget;
+                              startEdit(e);
+                            }}
+                          >
+                            <AdminIcon name="edit" />
+                            {L(["编辑", "Edit"])}
+                          </Button>
+                          <CopyEmployeeId uid={e.employeeUid} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             <div className={styles.listFooter}>
               {(cursor || nextEmployeeCursor) && (
                 <nav
@@ -1044,6 +1206,7 @@ export function DirectoryPage() {
                   <button
                     type="button"
                     key={s}
+                    disabled={busy && storeStatus !== s}
                     aria-pressed={storeStatus === s}
                     onClick={() => setStoreStatus(s)}
                   >
@@ -1101,11 +1264,17 @@ export function DirectoryPage() {
                                 }
                                 disabled={busy}
                                 onRun={() =>
-                                  changeStore({
-                                    kind: "confirm",
-                                    storeId: s.storeId,
-                                    expectedVersion: s.version,
-                                  })
+                                  void changeStore(
+                                    {
+                                      kind: "confirm",
+                                      storeId: s.storeId,
+                                      expectedVersion: s.version,
+                                    },
+                                    L([
+                                      `已将「${s.name}」加入正式门店`,
+                                      `Confirmed ${s.name}`,
+                                    ]),
+                                  )
                                 }
                               />
                               <ActionButton
@@ -1115,21 +1284,33 @@ export function DirectoryPage() {
                                   `store:${s.storeId}:historical`
                                 }
                                 disabled={busy}
-                                onRun={() => {
-                                  if (
-                                    window.confirm(
-                                      L([
-                                        "保留为历史记录？",
-                                        "Keep as historical?",
-                                      ]),
-                                    )
-                                  )
-                                    changeStore({
-                                      kind: "historical",
-                                      storeId: s.storeId,
-                                      expectedVersion: s.version,
-                                    });
-                                }}
+                                variant="secondary"
+                                onRun={() =>
+                                  review({
+                                    title: L([
+                                      `将「${s.name}」保留为历史记录？`,
+                                      `Keep ${s.name} as historical?`,
+                                    ]),
+                                    impact: L([
+                                      "门店将移入历史记录，之后无法再确认为正式门店。",
+                                      "The store will move to history and cannot be confirmed as an active store later.",
+                                    ]),
+                                    action: L(["保留历史", "Keep historical"]),
+                                    destructive: true,
+                                    submit: () =>
+                                      changeStore(
+                                        {
+                                          kind: "historical",
+                                          storeId: s.storeId,
+                                          expectedVersion: s.version,
+                                        },
+                                        L([
+                                          `已将「${s.name}」移入历史记录`,
+                                          `Moved ${s.name} to history`,
+                                        ]),
+                                      ),
+                                  })
+                                }
                               />
                             </>
                           )}
@@ -1146,28 +1327,16 @@ export function DirectoryPage() {
                                 `store:${s.storeId}:${s.status === "retired" ? "restore" : "retire"}`
                               }
                               disabled={busy}
-                              onRun={() => {
-                                const kind =
-                                  s.status === "retired" ? "restore" : "retire";
-                                if (
-                                  window.confirm(
-                                    kind === "retire"
-                                      ? L([
-                                          "确定停用门店？",
-                                          "Retire this store?",
-                                        ])
-                                      : L([
-                                          "确定恢复门店？",
-                                          "Restore this store?",
-                                        ]),
-                                  )
+                              variant="secondary"
+                              onRun={() =>
+                                reviewStatus(
+                                  "store",
+                                  s.storeId,
+                                  s.name,
+                                  s.version,
+                                  s.status === "retired",
                                 )
-                                  changeStore({
-                                    kind,
-                                    storeId: s.storeId,
-                                    expectedVersion: s.version,
-                                  });
-                              }}
+                              }
                             />
                           )}
                         </td>
@@ -1259,28 +1428,16 @@ export function DirectoryPage() {
                             `department:${d.departmentId}:${d.status === "active" ? "retire" : "restore"}`
                           }
                           disabled={busy}
-                          onRun={() => {
-                            const kind =
-                              d.status === "active" ? "retire" : "restore";
-                            if (
-                              window.confirm(
-                                kind === "retire"
-                                  ? L([
-                                      "确定停用部门？",
-                                      "Retire this department?",
-                                    ])
-                                  : L([
-                                      "确定恢复部门？",
-                                      "Restore this department?",
-                                    ]),
-                              )
+                          variant="secondary"
+                          onRun={() =>
+                            reviewStatus(
+                              "department",
+                              d.departmentId,
+                              d.name,
+                              d.version,
+                              d.status === "retired",
                             )
-                              changeDepartment({
-                                kind,
-                                departmentId: d.departmentId,
-                                expectedVersion: d.version,
-                              });
-                          }}
+                          }
                         />
                       </td>
                     </tr>
@@ -1339,6 +1496,22 @@ export function DirectoryPage() {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        flow={confirmation}
+        returnFocusRef={focusAfterSubmit}
+        title={confirmation.prepared?.title ?? ""}
+        description={confirmation.prepared?.enterpriseName ?? ""}
+        confirmDisabled={
+          !enterpriseName ||
+          confirmation.prepared?.enterprise !== enterprise ||
+          confirmation.prepared?.enterpriseName !== enterpriseName
+        }
+        confirmLabel={confirmation.prepared?.action ?? ""}
+        cancelLabel={L(["取消", "Cancel"])}
+        destructive={confirmation.prepared?.destructive ?? false}
+      >
+        {confirmation.prepared?.impact}
+      </ConfirmDialog>
       {exit.confirmation}
     </PageFrame>
   );

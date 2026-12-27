@@ -323,3 +323,46 @@
   max-height: 15rem;
   overflow: auto;
 }
+
+.onlyStore {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.picker > button svg {
+  flex: none;
+  transition: rotate var(--transition-fast);
+}
+.picker > button[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.storeMenu {
+  max-height: min(20rem, 54dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.storeMenu > input {
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-input-border);
+}
+.storeMenu label:hover {
+  background: var(--color-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storeMenu {
+    transition:
+      opacity var(--transition-fast),
+      translate var(--transition-fast);
+  }
+  @starting-style {
+    .storeMenu {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}

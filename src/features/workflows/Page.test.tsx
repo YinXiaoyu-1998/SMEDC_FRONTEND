@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -212,18 +212,21 @@ describe("自动任务页", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("企业尚未配置时显示 needsConfiguration 与创建引导", async () => {
-    const api = createWorkflowApi({ views: [], needsConfiguration: true });
-    renderDeepLink(api);
-
+  it("已有门店时直接设置任务，不要求重复登记", async () => {
+    renderDeepLink(createWorkflowApi({ views: [], needsConfiguration: true }));
+    expect(await screen.findByText(/选择要配置的任务/)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "执行控制" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "任务运行情况" })).toBeNull();
+    expect(screen.queryByText(/先新增、确认或恢复门店/)).toBeNull();
+  });
+  it("没有在营门店时给出企业资料入口", async () => {
+    renderDeepLink(
+      createWorkflowApi({ views: [], needsConfiguration: true, stores: [] }),
+    );
     expect(
-      await screen.findByText("该企业尚未完成自动任务配置。"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "请先在权限设置登记业务企业与标准门店，再回到本页配置自动任务。",
-      ),
-    ).toBeInTheDocument();
+      await screen.findByRole("link", { name: "前往企业资料" }),
+    ).toHaveAttribute("href", "/admin/org-1/directory");
+    expect(screen.queryByText(/选择要配置的任务/)).toBeNull();
   });
 
   it("请求失败时显示映射后的错误并可重试", async () => {
@@ -760,25 +763,28 @@ describe("自动任务页", () => {
     ).toHaveLength(1);
   });
 
-  it("执行控制在缺少原因或状态未变化时置灰，填写原因后可提交", async () => {
+  it("仅显示可切换状态，在核对时填写原因，取消后不提交", async () => {
     const api = createWorkflowApi();
     renderDeepLink(api);
-
     await screen.findByRole("heading", { name: "任务业务设置" });
+    expect(screen.queryByRole("button", { name: "暂停任务" })).toBeNull();
+    expect(screen.queryByLabelText("原因")).toBeNull();
     const activate = screen.getByRole("button", { name: "允许执行" });
-    const pause = screen.getByRole("button", { name: "暂停任务" });
-    expect(activate).toBeDisabled();
-    expect(pause).toBeDisabled();
-
+    fireEvent.click(activate);
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "核对本次变更" }),
+    );
+    expect(dialog.getByRole("button", { name: "确认本次变更" })).toBeDisabled();
+    fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+    expect(
+      api.calls.some((call) =>
+        call.url.endsWith("prepare_enterprise_workflow_change"),
+      ),
+    ).toBe(false);
+    fireEvent.click(activate);
     fireEvent.change(screen.getByLabelText("原因"), {
       target: { value: "按计划开启" },
     });
-    await waitFor(() => expect(activate).toBeEnabled());
-    // 当前已是暂停状态，暂停按钮仍然不可用
-    expect(pause).toBeDisabled();
-
-    fireEvent.click(activate);
-    await screen.findByRole("heading", { name: "核对本次变更" });
     fireEvent.click(screen.getByRole("button", { name: "确认本次变更" }));
 
     expect(await screen.findByText("已保存。")).toBeInTheDocument();

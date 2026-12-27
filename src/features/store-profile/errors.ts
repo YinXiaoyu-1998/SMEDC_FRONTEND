@@ -1,4 +1,4 @@
-import { WebApiError } from "@/api/client";
+import { WebApiError, isUnconfirmedWrite } from "@/api/client";
 import { errorKeyFor } from "@/ui/errors";
 
 /** 门店资料专用错误码 → 文案键；通用码沿用全局映射，不展示服务端原始 message。 */
@@ -38,10 +38,8 @@ export function isStoreProfileAccessError(error: unknown): boolean {
 
 export function writeErrorKey(error: unknown) {
   if (
-    error instanceof WebApiError &&
-    (error.status === 0 ||
-      error.status >= 500 ||
-      error.code === "INVALID_RESPONSE")
+    isUnconfirmedWrite(error) ||
+    (error instanceof WebApiError && error.code === "INVALID_RESPONSE")
   )
     return "storeProfile.error.unknown";
   return storeProfileErrorKey(error);

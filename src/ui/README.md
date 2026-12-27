@@ -122,3 +122,11 @@ export function WithdrawAction(props: {
 - `DataTable` 传 `label`、`columns`、`rows` 和稳定的 `getRowId`。不要用数组下标当身份。表头全选作用于当前页，`selection.onChange` 接收新的集合。切换范围时重新核对选择，`pagination` 按真实游标翻页。参考[表格测试](DataTable.test.tsx)。
 - 草稿只保存在内存。未修改时不提交，发现版本冲突时先让用户决定。取消一次提交确认和确认丢弃整个草稿是两种操作。参考[草稿测试](useDraft.test.tsx)及[确认测试](ConfirmDialog.test.tsx)。
 - 新增公共能力时，给调用方提供业务含义明确的参数，保留原有默认值。把实例放进[评审页](../review/Components.tsx)的相应分区，直接调用真实组件。已有实例覆盖变更时直接复测，避免再复制一份演示样式。
+
+## 让状态变化在原地说清楚
+
+- 请求按钮使用 `busy`，图标走 `ActionButton.icon` 或 `Button.leadingIcon`。提交期间进度占用原图标位置，纯文字按钮用左内边距。保留动词、按钮宽度与相邻控件位置，提交函数仍须防重。成功和异常用可读文字，颜色与旋转只作辅助。
+- [密码输入框](PasswordInput.tsx)配一个独立的 `label htmlFor`。传入相同的 `id`、本地化 `label` 和正确的 `autoComplete`。焦点离开整组后自动隐藏。验证码、一次性授权码和密钥继续遵守各自的输入规范。
+- 无多选的目录表可启用 `DataTable.stackWhenNarrow`。容器不足 39rem 时，首列作为名称，其他列将标题带到数值旁。操作列使用 `id="actions"`。勾选与需要横向比较的表仍保留表格布局。入口见[账号列表](../features/account-management/AccountList.tsx)。
+- 侧边编辑使用 `Panel` 或 `FormDrawer`，确认用 `ConfirmDialog`。保持组件挂载并通过 `open` 关闭，必要时在 `onClosed` 释放编辑对象。二次确认固定原对象、企业和版本，危险动作默认聚焦取消。弹层关闭后返回原控件，避免滚动页面。受保护的草稿用 `useDrawerExit` 同时接管关闭、切换范围和站内跳转。
+- 在[按钮与反馈](http://127.0.0.1:4382/review.html#actions)试连续提交、失败恢复、删除取消和门店抽屉。用[表单与弹窗](http://127.0.0.1:4382/review.html#forms)检查密码可见性、草稿与焦点。减少动态效果时应能从文字判断状态。

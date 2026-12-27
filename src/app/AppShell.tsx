@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useMatch } from "react-router";
 
@@ -50,14 +50,41 @@ export function AppShell({
   // 用 location.key 派生展开状态：导航后 key 变化，菜单自动收起，无需在 effect 里同步
   const [openKey, setOpenKey] = useState<string | null>(null);
   const menuOpen = openKey === location.key;
+  const [menuInteracted, setMenuInteracted] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenKey(null);
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setOpenKey(null);
+        toggle.current?.focus({ preventScroll: true });
+      }
     };
+    const closeOutside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !toggle.current?.contains(event.target) &&
+        !menu.current?.contains(event.target)
+      )
+        setOpenKey(null);
+    };
+    const wide = window.matchMedia?.("(min-width: 48.01rem)");
+    const close = () => {
+      setMenuInteracted(false);
+      setOpenKey(null);
+    };
+    wide?.addEventListener("change", close);
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      wide?.removeEventListener("change", close);
+      window.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
   }, [menuOpen]);
 
   const isAdminSection = location.pathname.startsWith("/admin/");
@@ -111,15 +138,39 @@ export function AppShell({
         <button
           type="button"
           className={styles.menuButton}
+          ref={toggle}
           aria-expanded={menuOpen}
           aria-controls="primary-navigation"
-          onClick={() => setOpenKey(menuOpen ? null : location.key)}
+          onClick={() => {
+            setMenuInteracted(true);
+            setOpenKey(menuOpen ? null : location.key);
+          }}
         >
           {t(menuOpen ? "nav.closeMenu" : "nav.openMenu")}
         </button>
 
         <nav
           id="primary-navigation"
+          data-interacted={menuInteracted || undefined}
+          onTransitionEnd={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              event.propertyName === "opacity" &&
+              !menuOpen
+            )
+              setMenuInteracted(false);
+          }}
+          ref={menu}
+          onClick={(event) => {
+            if (
+              menuOpen &&
+              event.target instanceof Element &&
+              event.target.closest("a")
+            ) {
+              setOpenKey(null);
+              toggle.current?.focus({ preventScroll: true });
+            }
+          }}
           className={menuOpen ? `${styles.nav} ${styles.navOpen}` : styles.nav}
           aria-label={t("nav.primary")}
         >
@@ -180,11 +231,7 @@ export function AppShell({
             <span className="visually-hidden">{t("session.identity")}</span>
             {session.identity.organizationName} · {session.identity.displayName}
           </span>
-          <Button
-            variant="secondary"
-            onClick={onLogout}
-            disabled={logoutPending}
-          >
+          <Button variant="secondary" onClick={onLogout} busy={logoutPending}>
             {t("nav.logout")}
           </Button>
         </div>

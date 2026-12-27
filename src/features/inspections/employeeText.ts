@@ -11,6 +11,10 @@ const messages = {
     "Select an enterprise, store, and inspection date.",
   ],
   retired: ["已停用", "Retired"],
+  noSheetAccess: [
+    "当前账号无权查看巡检卷。请确认登录的账号和企业，或联系管理员开通门店巡检权限。",
+    "This account can’t view inspection sheets. Check your account and organization, or ask your administrator for store inspection access.",
+  ],
   unavailable: [
     "当前范围没有可查看的巡检。",
     "Inspections are unavailable for this selection.",
@@ -97,6 +101,9 @@ const messages = {
   scored: ["已评分", "Scored"],
   points: ["分", "points"],
   subtotal: ["暂计", "Subtotal"],
+  locateMissing: ["定位待补项", "Find missing answer"],
+  manageSheet: ["卷信息与管理", "Sheet details and actions"],
+  sheetInfo: ["卷信息", "Sheet details"],
   sheetId: ["卷编号", "Sheet ID"],
   templateVersion: ["固定模板版", "Pinned template version"],
   sheetRevision: ["卷修订", "Sheet revision"],
@@ -109,6 +116,10 @@ const messages = {
   remove: ["移除", "Remove"],
   undo: ["撤销", "Undo"],
   clearPhotos: ["清空照片", "Clear photos"],
+  pendingRequired: [
+    "已补 {count} 项必填答案，尚未保存。",
+    "{count} required answers added but not saved.",
+  ],
   pending: ["待保存", "Unsaved"],
   photo: ["照片", "Photo"],
   reusePhoto: ["复用照片", "Reuse a photo"],
@@ -149,6 +160,16 @@ const messages = {
     "一次最多保存 50 项，请先取消部分改动。",
     "Save up to 50 changes at a time. Revert some edits to continue.",
   ],
+  discardTitle: ["放弃这张巡检卷的改动？", "Discard changes to this sheet?"],
+  discardImpact: [
+    "未保存的答案和照片选择将丢失，已保存的内容保留。",
+    "Unsaved answers and photo selections will be lost. Saved answers will remain.",
+  ],
+  discardUnknown: [
+    "上次保存结果尚未确认。放弃本地草稿后，请重新打开巡检卷核对结果。",
+    "The last save is unconfirmed. Reopen the sheet to check the result after discarding this draft.",
+  ],
+  keepEditing: ["继续填写", "Keep editing"],
   discard: ["取消未保存改动", "Discard unsaved edits"],
   refresh: ["重读当前卷", "Reload current sheet"],
   conflict: [

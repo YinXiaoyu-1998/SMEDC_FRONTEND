@@ -34,8 +34,12 @@ export const browserAuthMessages = {
   "passwordSetup.saved": ["密码已保存", "Password saved"],
   "passwordSetup.login": ["前往登录", "Go to sign in"],
   "deviceVerification.confirm": [
-    "登录后将授权以下设备。",
-    "Signing in authorizes the following device.",
+    "请核对发起登录的设备。如果不是你本人操作，请关闭此页。",
+    "Check the device requesting access. Close this page if you didn’t start this sign-in.",
+  ],
+  "deviceVerification.authorize": [
+    "登录并授权此设备",
+    "Sign in and authorize this device",
   ],
   "deviceVerification.device": ["设备", "Device"],
   "deviceVerification.host": ["主机", "Host"],
@@ -45,7 +49,7 @@ export const browserAuthMessages = {
   ],
   "deviceVerification.complete": ["登录完成", "Sign-in complete"],
   "deviceVerification.return": [
-    "你可以关闭此页面并返回你的 Agent。",
-    "You can close this page and return to your agent.",
+    "设备已授权。请回到发起登录的智能体，等待连接确认。",
+    "Device authorized. Return to your agent and wait for it to confirm the connection.",
   ],
 } as const satisfies TextDictionary;

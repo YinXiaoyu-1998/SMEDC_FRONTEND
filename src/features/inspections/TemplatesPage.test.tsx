@@ -486,7 +486,7 @@ it("collapses question fields and saves a whole-card drag reorder by identity", 
         { transform: "translate3d(50px, 112px, 0)", zIndex: 1 },
         { transform: "translate3d(0, 0, 0)", zIndex: 1 },
       ],
-      expect.objectContaining({ duration: 220 }),
+      expect.objectContaining({ duration: 200 }),
     );
 
     animate.mockClear();
@@ -500,7 +500,7 @@ it("collapses question fields and saves a whole-card drag reorder by identity", 
         { transform: "translate3d(50px, 36px, 0)", zIndex: 1 },
         { transform: "translate3d(0, 0, 0)", zIndex: 1 },
       ],
-      expect.objectContaining({ duration: 220 }),
+      expect.objectContaining({ duration: 200 }),
     );
   } finally {
     firstBounds.mockRestore();

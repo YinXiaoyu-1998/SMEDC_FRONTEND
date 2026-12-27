@@ -53,7 +53,7 @@
 }
 
 .heading:has(.icon) .title {
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
 }
 
 @media (max-width: 48rem) {

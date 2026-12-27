@@ -186,6 +186,17 @@ describe("保质期管理", () => {
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
   });
 
+  it("空目录保留新增入口，隐藏搜索、分页和无效保存操作", async () => {
+    renderShelfLife({ list: () => ({ body: listResponse({ items: [] }) }) });
+    expect(await screen.findByText("当前组织还没有保质期记录。")).toBeVisible();
+    expect(screen.queryByRole("search")).toBeNull();
+    expect(screen.queryByRole("button", { name: "下一页" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "保存修改" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "新增一行" }));
+    expect(screen.getByLabelText("新增第 1 行品名")).toHaveFocus();
+    expect(saveButton()).toBeDisabled();
+  });
+
   it("管理员行内修改保质期并统一保存", async () => {
     const { calls } = renderShelfLife();
     const input = await waitForEditableRow();
@@ -210,7 +221,9 @@ describe("保质期管理", () => {
         "已更新最近 30 天的 3 条进货记录，2 份台账 PDF 已加入生成队列。",
       ),
     ).toBeInTheDocument();
-    expect(saveButton()).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "保存修改" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "关闭提示" }));
+    expect(screen.queryByText("保存成功")).toBeNull();
   });
 
   it("加号连续新增多行后与其他修改一起保存", async () => {
@@ -244,9 +257,7 @@ describe("保质期管理", () => {
     const { calls } = renderShelfLife();
     await waitForEditableRow();
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "删除" })[0] as HTMLElement,
-    );
+    fireEvent.click(screen.getByRole("button", { name: "删除 · 鸡蛋" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(/最近 30 天（北京时间，含今天）/),
@@ -260,7 +271,7 @@ describe("保质期管理", () => {
     expect(screen.getByText("待删除")).toBeInTheDocument();
     expect(screen.queryByLabelText("鸡蛋 的保质期")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "撤销删除" }),
+      screen.getByRole("button", { name: "撤销删除 · 鸡蛋" }),
     ).toBeInTheDocument();
 
     fireEvent.click(saveButton());
@@ -283,7 +294,7 @@ describe("保质期管理", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("鸡蛋 的保质期")).toHaveValue("30天"),
     );
-    expect(saveButton()).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "保存修改" })).toBeNull();
   });
 
   it("搜索和翻页保留草稿，保存时一次提交跨页修改", async () => {
@@ -415,7 +426,7 @@ describe("保质期管理", () => {
       expect(screen.getByLabelText("鸡蛋 的保质期")).toHaveValue("60天"),
     );
     expect(screen.queryByText("版本冲突")).not.toBeInTheDocument();
-    expect(saveButton()).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "保存修改" })).toBeNull();
   });
 
   it("冲突后可用草稿重新提交，expected 改为服务器最新值", async () => {
@@ -464,6 +475,53 @@ describe("保质期管理", () => {
     expect(
       await screen.findByText("已保存：新增 0、修改 1、删除 0、未变 0。"),
     ).toBeInTheDocument();
+  });
+
+  it("保存超时后先只读核对，核对失败可重试且不重复写入", async () => {
+    let offline = true;
+    const { calls } = renderShelfLife({
+      list: (params) => {
+        if (params.has("q") && offline) throw new TypeError("offline");
+        return { body: listResponse() };
+      },
+      save: () => {
+        throw new TypeError("timeout");
+      },
+    });
+    fireEvent.change(await waitForEditableRow(), { target: { value: "45天" } });
+    fireEvent.click(saveButton());
+    const retry = await screen.findByRole("button", { name: "重新核对" });
+    expect(saveButton()).toBeDisabled();
+    offline = false;
+    fireEvent.click(retry);
+    const review = await screen.findByRole("alert");
+    expect(within(review).getByText("保存结果待核对")).toBeVisible();
+    expect(within(review).getByText("30天")).toBeVisible();
+    expect(within(review).getByText("改为 45天")).toBeVisible();
+    expect(saveCalls(calls)).toHaveLength(1);
+  });
+
+  it("保存无回执但服务器已与草稿一致时不提供重复写入", async () => {
+    let value = "30天";
+    const { calls } = renderShelfLife({
+      list: () => ({
+        body: listResponse({ items: [{ itemName: "鸡蛋", shelfLife: value }] }),
+      }),
+      save: () => {
+        value = "45天";
+        throw new TypeError("timeout");
+      },
+    });
+    fireEvent.change(await waitForEditableRow(), { target: { value: "45天" } });
+    fireEvent.click(saveButton());
+    const accept = await screen.findByRole("button", { name: "采用服务器值" });
+    expect(screen.getByText(/无需重复保存/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "用我的改动重新提交" }),
+    ).toBeNull();
+    fireEvent.click(accept);
+    expect(await waitForEditableRow()).toHaveValue("45天");
+    expect(saveCalls(calls)).toHaveLength(1);
   });
 
   it("保存被拒绝时保留草稿并显示权限提示", async () => {
@@ -552,13 +610,14 @@ describe("保质期管理", () => {
       screen.getByRole("heading", { name: "Shelf life" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Shelf life for 鸡蛋")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Save changes" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Shelf life for 鸡蛋"), {
+      target: { value: "45天" },
+    });
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Undo change · 鸡蛋" }));
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Delete" })[0] as HTMLElement,
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete · 鸡蛋" }));
     await screen.findByRole("dialog");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() =>

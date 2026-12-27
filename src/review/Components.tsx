@@ -12,6 +12,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { Panel as EditorPanel } from "@/features/permissions/panel";
+import { PasswordInput } from "@/ui/PasswordInput";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button } from "@/ui/Button";
 import { DataTable } from "@/ui/DataTable";
@@ -25,6 +27,7 @@ const delay = () =>
   new Promise<void>((resolve) => window.setTimeout(resolve, 950));
 export function Actions() {
   const t = useLabel(),
+    [drawer, setDrawer] = useState(false),
     [result, setResult] = useState(""),
     [failed, fail] = useState(false),
     [busy, wait] = useState(false),
@@ -46,12 +49,14 @@ export function Actions() {
       <Panel title={t("操作层级", "Hierarchy")}>
         <div className="row wrap">
           <ActionButton
+            data-preview="save"
             label={t("保存设置", "Save settings")}
             busy={busy}
             onRun={() => void save()}
           />
           <Button
             variant="secondary"
+            disabled={busy}
             onClick={() => {
               fail(false);
               setResult("");
@@ -62,6 +67,7 @@ export function Actions() {
           </Button>
           <Button
             variant="ghost"
+            disabled={busy}
             onClick={() => fail(!failed)}
             aria-pressed={failed}
           >
@@ -129,6 +135,7 @@ export function Actions() {
           ) : (
             <ActionButton
               variant="danger"
+              data-preview="delete"
               icon={<Trash2 />}
               label={t("删除任务", "Delete task")}
               onRun={() => void flow.request()}
@@ -146,6 +153,36 @@ export function Actions() {
           cancelLabel={t("取消", "Cancel")}
           confirmLabel={t("确认删除", "Confirm deletion")}
         />
+      </Panel>
+      <Panel title={t("查看与返回", "Open and return")}>
+        <Button
+          data-preview="drawer"
+          variant="secondary"
+          onClick={() => setDrawer(true)}
+        >
+          {t("查看门店范围", "View store access")}
+        </Button>
+        <EditorPanel
+          open={drawer}
+          title={t("门店范围", "Store access")}
+          subtitle={t("林晓 · 运营部", "Lin Xiao · Operations")}
+          onRequestClose={() => setDrawer(false)}
+        >
+          <DataTable
+            stackWhenNarrow
+            label={t("可查看的门店", "Visible stores")}
+            columns={[
+              { id: "store", header: t("门店", "Store"), cell: (r) => r.name },
+              {
+                id: "scope",
+                header: t("权限", "Access"),
+                cell: () => t("只读", "Read only"),
+              },
+            ]}
+            rows={rows}
+            getRowId={(r) => r.id}
+          />
+        </EditorPanel>
       </Panel>
       <Panel title={t("状态与通知", "Feedback")}>
         <div className="notice success">
@@ -216,6 +253,17 @@ export function Forms() {
           noValidate
         >
           <div className="duo">
+            <div>
+              <label htmlFor="demo-password">
+                {t("模拟密码", "Sample password")}
+              </label>
+              <PasswordInput
+                id="demo-password"
+                label={t("模拟密码", "Sample password")}
+                defaultValue="smedc-demo"
+                autoComplete="off"
+              />
+            </div>
             <Field
               label={t("员工姓名", "Employee")}
               required

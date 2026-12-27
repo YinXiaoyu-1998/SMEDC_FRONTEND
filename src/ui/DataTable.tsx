@@ -38,6 +38,8 @@ export interface DataTableProps<Row> {
   readonly loading?: boolean;
   readonly loadingLabel?: string;
   readonly emptyLabel?: string;
+  /** 无多选的目录列表在狭窄容器内将列标题放在字段旁。 */
+  readonly stackWhenNarrow?: boolean;
   readonly selection?: DataTableSelection<Row>;
   readonly pagination?: DataTablePagination;
   readonly className?: string | undefined;
@@ -56,6 +58,7 @@ export function DataTable<Row>({
   loadingLabel,
   emptyLabel,
   selection,
+  stackWhenNarrow = false,
   pagination,
   className,
 }: DataTableProps<Row>) {
@@ -118,7 +121,10 @@ export function DataTable<Row>({
 
   return (
     <div className={wrapperClasses}>
-      <div className={styles.tableWrapper}>
+      <div
+        className={styles.tableWrapper}
+        data-stack={(stackWhenNarrow && !selection) || undefined}
+      >
         <table className={styles.table} aria-label={label} aria-busy={loading}>
           <thead>
             <tr>
@@ -190,6 +196,11 @@ export function DataTable<Row>({
                     )}
                     {columns.map((column) => (
                       <td
+                        data-field={stackWhenNarrow ? column.header : undefined}
+                        data-action={
+                          (stackWhenNarrow && column.id === "actions") ||
+                          undefined
+                        }
                         key={column.id}
                         className={
                           column.align === "end" ? styles.alignEnd : undefined

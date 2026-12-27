@@ -99,6 +99,22 @@ function LedgerDownloads({
     );
   }
 
+  if (contextQuery.data.storeNames?.length === 0) {
+    return (
+      <PageSection title={t("ledger.list.title")}>
+        <p role="status" className={styles.muted}>
+          {t("ledger.noStoresHelp")}
+        </p>
+        <ActionButton
+          label={t("ledger.refreshStores")}
+          variant="secondary"
+          busy={contextQuery.isFetching}
+          onRun={() => void contextQuery.refetch()}
+        />
+      </PageSection>
+    );
+  }
+
   // 身份变化（另一个账号）时整页重置，选择与任务不带到新账号名下
   return (
     <LedgerWorkspaceView
@@ -171,7 +187,11 @@ function LedgerWorkspaceView({
     workspace.coverageErrorKey !== null
       ? t("ledger.failed")
       : workspace.appliedScope === null
-        ? t("ledger.initial")
+        ? t(
+            context.storeNames?.length === 1
+              ? "ledger.initialSingle"
+              : "ledger.initial",
+          )
         : t("ledger.empty");
 
   return (
@@ -300,32 +320,34 @@ function LedgerWorkspaceView({
             </table>
           </div>
 
-          <nav
-            className={styles.pagination}
-            aria-label={t("ui.table.pagination")}
-          >
-            <span className={styles.muted}>
-              {formatMessage(t("ledger.batch"), {
-                batch: workspace.batch + 1,
-              })}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={workspace.coverageLoading || workspace.batch === 0}
-              onClick={workspace.goPrevious}
+          {(workspace.batch > 0 || workspace.nextCursor !== null) && (
+            <nav
+              className={styles.pagination}
+              aria-label={t("ui.table.pagination")}
             >
-              {t("ledger.previous")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={
-                workspace.coverageLoading || workspace.nextCursor === null
-              }
-              onClick={workspace.goNext}
-            >
-              {t("ledger.next")}
-            </Button>
-          </nav>
+              <span className={styles.muted}>
+                {formatMessage(t("ledger.batch"), {
+                  batch: workspace.batch + 1,
+                })}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={workspace.coverageLoading || workspace.batch === 0}
+                onClick={workspace.goPrevious}
+              >
+                {t("ledger.previous")}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={
+                  workspace.coverageLoading || workspace.nextCursor === null
+                }
+                onClick={workspace.goNext}
+              >
+                {t("ledger.next")}
+              </Button>
+            </nav>
+          )}
         </PageSection>
 
         {workspace.conflict === null ? null : (
@@ -360,110 +382,107 @@ function LedgerWorkspaceView({
           </p>
         )}
 
-        <PageSection title={t("ledger.selection.title")}>
-          <div className={styles.selectionSummary}>
-            <p>
-              <strong>{summaryText}</strong>
-            </p>
-            <p>
-              {formatMessage(t("ledger.selection.bytes"), {
-                bytes: formatBytes(workspace.summary.bytes),
-                limit: formatBytes(limits.bytes),
-              })}
-            </p>
-            <p className={styles.muted}>
-              {formatMessage(t("ledger.selection.limits"), {
-                files: limits.files,
-                stores: limits.stores,
-                dates: limits.dates,
-                bytes: formatBytes(limits.bytes),
-                days: limits.dates,
-              })}
-            </p>
-          </div>
+        {(workspace.summary.files > 0 || !!workspace.prepareFlow.error) && (
+          <PageSection title={t("ledger.selection.title")}>
+            <div className={styles.selectionSummary}>
+              <p>
+                <strong>{summaryText}</strong>
+              </p>
+              <p>
+                {formatMessage(t("ledger.selection.bytes"), {
+                  bytes: formatBytes(workspace.summary.bytes),
+                  limit: formatBytes(limits.bytes),
+                })}
+              </p>
+              <p className={styles.muted}>
+                {formatMessage(t("ledger.selection.limits"), {
+                  files: limits.files,
+                  stores: limits.stores,
+                  dates: limits.dates,
+                  bytes: formatBytes(limits.bytes),
+                  days: limits.dates,
+                })}
+              </p>
+            </div>
 
-          {workspace.limitIssueList.length === 0 ? null : (
-            <ul className={styles.error} role="alert">
-              {workspace.limitIssueList.map((issue) => (
-                <li key={issue.key}>
-                  {formatMessage(t(issue.key), issue.values)}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {workspace.summary.unknown > 0 || workspace.summary.invalid > 0 ? (
-            <p className={styles.error} role="alert">
-              {formatMessage(t("ledger.selection.unknown"), {
-                unknown: workspace.summary.unknown,
-                invalid: workspace.summary.invalid,
-              })}
-            </p>
-          ) : null}
-
-          {workspace.prepareFlow.error === null ||
-          workspace.prepareFlow.error === undefined ||
-          workspace.prepareFlow.open ? null : (
-            <LedgerError error={workspace.prepareFlow.error} />
-          )}
-
-          <div className={styles.actions}>
-            <ActionButton
-              label={t("ledger.prepare")}
-              busy={workspace.prepareFlow.isPreparing}
-              disabled={!workspace.canPrepare}
-              {...(prepareDisabledReason === undefined
-                ? {}
-                : { disabledReason: prepareDisabledReason })}
-              onRun={() => {
-                void workspace.prepareFlow.request();
-              }}
-            />
-            <ActionButton
-              label={t("ledger.selection.clear")}
-              variant="secondary"
-              disabled={workspace.summary.files === 0}
-              onRun={workspace.clearSelection}
-            />
-          </div>
-
-          <details className={styles.selectionDetails}>
-            <summary>
-              {t("ledger.selection.details")} ({workspace.selectedList.length})
-            </summary>
-            {workspace.selectedList.length === 0 ? (
-              <p className={styles.muted}>{t("ledger.selection.empty")}</p>
-            ) : (
-              <ul className={styles.selectedList}>
-                {workspace.selectedList.map((item) => (
-                  <SelectedRow
-                    key={ledgerKey(item)}
-                    item={item}
-                    onRemove={workspace.removeSelectedKey}
-                  />
+            {workspace.limitIssueList.length === 0 ? null : (
+              <ul className={styles.error} role="alert">
+                {workspace.limitIssueList.map((issue) => (
+                  <li key={issue.key}>
+                    {formatMessage(t(issue.key), issue.values)}
+                  </li>
                 ))}
               </ul>
             )}
-          </details>
-        </PageSection>
 
-        <PageSection
-          title={t("ledger.preview.title")}
-          {...(workspace.preview === null
-            ? {}
-            : {
-                actions: (
-                  <ActionButton
-                    label={t("ledger.preview.close")}
-                    variant="secondary"
-                    onRun={workspace.closePreview}
-                  />
-                ),
-              })}
-        >
-          {workspace.preview === null ? (
-            <p className={styles.muted}>{t("ledger.preview.empty")}</p>
-          ) : (
+            {workspace.summary.unknown > 0 || workspace.summary.invalid > 0 ? (
+              <p className={styles.error} role="alert">
+                {formatMessage(t("ledger.selection.unknown"), {
+                  unknown: workspace.summary.unknown,
+                  invalid: workspace.summary.invalid,
+                })}
+              </p>
+            ) : null}
+
+            {workspace.prepareFlow.error === null ||
+            workspace.prepareFlow.error === undefined ||
+            workspace.prepareFlow.open ? null : (
+              <LedgerError error={workspace.prepareFlow.error} />
+            )}
+
+            <div className={styles.actions}>
+              <ActionButton
+                label={t("ledger.prepare")}
+                busy={workspace.prepareFlow.isPreparing}
+                disabled={!workspace.canPrepare}
+                {...(prepareDisabledReason === undefined
+                  ? {}
+                  : { disabledReason: prepareDisabledReason })}
+                onRun={() => {
+                  void workspace.prepareFlow.request();
+                }}
+              />
+              <ActionButton
+                label={t("ledger.selection.clear")}
+                variant="secondary"
+                disabled={workspace.summary.files === 0}
+                onRun={workspace.clearSelection}
+              />
+            </div>
+
+            <details className={styles.selectionDetails}>
+              <summary>
+                {t("ledger.selection.details")} ({workspace.selectedList.length}
+                )
+              </summary>
+              {workspace.selectedList.length === 0 ? (
+                <p className={styles.muted}>{t("ledger.selection.empty")}</p>
+              ) : (
+                <ul className={styles.selectedList}>
+                  {workspace.selectedList.map((item) => (
+                    <SelectedRow
+                      key={ledgerKey(item)}
+                      item={item}
+                      onRemove={workspace.removeSelectedKey}
+                    />
+                  ))}
+                </ul>
+              )}
+            </details>
+          </PageSection>
+        )}
+
+        {workspace.preview !== null && (
+          <PageSection
+            title={t("ledger.preview.title")}
+            actions={
+              <ActionButton
+                label={t("ledger.preview.close")}
+                variant="secondary"
+                onRun={workspace.closePreview}
+              />
+            }
+          >
             <div className={styles.preview}>
               <p className={styles.previewName}>
                 {workspace.preview.item.storeName} ·{" "}
@@ -497,13 +516,11 @@ function LedgerWorkspaceView({
                 </div>
               )}
             </div>
-          )}
-        </PageSection>
+          </PageSection>
+        )}
 
-        <PageSection title={t("ledger.tasks.title")}>
-          {workspace.tasks.length === 0 ? (
-            <p className={styles.muted}>{t("ledger.tasks.empty")}</p>
-          ) : (
+        {workspace.tasks.length > 0 && (
+          <PageSection title={t("ledger.tasks.title")}>
             <ul className={styles.tasks}>
               {workspace.tasks.map((task) => (
                 <TaskRow
@@ -517,8 +534,8 @@ function LedgerWorkspaceView({
                 />
               ))}
             </ul>
-          )}
-        </PageSection>
+          </PageSection>
+        )}
       </div>
 
       <ConfirmDialog

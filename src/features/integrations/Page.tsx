@@ -1,19 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 
-import { useSession } from "@/api/session";
+import { useAdminEnterprises } from "@/features/admin/useAdminEnterprises";
 import { ForbiddenPage } from "@/app/ForbiddenPage";
 import { PageFrame } from "@/app/PageFrame";
 import { appPaths } from "@/app/paths";
 import { WeComConnectionsSection } from "@/features/integrations/WeComConnections";
 import { EnterprisePicker } from "@/features/workflows/EnterprisePicker";
 import { LoadFailure } from "@/features/workflows/ErrorNotice";
-import {
-  listEnterprises,
-  listWorkflowPage,
-  workflowQueryKeys,
-  type WorkflowClient,
-} from "@/features/workflows/api";
+import { listWorkflowPage } from "@/features/workflows/api";
 import { useWorkflowText } from "@/features/workflows/text";
 import { serverWeComSupported } from "@/features/workflows/wecomProtocol";
 import { LoadingStatus } from "@/ui/LoadingStatus";
@@ -22,42 +17,20 @@ import { PageSection } from "@/ui/PageSection";
 import styles from "@/features/workflows/Page.module.css";
 
 export function IntegrationsPage() {
-  const session = useSession().data;
-  const { orgId, enterpriseKey } = useParams();
   const { t } = useWorkflowText();
-  if (
-    !session?.canManageSettings ||
-    session.identity.role !== "admin" ||
-    session.identity.orgId !== orgId
-  )
-    return <ForbiddenPage />;
-
   return (
     <PageFrame title={t("nav.integrations")} icon="grid">
-      <EnterpriseIntegrations
-        key={JSON.stringify([orgId, session.identity.userAccountId])}
-        client={{ orgId, csrfToken: session.csrfToken }}
-        enterpriseKey={enterpriseKey}
-      />
+      <EnterpriseIntegrations />
     </PageFrame>
   );
 }
 
-function EnterpriseIntegrations({
-  client,
-  enterpriseKey,
-}: {
-  readonly client: WorkflowClient;
-  readonly enterpriseKey: string | undefined;
-}) {
+function EnterpriseIntegrations() {
   const { w } = useWorkflowText();
+  const { enterpriseKey } = useParams();
+  const { allowed, client, directory, enterprises, loading } =
+    useAdminEnterprises();
   const { orgId } = client;
-  const directory = useQuery({
-    queryKey: workflowQueryKeys.enterprises(orgId),
-    queryFn: () => listEnterprises(client),
-    retry: false,
-  });
-  const enterprises = directory.data?.enterprises ?? [];
   const enterprise = enterprises.find(
     (item) => item.enterpriseKey === enterpriseKey,
   );
@@ -77,7 +50,8 @@ function EnterpriseIntegrations({
     gcTime: 0,
   });
 
-  if (directory.isPending) return <LoadingStatus>{w("loading")}</LoadingStatus>;
+  if (!allowed) return <ForbiddenPage />;
+  if (loading) return <LoadingStatus>{w("loading")}</LoadingStatus>;
   if (directory.isError)
     return (
       <LoadFailure

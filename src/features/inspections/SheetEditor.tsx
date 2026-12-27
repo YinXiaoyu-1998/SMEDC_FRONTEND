@@ -1,8 +1,15 @@
 import { LoadingStatus } from "@/ui/LoadingStatus";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  type RefObject,
+} from "react";
 
 import { WebApiError } from "@/api/client";
+import { useDrawerExit } from "@/ui/useDrawerExit";
 import { ActionButton } from "@/ui/ActionButton";
 
 import {
@@ -63,7 +70,11 @@ export function Summary({
   );
 }
 
+export interface SheetExit {
+  requestClose: (next: () => void) => void;
+}
 export function SheetEditor({
+  sheetExit,
   sheetId,
   identityKey,
   scope,
@@ -78,6 +89,7 @@ export function SheetEditor({
   onChange,
   onVoid,
 }: {
+  sheetExit: RefObject<SheetExit | null>;
   sheetId: string;
   identityKey: string;
   scope: Scope;
@@ -120,6 +132,38 @@ export function SheetEditor({
   const [actionBusy, setActionBusy] = useState(false);
   const flight = useRef(false);
   const sheet = remote.data;
+  const [jumpTo, setJumpTo] = useState<{ id: string }>();
+  const questions = useRef<HTMLOListElement>(null);
+  const lastMissing = useRef<string | undefined>(undefined);
+  // 用问卷自己的顺序定位。目标超出当前显示范围时，先展开到所在题。
+  function locateMissing() {
+    if (!sheet) return;
+    const missing = remaining;
+    const previous = missing.findIndex(
+      (item) => item.componentId === lastMissing.current,
+    );
+    const target = missing[previous + 1] ?? missing[0];
+    if (!target) return;
+    const index = sheet.questions.findIndex(
+      (item) => item.questionId === target.questionId,
+    );
+    if (index < 0) return;
+    setVisible((n) => Math.max(n, index + 1));
+    lastMissing.current = target.componentId;
+    setJumpTo({ id: target.componentId });
+  }
+  useEffect(() => {
+    if (!jumpTo) return;
+    const control = questions.current?.querySelector<HTMLElement>(
+      `[data-answer="${jumpTo.id}"]`,
+    );
+    if (!control) return;
+    const field = control.querySelector<HTMLElement>(
+      'input:enabled:not([type="hidden"]), textarea:enabled, select:enabled',
+    );
+    (field ?? control).focus({ preventScroll: true });
+    control.scrollIntoView?.({ block: "center" });
+  }, [jumpTo]);
   const entries = Object.values(edits);
   const changes = entries.flatMap((edit) => changeFor(edit) ?? []);
   const blocked = isAccessError(error) || isAccessError(remote.error);
@@ -130,6 +174,24 @@ export function SheetEditor({
     (error.code === "INSPECTION_PHOTO_NOT_AVAILABLE" ||
       (error.code === "INSPECTION_INVALID" &&
         entries.some(({ draft }) => draft.kind === "append")));
+  // 草稿只影响下一项定位，正式进度和评分仍以保存回执为准。
+  const filledHere = new Set(
+    changes
+      .filter(
+        (change) =>
+          change.op === "fill" ||
+          change.op === "set" ||
+          (change.op === "appendPhotos" && !showPhotosError),
+      )
+      .map((change) => change.componentId),
+  );
+  const remaining =
+    sheet?.missingRequired.filter(
+      (item) => !filledHere.has(item.componentId),
+    ) ?? [];
+  const missingIds = new Set(remaining.map((item) => item.componentId));
+  const pendingRequired =
+    (sheet?.missingRequired.length ?? 0) - remaining.length;
   const invalid = entries.some(
     ({ draft, component }) =>
       (draft.kind === "scalar" &&
@@ -330,14 +392,27 @@ export function SheetEditor({
     setReview(undefined);
   }
 
+  const exit = useDrawerExit({
+    dirty: !blocked && (entries.length > 0 || orphaned.length > 0 || !!attempt),
+    busy: busy || uploading !== undefined || (actionBusy && !blocked),
+    onDiscard: discardDraft,
+    labels: {
+      title: t("discardTitle"),
+      description: t(attempt ? "discardUnknown" : "discardImpact"),
+      keep: t("keepEditing"),
+      discard: t("discard"),
+    },
+  });
+  useImperativeHandle(sheetExit, () => ({ requestClose: exit.requestClose }));
   return (
     <section className={styles.editor}>
+      {exit.confirmation}
       <div className={styles.row}>
         <ActionButton
           label={t("close")}
           variant="secondary"
-          disabled={busy || (actionBusy && !blocked)}
-          onRun={onClose}
+          disabled={busy || uploading !== undefined || (actionBusy && !blocked)}
+          onRun={() => exit.requestClose(onClose)}
         />
         {!canFill && <span className={styles.pill}>{t("readOnly")}</span>}
       </div>
@@ -363,52 +438,62 @@ export function SheetEditor({
             <div>
               <h2>{sheet.templateTitle}</h2>
               <SheetTarget sheet={sheet} />
-              <Summary data={sheet} />
-              {sheet.missingRequiredCount > 0 && (
+              {pendingRequired ? (
+                <p role="status">
+                  {t("pendingRequired", { count: pendingRequired })}
+                </p>
+              ) : (
+                <Summary data={sheet} />
+              )}
+              {sheet.missingRequiredCount > pendingRequired && (
                 <p className={styles.missing}>
-                  {t("missing", { count: sheet.missingRequiredCount })}
+                  {t("missing", {
+                    count: sheet.missingRequiredCount - pendingRequired,
+                  })}
                 </p>
               )}
             </div>
-            <dl className={styles.metadata}>
-              <dt>{t("sheetId")}</dt>
-              <dd>
-                <code>{sheet.sheetId}</code>
-              </dd>
-              <dt>{t("templateVersion")}</dt>
-              <dd>
-                <code>{sheet.templateVersionId}</code>
-              </dd>
-              <dt>{t("sheetRevision")}</dt>
-              <dd>{sheet.sheetRevision}</dd>
-            </dl>
+            <details className={styles.sheetInfo}>
+              <summary>{t(canFill ? "manageSheet" : "sheetInfo")}</summary>
+              <dl className={styles.metadata}>
+                <dt>{t("sheetId")}</dt>
+                <dd>
+                  <code>{sheet.sheetId}</code>
+                </dd>
+                <dt>{t("templateVersion")}</dt>
+                <dd>
+                  <code>{sheet.templateVersionId}</code>
+                </dd>
+                <dt>{t("sheetRevision")}</dt>
+                <dd>{sheet.sheetRevision}</dd>
+              </dl>
+              {canFill && (
+                <SheetActions
+                  sheet={sheet}
+                  csrfToken={csrfToken}
+                  disabled={
+                    disabled ||
+                    entries.length > 0 ||
+                    orphaned.length > 0 ||
+                    !!review ||
+                    !!remote.error
+                  }
+                  onBusy={setActionBusy}
+                  onChange={() => {
+                    void reload();
+                    onChange();
+                  }}
+                  onVoid={onVoid}
+                  onError={(caught) => {
+                    if (isAccessError(caught)) {
+                      setError(caught);
+                      onChange();
+                    }
+                  }}
+                />
+              )}
+            </details>
           </header>
-
-          {canFill && (
-            <SheetActions
-              sheet={sheet}
-              csrfToken={csrfToken}
-              disabled={
-                disabled ||
-                entries.length > 0 ||
-                orphaned.length > 0 ||
-                !!review ||
-                !!remote.error
-              }
-              onBusy={setActionBusy}
-              onChange={() => {
-                void reload();
-                onChange();
-              }}
-              onVoid={onVoid}
-              onError={(caught) => {
-                if (isAccessError(caught)) {
-                  setError(caught);
-                  onChange();
-                }
-              }}
-            />
-          )}
           {review && <p role="alert">{t("conflict")}</p>}
           {!review && error != null && (
             <p role="alert">
@@ -496,7 +581,14 @@ export function SheetEditor({
             </section>
           )}
           {canFill && (
-            <div className={styles.row}>
+            <div className={styles.writeActions}>
+              {remaining.length > 0 && (
+                <ActionButton
+                  label={t("locateMissing")}
+                  variant="secondary"
+                  onRun={locateMissing}
+                />
+              )}
               <ActionButton
                 label={t("save")}
                 busy={busy}
@@ -514,7 +606,7 @@ export function SheetEditor({
                   label={t("discard")}
                   disabled={disabled}
                   variant="secondary"
-                  onRun={discardDraft}
+                  onRun={() => exit.requestClose()}
                 />
               )}
               {changes.length > 50 && (
@@ -522,19 +614,13 @@ export function SheetEditor({
               )}
             </div>
           )}
-          <ol className={styles.questions}>
+          <ol ref={questions} className={styles.questions}>
             {sheet.questions.slice(0, visible).map((question) => (
               <QuestionEditor
                 key={question.questionId}
                 question={question}
                 edits={edits}
-                missing={
-                  new Set(
-                    sheet.missingRequired
-                      .filter((item) => item.questionId === question.questionId)
-                      .map((item) => item.componentId),
-                  )
-                }
+                missing={missingIds}
                 canFill={canFill}
                 disabled={disabled || !!review || !!attempt || !!remote.error}
                 uploading={uploading}

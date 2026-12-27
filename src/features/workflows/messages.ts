@@ -56,9 +56,10 @@ export const workflowMessages = {
   notConfigured: ["尚未配置", "Not configured"],
   empty: ["暂无记录", "No records"],
   noStores: [
-    "未登记标准门店。请先在权限设置中登记。",
-    "No standard stores registered. Add stores in Permissions first.",
+    "这家企业还没有可用于任务的在营门店。请先新增、确认或恢复门店。",
+    "There are no active stores for this task. Add, confirm or restore a store first.",
   ],
+  storeDirectory: ["前往企业资料", "Open enterprise directory"],
   permissionsLink: ["权限设置", "Permissions"],
   logout: ["退出网页登录", "Sign out of browser"],
   "meituan-daily-ingestion": ["每日数据采集入库", "Daily data ingestion"],
@@ -569,17 +570,13 @@ export const workflowMessages = {
   loadingFailed: ["读取失败，请重试。", "Could not load. Try again."],
   retry: ["重试", "Try again"],
   createGuide: [
-    "请先在权限设置登记业务企业与标准门店，再回到本页配置自动任务。",
-    "Register the business enterprise and standard stores in Permissions, then return to configure tasks.",
-  ],
-  needsConfigurationNotice: [
-    "该企业尚未完成自动任务配置。",
-    "Task configuration for this enterprise is incomplete.",
+    "选择要配置的任务，在下方编辑业务设置。保存后再指定执行电脑。",
+    "Choose a task and edit its settings below. Assign a computer after saving.",
   ],
   reasonRequired: ["请填写原因。", "Enter a reason."],
   reasonHint: [
-    "填写原因后才能选择目标状态。",
-    "Enter a reason before choosing a target state.",
+    "请核对原因和执行状态，确认后生效。",
+    "Review the reason and execution state before confirming.",
   ],
   controlUnchanged: [
     "当前已处于该状态。",
@@ -792,8 +789,8 @@ export const workflowMessages = {
     "Verification expired. Send verification again.",
   ],
   wecomVerificationRequested: [
-    "已申请验证。请在原会话核对文字和附件，再刷新连接状态。",
-    "Verification requested. Check for the message and attachment in the original conversation, then refresh the connection status.",
+    "已申请验证。请在原会话核对文字和附件。页面将在一分钟内自动检查结果。",
+    "Verification requested. Check the message and attachment in the original conversation. Results refresh automatically for one minute.",
   ],
   wecomTextFailed: ["文字发送失败", "Text delivery failed"],
   wecomFileFailed: ["附件发送失败", "Attachment delivery failed"],
@@ -846,8 +843,8 @@ export const workflowMessages = {
   wecomPairCodeTitle: ["一次性绑定码", "One-time binding code"],
   wecomPairCodeExpires: ["有效至", "Valid until"],
   wecomPairCodeHelp: [
-    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。发送后刷新连接状态，与发送人核对原会话和数字。",
-    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. Refresh the connection status and check the conversation and digits with the sender.",
+    "请发送人在目标群 @机器人，或由本人私聊机器人，按上方格式发送一条消息。把末尾的文字换成自选的 6 位数字，保留空格。页面会自动更新。出现待确认的会话后，请与发送人核对会话和数字。",
+    "Ask the sender to mention the bot in the intended group or message it directly. Keep 绑定 and the spaces. Replace <six digits> with six digits of their choice. This page refreshes automatically. Check the conversation and digits with the sender before confirming.",
   ],
   wecomPairCodeDismiss: ["清除绑定码", "Clear binding code"],
   wecomPairCodeOnce: [
