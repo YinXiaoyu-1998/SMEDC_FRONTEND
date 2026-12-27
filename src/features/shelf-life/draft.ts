@@ -146,17 +146,22 @@ export function undoChange(
   draft: ShelfLifeDraft,
   change: ShelfLifeChange,
 ): ShelfLifeDraft {
-  if (change.expected === null) {
-    const addition = draft.additions.find(
-      (entry) =>
-        entry.itemName === change.itemName &&
-        entry.shelfLife === change.shelfLife,
-    );
-    return addition === undefined ? draft : removeAddition(draft, addition.id);
-  }
-  return change.shelfLife === null
-    ? undoDelete(draft, change.itemName)
-    : undoEdit(draft, change.itemName);
+  if (change.shelfLife === null) return undoDelete(draft, change.itemName);
+  // 冲突后新增可能变为更新，编辑可能变为新增。撤销按草稿来源定位。
+  const edit = draft.edits.get(change.itemName);
+  if (
+    edit &&
+    edit.expected === change.expected &&
+    edit.shelfLife === change.shelfLife
+  )
+    return undoEdit(draft, change.itemName);
+  const addition = draft.additions.find(
+    (entry) =>
+      entry.itemName === change.itemName &&
+      entry.expected === change.expected &&
+      entry.shelfLife === change.shelfLife,
+  );
+  return addition === undefined ? draft : removeAddition(draft, addition.id);
 }
 
 export function draftChanges(
@@ -314,12 +319,14 @@ function toConflictEntry(
 export function conflictEntries(
   changes: readonly ShelfLifeChange[],
   serverValues: ReadonlyMap<string, string | null>,
+  includeAll = false,
 ): readonly ConflictEntry[] {
   const compared = changes.flatMap((change) =>
     serverValues.has(change.itemName)
       ? [toConflictEntry(change, serverValues.get(change.itemName) ?? null)]
       : [],
   );
+  if (includeAll) return compared;
   const conflicts = compared.filter(
     (entry) => entry.serverValue !== entry.expected,
   );

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { WebApiError } from "@/api/client";
 import type { ShelfLifeSaveResponse } from "@/api/generated/contract";
 import { useSession } from "@/api/session";
 import { readShelfLife, saveShelfLife } from "@/features/shelf-life/api";
@@ -97,13 +98,16 @@ export interface ShelfLifeWorkspace {
   readonly saveErrorKey: string | null;
   readonly saveResult: ShelfLifeSaveResponse | null;
   readonly notice: string | null;
+  readonly dismissNotice: () => void;
   readonly canSave: boolean;
   readonly saveDisabledReason: string | null;
   readonly save: () => void;
 
   readonly conflict: ShelfLifeConflict | null;
   readonly conflictChecking: boolean;
-  readonly conflictErrorKey: string | null;
+  readonly checkFailed: boolean;
+  readonly unconfirmed: boolean;
+  readonly retryCheck: () => void;
   readonly reloading: boolean;
   readonly resubmitting: boolean;
   readonly reloadConflict: () => void;
@@ -130,7 +134,8 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
   const [notice, setNotice] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ShelfLifeConflict | null>(null);
   const [conflictChecking, setConflictChecking] = useState(false);
-  const [conflictError, setConflictError] = useState<unknown>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [resolving, setResolving] = useState<"reload" | "resubmit" | null>(
     null,
   );
@@ -166,7 +171,11 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
   const counts = useMemo(() => draftCounts(draft), [draft]);
   const hasChanges = hasDraftChanges(draft);
   const locked =
-    saving || conflict !== null || conflictChecking || resolving !== null;
+    saving ||
+    conflict !== null ||
+    conflictChecking ||
+    checkFailed ||
+    resolving !== null;
   const changes = validation.changes;
 
   const resetTransient = useCallback(() => {
@@ -267,7 +276,7 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     conflictRun.current += 1;
     setDraft(emptyDraft());
     setConflict(null);
-    setConflictError(null);
+    setCheckFailed(false);
     setConflictChecking(false);
     setResolving(null);
     resetTransient();
@@ -286,6 +295,33 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     labels: exitLabels,
   });
 
+  // 保存冲突或未收到可靠回执时，只读核对。核对失败也不能直接重复写入。
+  const checkValues = useCallback(
+    async (payload: readonly ShelfLifeChange[], uncertain: boolean) => {
+      const run = ++conflictRun.current;
+      setUnconfirmed(uncertain);
+      setCheckFailed(false);
+      setConflict(null);
+      setConflictChecking(true);
+      try {
+        const serverValues = await readServerValues(
+          payload.map((change) => change.itemName),
+        );
+        if (run !== conflictRun.current) return;
+        setConflict({
+          entries: conflictEntries(payload, serverValues, uncertain),
+          serverValues,
+        });
+        void listQuery.refetch();
+      } catch {
+        if (run === conflictRun.current) setCheckFailed(true);
+      } finally {
+        if (run === conflictRun.current) setConflictChecking(false);
+      }
+    },
+    [listQuery],
+  );
+
   const runSave = useCallback(
     async (payload: readonly ShelfLifeChange[]) => {
       if (savingRef.current || payload.length === 0) return;
@@ -297,7 +333,7 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
       setSaveError(null);
       setSaveResult(null);
       setNotice(null);
-      setConflictError(null);
+      setCheckFailed(false);
 
       try {
         const result = await saveShelfLife(payload, csrfToken);
@@ -306,54 +342,39 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
         setSaveResult(result);
         await queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
       } catch (error) {
-        if (!isShelfLifeConflict(error)) {
+        const uncertain =
+          error instanceof WebApiError &&
+          (error.status === 0 ||
+            error.status >= 500 ||
+            (error.status >= 200 && error.status < 300));
+        if (isShelfLifeConflict(error) || uncertain) {
+          await checkValues(payload, uncertain);
+        } else {
           setConflict(null);
           setSaveError(error);
-          return;
-        }
-
-        // 409：保留草稿，先按品名逐项读取服务器最新值，供用户比较
-        conflictRun.current += 1;
-        const run = conflictRun.current;
-        setConflict(null);
-        setConflictChecking(true);
-        try {
-          const serverValues = await readServerValues(
-            payload.map((change) => change.itemName),
-          );
-          if (run !== conflictRun.current) return;
-          setConflict({
-            entries: conflictEntries(payload, serverValues),
-            serverValues,
-          });
-          void listQuery.refetch();
-        } catch (readError) {
-          if (run !== conflictRun.current) return;
-          setConflictError(readError);
-        } finally {
-          if (run === conflictRun.current) setConflictChecking(false);
         }
       } finally {
         savingRef.current = false;
         setSaving(false);
       }
     },
-    [listQuery, queryClient, session?.csrfToken],
+    [checkValues, queryClient, session?.csrfToken],
   );
 
   const savingBlockedReason = useMemo<string | null>(() => {
+    if (checkFailed || conflictChecking) return "shelfLife.checkRequired";
     if (conflict !== null) return "shelfLife.save.disabled.conflict";
     if (changes.length === 0) return "shelfLife.save.disabled.empty";
     if (validation.tooMany) return "shelfLife.save.disabled.tooMany";
     if (validation.tooLarge) return "shelfLife.save.disabled.tooLarge";
     if (!validation.valid) return "shelfLife.save.disabled.invalid";
     return null;
-  }, [changes.length, conflict, validation]);
+  }, [changes.length, checkFailed, conflictChecking, conflict, validation]);
 
   const save = useCallback(() => {
-    if (savingRef.current || savingBlockedReason !== null) return;
+    if (!canManage || savingRef.current || savingBlockedReason !== null) return;
     void runSave(changes);
-  }, [changes, runSave, savingBlockedReason]);
+  }, [canManage, changes, runSave, savingBlockedReason]);
 
   const submitSearch = useCallback(() => {
     const next = searchInput.trim() === "" ? "" : searchInput;
@@ -397,19 +418,32 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     const conflicted = new Set(conflict.entries.map((entry) => entry.itemName));
     setDraft((previous) => dropChanges(previous, conflicted));
     setConflict(null);
-    setConflictError(null);
-    setNotice("shelfLife.conflict.reloaded");
+    setCheckFailed(false);
+    setNotice(
+      unconfirmed ? "shelfLife.reviewed" : "shelfLife.conflict.reloaded",
+    );
     void listQuery.refetch().finally(() => setResolving(null));
-  }, [conflict, listQuery, resolving]);
+  }, [conflict, listQuery, resolving, unconfirmed]);
 
   const resubmitConflict = useCallback(() => {
-    if (conflict === null || resolving !== null || savingRef.current) return;
+    if (
+      !canManage ||
+      conflict === null ||
+      resolving !== null ||
+      savingRef.current
+    )
+      return;
     setResolving("resubmit");
     const rebased = rebaseDraft(draft, conflict.serverValues);
     const nextValidation = validateDraft(rebased, knownNames);
     setDraft(rebased);
     setConflict(null);
-    setConflictError(null);
+    setCheckFailed(false);
+    if (nextValidation.changes.length === 0) {
+      setNotice("shelfLife.reviewed");
+      setResolving(null);
+      return;
+    }
     if (!nextValidation.valid) {
       // 重新应用后仍不合法时回到可编辑状态，让用户先修正字段
       setResolving(null);
@@ -418,7 +452,7 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     void runSave(nextValidation.changes).finally(() => {
       setResolving(null);
     });
-  }, [conflict, draft, knownNames, resolving, runSave]);
+  }, [canManage, conflict, draft, knownNames, resolving, runSave]);
 
   return {
     searchInput,
@@ -463,14 +497,22 @@ export function useShelfLifeWorkspace(): ShelfLifeWorkspace {
     saveErrorKey: saveError === null ? null : shelfLifeErrorKey(saveError),
     saveResult,
     notice,
+    dismissNotice: () => {
+      setNotice(null);
+      setSaveResult(null);
+    },
     canSave: savingBlockedReason === null,
     saveDisabledReason: savingBlockedReason,
     save,
 
     conflict,
     conflictChecking,
-    conflictErrorKey:
-      conflictError === null ? null : shelfLifeErrorKey(conflictError),
+    checkFailed,
+    unconfirmed,
+    retryCheck: () => {
+      if (checkFailed && !conflictChecking)
+        void checkValues(changes, unconfirmed);
+    },
     reloading: resolving === "reload",
     resubmitting: resolving === "resubmit",
     reloadConflict,

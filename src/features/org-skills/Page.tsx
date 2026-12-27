@@ -24,10 +24,23 @@ import {
   type OrgSkill,
 } from "./api";
 import styles from "./Page.module.css";
-import { isStaleSkill, skillIssue, useOrgSkillsText } from "./text";
+import {
+  isStaleSkill,
+  isUnconfirmedWrite,
+  skillIssue,
+  useOrgSkillsText,
+} from "./text";
 
 type UploadMode = { kind: "create" } | { kind: "replace"; skill: OrgSkill };
-type Notice = "uploaded" | "replaced" | "removed";
+type Notice = { action: "uploaded" | "replaced" | "removed"; name: string };
+
+function needsRefresh(error: unknown) {
+  return (
+    isStaleSkill(error) ||
+    isUnconfirmedWrite(error) ||
+    skillIssue(error) === "forbidden"
+  );
+}
 
 export function OrgSkillsPage() {
   const session = useSession().data;
@@ -58,6 +71,7 @@ function SkillDirectory({ session }: { session: Session }) {
   const [uploadMode, setUploadMode] = useState<UploadMode | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
   const uploadTrigger = useRef<HTMLButtonElement>(null);
   const removeTarget = useRef<OrgSkill>(null);
   const queryClient = useQueryClient();
@@ -89,14 +103,22 @@ function SkillDirectory({ session }: { session: Session }) {
         session.csrfToken,
         mode.kind === "replace" ? mode.skill : undefined,
       ),
-    onSuccess: (_data, { mode }) => {
-      refreshSkills();
+    onSuccess: ({ skill }, { mode }) => {
+      refreshTarget(skill);
       closeUpload();
-      setNotice(mode.kind === "create" ? "uploaded" : "replaced");
+      setNotice({
+        action: mode.kind === "create" ? "uploaded" : "replaced",
+        name: skill.name,
+      });
     },
     onError: (error, { mode }) => {
-      if (mode.kind === "replace" && isStaleSkill(error))
+      if (mode.kind === "replace" && needsRefresh(error)) {
         refreshTarget(mode.skill);
+      } else if (isUnconfirmedWrite(error)) {
+        setQ("");
+        setSearch("");
+        refreshSkills();
+      }
     },
   });
   const removeFlow = useConfirmFlow({
@@ -106,13 +128,14 @@ function SkillDirectory({ session }: { session: Session }) {
       try {
         await removeSkill(target, session.csrfToken);
       } catch (error) {
-        if (isStaleSkill(error)) refreshTarget(target);
+        if (needsRefresh(error)) refreshTarget(target);
         throw error;
       }
     },
     onSuccess: () => {
       refreshSkills();
-      setNotice("removed");
+      if (removeTarget.current)
+        setNotice({ action: "removed", name: removeTarget.current.name });
     },
   });
   const download = useMutation({
@@ -146,12 +169,24 @@ function SkillDirectory({ session }: { session: Session }) {
     uploadMode?.kind === "replace" ? uploadMode.skill : null;
   const staleUpload = replaceTarget !== null && isStaleSkill(upload.error);
   const staleRemoval = isStaleSkill(removeFlow.error);
+  const uploadBlocked =
+    staleUpload ||
+    isUnconfirmedWrite(upload.error) ||
+    skillIssue(upload.error) === "forbidden";
   const fileError =
-    file !== null && file.size > maxSkillZipBytes
-      ? label("fileTooLarge")
-          .replace("{size}", file.size.toLocaleString(locale))
-          .replace("{limit}", maxSkillZipBytes.toLocaleString(locale))
-      : undefined;
+    file?.size === 0
+      ? label("emptyZip")
+      : file !== null && file.size > maxSkillZipBytes
+        ? label("fileTooLarge")
+            .replace("{size}", file.size.toLocaleString(locale))
+            .replace("{limit}", maxSkillZipBytes.toLocaleString(locale))
+        : undefined;
+  const searching = skills.isFetching && search.trim() === q;
+  const emptyDirectory =
+    skills.isSuccess &&
+    skills.data.skills.length === 0 &&
+    q === "" &&
+    search === "";
   const updatedEntry = (previous: OrgSkill) =>
     skills.data?.skills.find(
       (skill) =>
@@ -174,50 +209,76 @@ function SkillDirectory({ session }: { session: Session }) {
       }
     >
       <div className={styles.directory}>
-        <form
-          className={styles.search}
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const term = search.trim();
-            if (term === q) {
-              void skills.refetch();
-            } else {
-              setQ(term);
-            }
-          }}
-        >
-          <input
-            type="search"
-            maxLength={200}
-            aria-label={label("searchLabel")}
-            placeholder={label("searchLabel")}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
-          <Button type="submit" variant="secondary">
-            <AdminIcon name="search" />
-            {label("search")}
-          </Button>
-          {(search !== "" || q !== "") && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearch("");
-                setQ("");
+        {!emptyDirectory && (
+          <form
+            className={styles.search}
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const term = search.trim();
+              setSearch(term);
+              setNotice(null);
+              if (!download.isPending) download.reset();
+              if (term === q) {
+                if (!skills.isFetching) void skills.refetch();
+              } else {
+                setQ(term);
+              }
+            }}
+          >
+            <input
+              type="search"
+              maxLength={200}
+              aria-label={label("searchLabel")}
+              placeholder={label("searchLabel")}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+                if (event.currentTarget.value === "") setQ("");
               }}
-            >
-              {label("clearSearch")}
+            />
+            <Button type="submit" variant="secondary" busy={searching}>
+              {!searching && <AdminIcon name="search" />}
+              {label("search")}
             </Button>
-          )}
-        </form>
+            {(search !== "" || q !== "") && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch("");
+                  setQ("");
+                  setNotice(null);
+                  if (!download.isPending) download.reset();
+                }}
+              >
+                {label("clearSearch")}
+              </Button>
+            )}
+          </form>
+        )}
 
         {notice !== null && (
-          <p role="status" className={styles.notice}>
-            {label(notice)}
-          </p>
+          <div className={styles.notice}>
+            <p role="status" ref={feedback} tabIndex={-1}>
+              <strong>{notice.name}</strong> ·{" "}
+              <span>{label(notice.action)}</span>
+            </p>
+            <Button variant="ghost" onClick={() => setNotice(null)}>
+              {label("dismiss")}
+            </Button>
+          </div>
         )}
-        <SkillError error={download.error} />
+        {download.isError && (
+          <div className={styles.error}>
+            <div>
+              <strong>{download.variables.name}</strong>
+              <SkillError error={download.error} />
+            </div>
+            <Button variant="ghost" onClick={() => download.reset()}>
+              {label("dismiss")}
+            </Button>
+          </div>
+        )}
         {skills.isPending ? (
           <LoadingStatus>{label("loading")}</LoadingStatus>
         ) : skills.isError ? (
@@ -276,7 +337,10 @@ function SkillDirectory({ session }: { session: Session }) {
                       download.isPending && download.variables.id === skill.id
                     }
                     disabled={download.isPending}
-                    onClick={() => download.mutate(skill)}
+                    onClick={() => {
+                      setNotice(null);
+                      download.mutate(skill);
+                    }}
                   >
                     {label("download")}
                   </Button>
@@ -324,7 +388,12 @@ function SkillDirectory({ session }: { session: Session }) {
           : { subtitle: label("replaceDescription") })}
         returnFocusRef={uploadTrigger}
         submitting={upload.isPending}
-        saveDisabled={file === null || fileError !== undefined || staleUpload}
+        saveDisabled={
+          file === null ||
+          fileError !== undefined ||
+          uploadBlocked ||
+          skillIssue(upload.error) !== null
+        }
         submitLabel={label(replaceTarget === null ? "uploading" : "replacing")}
         onClose={() => {
           if (!upload.isPending) closeUpload();
@@ -351,14 +420,14 @@ function SkillDirectory({ session }: { session: Session }) {
             className={styles.fileInput}
             type="file"
             accept=".zip,application/zip"
-            disabled={upload.isPending || staleUpload}
+            disabled={upload.isPending || uploadBlocked}
             onChange={(event) => {
               setFile(event.currentTarget.files?.[0] ?? null);
               upload.reset();
             }}
           />
         </Field>
-        <SkillError error={upload.error} stale={staleUpload} />
+        <SkillError error={upload.error} stale={staleUpload} write />
       </FormDrawer>
 
       <ConfirmDialog
@@ -367,7 +436,8 @@ function SkillDirectory({ session }: { session: Session }) {
         description={label("removeDescription")}
         destructive
         confirmLabel={label("removing")}
-        confirmDisabled={staleRemoval}
+        returnFocusRef={notice?.action === "removed" ? feedback : undefined}
+        confirmDisabled={needsRefresh(removeFlow.error)}
         cancelLabel={label("cancel")}
         error={null}
       >
@@ -380,7 +450,7 @@ function SkillDirectory({ session }: { session: Session }) {
             dateFormatter={dateFormatter}
           />
         )}
-        <SkillError error={removeFlow.error} stale={staleRemoval} />
+        <SkillError error={removeFlow.error} stale={staleRemoval} write />
       </ConfirmDialog>
     </PageFrame>
   );
@@ -424,21 +494,25 @@ function TargetSummary({
 function SkillError({
   error,
   stale = false,
+  write = false,
 }: {
   error: unknown;
+  write?: boolean;
   stale?: boolean;
 }) {
   const { errorText, label } = useOrgSkillsText();
   if (error === null || error === undefined) return null;
   const issue = skillIssue(error);
   return (
-    <div role="alert" className={styles.error}>
+    <div role="alert" className={styles.errorText}>
       <p>
-        {stale
-          ? label("stale")
-          : issue === null
-            ? errorText(error)
-            : label(issue)}
+        {write && isUnconfirmedWrite(error)
+          ? label("unconfirmed")
+          : stale
+            ? label("stale")
+            : issue === null
+              ? errorText(error)
+              : label(issue)}
       </p>
       {issue !== null &&
         issue !== "downloadInvalid" &&

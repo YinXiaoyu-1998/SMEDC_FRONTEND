@@ -10,6 +10,15 @@ const messages = {
   ],
   search: ["搜索", "Search"],
   searchLabel: ["按名称或描述搜索", "Search by name or description"],
+  dismiss: ["关闭提示", "Dismiss"],
+  unconfirmed: [
+    "未能确认操作结果。请关闭窗口，核对目录中的技能和更新时间后再操作。",
+    "The result is unknown. Close this window and check the skill and its update time in the directory before trying again.",
+  ],
+  emptyZip: [
+    "所选文件为空，请选择技能 ZIP。",
+    "The file is empty. Choose a skill ZIP.",
+  ],
   clearSearch: ["清除搜索", "Clear search"],
   loading: ["正在加载共享技能…", "Loading shared skills…"],
   retry: ["重新加载", "Reload"],
@@ -108,4 +117,13 @@ export function skillIssue(error: unknown) {
 export function isStaleSkill(error: unknown): boolean {
   const issue = skillIssue(error);
   return issue === "conflict" || issue === "missing";
+}
+
+export function isUnconfirmedWrite(error: unknown): boolean {
+  return (
+    error instanceof WebApiError &&
+    (error.status === 0 ||
+      error.status >= 500 ||
+      (error.status >= 200 && error.status < 300))
+  );
 }

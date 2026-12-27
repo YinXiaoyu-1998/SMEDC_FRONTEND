@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { useSession } from "@/api/session";
@@ -39,7 +39,16 @@ export function ShelfLifePage() {
 function CatalogEditor({ organization }: { readonly organization: string }) {
   const { t } = useText();
   const workspace = useShelfLifeWorkspace();
-  const searchId = useId();
+  const paged = workspace.page > 1 || workspace.nextCursor !== null;
+  const showSearch =
+    paged ||
+    workspace.items.length > 0 ||
+    workspace.searchInput !== "" ||
+    workspace.query !== "";
+  const showDraft =
+    workspace.hasChanges ||
+    workspace.saveResult !== null ||
+    workspace.notice !== null;
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,45 +74,9 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
         {workspace.canManage && workspace.draft.additions.length > 0 ? (
           <AdditionsSection workspace={workspace} />
         ) : null}
-        <PageSection title={t("shelfLife.filters.title")}>
-          <form
-            className={styles.search}
-            role="search"
-            aria-label={t("shelfLife.filters.title")}
-            onSubmit={handleSearch}
-            noValidate
-          >
-            <Field label={t("shelfLife.search.label")} id={searchId}>
-              <input
-                id={searchId}
-                value={workspace.searchInput}
-                onChange={(event) =>
-                  workspace.setSearchInput(event.currentTarget.value)
-                }
-                placeholder={t("shelfLife.search.placeholder")}
-                maxLength={SHELF_LIFE_NAME_MAX}
-                autoComplete="off"
-              />
-            </Field>
-            <div className={styles.searchActions}>
-              <Button type="submit" busy={workspace.listLoading}>
-                {t("shelfLife.search.action")}
-              </Button>
-              {workspace.query === "" && workspace.searchInput === "" ? null : (
-                <Button variant="secondary" onClick={workspace.clearSearch}>
-                  {t("shelfLife.search.clear")}
-                </Button>
-              )}
-            </div>
-          </form>
-          {workspace.hasChanges ? (
-            <p className={styles.hint}>{t("shelfLife.draft.kept")}</p>
-          ) : null}
-        </PageSection>
-
         <PageSection
           title={t("shelfLife.list.title")}
-          {...(workspace.listLoading || workspace.listError !== null
+          {...(workspace.listLoading || workspace.listError !== null || !paged
             ? {}
             : {
                 description: formatMessage(t("shelfLife.list.description"), {
@@ -111,6 +84,46 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
                 }),
               })}
         >
+          {showSearch && (
+            <form
+              className={styles.search}
+              role="search"
+              aria-label={t("shelfLife.filters.title")}
+              onSubmit={handleSearch}
+              noValidate
+            >
+              <Field label={t("shelfLife.search.label")} hideLabel>
+                <input
+                  value={workspace.searchInput}
+                  onChange={(event) =>
+                    workspace.setSearchInput(event.currentTarget.value)
+                  }
+                  placeholder={t("shelfLife.search.placeholder")}
+                  maxLength={SHELF_LIFE_NAME_MAX}
+                  autoComplete="off"
+                />
+              </Field>
+              <div className={styles.searchActions}>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  busy={workspace.listFetching}
+                >
+                  {workspace.listFetching ? null : <AdminIcon name="search" />}
+                  {t("shelfLife.search.action")}
+                </Button>
+                {workspace.query === "" &&
+                workspace.searchInput === "" ? null : (
+                  <Button variant="ghost" onClick={workspace.clearSearch}>
+                    {t("shelfLife.search.clear")}
+                  </Button>
+                )}
+              </div>
+            </form>
+          )}
+          {workspace.hasChanges && showSearch ? (
+            <p className={styles.hint}>{t("shelfLife.draft.kept")}</p>
+          ) : null}
           {workspace.listError !== null ? (
             <div className={styles.errorBlock} role="alert">
               <p>{t("shelfLife.loadFailed")}</p>
@@ -122,29 +135,35 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
                 onRun={workspace.retryList}
               />
             </div>
+          ) : !workspace.listLoading &&
+            !paged &&
+            workspace.items.length === 0 ? (
+            <p role="status" className={styles.muted}>
+              {t(workspace.query ? "shelfLife.emptySearch" : "shelfLife.empty")}
+            </p>
           ) : (
             <DataTable
               label={t("shelfLife.list.title")}
               loading={workspace.listLoading}
               loadingLabel={t("shelfLife.loading")}
-              emptyLabel={
-                workspace.query === ""
-                  ? t("shelfLife.empty")
-                  : t("shelfLife.emptySearch")
-              }
+              emptyLabel={t("shelfLife.emptyPage")}
               rows={workspace.items}
               getRowId={(row) => row.itemName}
               columns={buildListColumns(workspace, t)}
-              pagination={{
-                previousCursor:
-                  workspace.page > 1 ? String(workspace.page - 1) : null,
-                nextCursor: workspace.nextCursor,
-                onPrevious: workspace.goPrevious,
-                onNext: workspace.goNext,
-                summary: formatMessage(t("shelfLife.page"), {
-                  page: workspace.page,
-                }),
-              }}
+              {...(paged
+                ? {
+                    pagination: {
+                      previousCursor:
+                        workspace.page > 1 ? String(workspace.page - 1) : null,
+                      nextCursor: workspace.nextCursor,
+                      onPrevious: workspace.goPrevious,
+                      onNext: workspace.goNext,
+                      summary: formatMessage(t("shelfLife.page"), {
+                        page: workspace.page,
+                      }),
+                    },
+                  }
+                : {})}
             />
           )}
           {workspace.listError === null && !workspace.listLoading ? (
@@ -154,9 +173,7 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
           ) : null}
         </PageSection>
 
-        {workspace.canManage || workspace.hasChanges ? (
-          <DraftSection workspace={workspace} />
-        ) : null}
+        {showDraft ? <DraftSection workspace={workspace} /> : null}
       </div>
 
       <ConfirmDialog
@@ -168,11 +185,16 @@ function CatalogEditor({ organization }: { readonly organization: string }) {
         error={null}
       >
         {workspace.deleteFlow.prepared === null ? null : (
-          <p>
-            {formatMessage(t("shelfLife.delete.description"), {
-              item: workspace.deleteFlow.prepared.itemName,
-            })}
-          </p>
+          <>
+            <p>
+              {formatMessage(t("shelfLife.delete.description"), {
+                item: workspace.deleteFlow.prepared.itemName,
+              })}
+            </p>
+            {workspace.draft.edits.has(
+              workspace.deleteFlow.prepared.itemName,
+            ) && <p>{t("shelfLife.delete.discardsEdit")}</p>}
+          </>
         )}
       </ConfirmDialog>
       {workspace.exitConfirmation}
@@ -209,7 +231,7 @@ function buildListColumns(workspace: Workspace, t: (key: string) => string) {
         const deleted = workspace.draft.deletions.has(row.itemName);
         const value = edit?.shelfLife ?? row.shelfLife;
         if (!workspace.canManage || deleted) {
-          return <span className={styles.valueText}>{value}</span>;
+          return <span className={styles.valueText}>{row.shelfLife}</span>;
         }
 
         const issue = workspace.validation.editIssues.get(row.itemName);
@@ -254,7 +276,15 @@ function buildListColumns(workspace: Workspace, t: (key: string) => string) {
           <div className={styles.rowActions}>
             <ActionButton
               label={t(deleted ? "shelfLife.undoDelete" : "shelfLife.delete")}
-              variant="secondary"
+              variant={deleted ? "secondary" : "danger"}
+              aria-label={formatMessage(
+                t(
+                  deleted
+                    ? "shelfLife.undoDeleteLabel"
+                    : "shelfLife.deleteLabel",
+                ),
+                { item: row.itemName },
+              )}
               disabled={workspace.locked}
               onRun={
                 deleted
@@ -262,6 +292,17 @@ function buildListColumns(workspace: Workspace, t: (key: string) => string) {
                   : () => workspace.requestDelete(row)
               }
             />
+            {workspace.draft.edits.has(row.itemName) && (
+              <ActionButton
+                label={t("shelfLife.draft.undo")}
+                aria-label={formatMessage(t("shelfLife.undoEditLabel"), {
+                  item: row.itemName,
+                })}
+                variant="ghost"
+                disabled={workspace.locked}
+                onRun={() => workspace.undoEdit(row.itemName)}
+              />
+            )}
           </div>
         );
       },
@@ -382,43 +423,70 @@ function AdditionsSection({ workspace }: { readonly workspace: Workspace }) {
 function DraftSection({ workspace }: { readonly workspace: Workspace }) {
   const { t } = useText();
   const result = workspace.saveResult;
+  const reviewDraft =
+    workspace.hasChanges &&
+    workspace.conflict === null &&
+    !workspace.checkFailed &&
+    !workspace.conflictChecking;
+  const valuesMatch =
+    workspace.unconfirmed &&
+    workspace.conflict?.entries.every(
+      (entry) => entry.serverValue === entry.draftValue,
+    );
   // 当前页已显示字段错误时不再在清单里重复一遍
   const namesOnPage = new Set(workspace.items.map((item) => item.itemName));
 
   return (
     <PageSection
-      className={workspace.hasChanges || result ? styles.dock! : ""}
+      className={styles.dock!}
       actions={
         <div className={styles.actions}>
-          <ActionButton
-            label={t("shelfLife.save")}
-            busy={workspace.saving}
-            disabled={!workspace.canSave || !workspace.canManage}
-            {...(workspace.saveDisabledReason === null
-              ? {}
-              : { disabledReason: t(workspace.saveDisabledReason) })}
-            onRun={workspace.save}
-          />
-          <ActionButton
-            label={t("shelfLife.cancel")}
-            variant="secondary"
-            disabled={!workspace.hasChanges || workspace.saving}
-            onRun={workspace.requestCancel}
-          />
+          {workspace.hasChanges && workspace.canManage && !valuesMatch && (
+            <ActionButton
+              label={t("shelfLife.save")}
+              busy={workspace.saving}
+              disabled={!workspace.canSave}
+              {...(workspace.saveDisabledReason === null
+                ? {}
+                : { disabledReason: t(workspace.saveDisabledReason) })}
+              onRun={workspace.save}
+            />
+          )}
+          {workspace.hasChanges && (
+            <ActionButton
+              label={t("shelfLife.cancel")}
+              variant="secondary"
+              disabled={workspace.saving}
+              onRun={workspace.requestCancel}
+            />
+          )}
+          {(result || workspace.notice) && (
+            <ActionButton
+              label={t("shelfLife.dismiss")}
+              variant="ghost"
+              onRun={workspace.dismissNotice}
+            />
+          )}
         </div>
       }
-      title={result ? t("shelfLife.savedTitle") : t("shelfLife.draft.title")}
-      description={
+      title={t(
         result
-          ? ""
-          : formatMessage(t("shelfLife.draft.summary"), {
+          ? "shelfLife.savedTitle"
+          : workspace.hasChanges
+            ? "shelfLife.draft.title"
+            : "shelfLife.reloadedTitle",
+      )}
+      {...(workspace.hasChanges
+        ? {
+            description: formatMessage(t("shelfLife.draft.summary"), {
               added: workspace.counts.added,
               updated: workspace.counts.updated,
               removed: workspace.counts.removed,
-            })
-      }
+            }),
+          }
+        : {})}
     >
-      {workspace.hasChanges ? (
+      {reviewDraft ? (
         <details>
           <summary>{t("shelfLife.review")}</summary>
           <ul className={styles.changeList}>
@@ -445,14 +513,15 @@ function DraftSection({ workspace }: { readonly workspace: Workspace }) {
             ))}
           </ul>
         </details>
-      ) : result === null ? (
-        <p className={styles.muted}>{t("shelfLife.draft.empty")}</p>
       ) : null}
 
-      {workspace.hasChanges && (
+      {reviewDraft && workspace.canManage && (
         <p className={styles.note}>{t("shelfLife.history.note")}</p>
       )}
 
+      {workspace.saveDisabledReason === "shelfLife.save.disabled.invalid" && (
+        <p className={styles.error}>{t(workspace.saveDisabledReason)}</p>
+      )}
       {workspace.validation.tooLarge && !workspace.validation.tooMany && (
         <p className={styles.error} role="alert">
           {t("shelfLife.save.disabled.tooLarge")}
@@ -473,10 +542,15 @@ function DraftSection({ workspace }: { readonly workspace: Workspace }) {
           {t(workspace.saveErrorKey)}
         </p>
       )}
-      {workspace.conflictErrorKey === null ? null : (
-        <p className={styles.error} role="alert">
-          {t(workspace.conflictErrorKey)}
-        </p>
+      {workspace.checkFailed && (
+        <div className={styles.errorBlock} role="alert">
+          <p>{t("shelfLife.checkFailed")}</p>
+          <ActionButton
+            variant="secondary"
+            label={t("shelfLife.checkAgain")}
+            onRun={workspace.retryCheck}
+          />
+        </div>
       )}
       {workspace.conflictChecking ? (
         <p className={styles.notice} role="status">
@@ -503,10 +577,23 @@ function DraftSection({ workspace }: { readonly workspace: Workspace }) {
         </div>
       )}
 
-      {workspace.conflict === null ? null : (
+      {workspace.conflict === null ? null : valuesMatch ? (
+        <div className={styles.actions}>
+          <p role="status">{t("shelfLife.matches")}</p>
+          <ActionButton
+            label={t("shelfLife.acceptValues")}
+            onRun={workspace.reloadConflict}
+          />
+        </div>
+      ) : (
         <div className={styles.conflict}>
           <ConflictPanel
-            description={t("shelfLife.conflict.description")}
+            {...(workspace.unconfirmed
+              ? {
+                  title: t("shelfLife.unconfirmed"),
+                  description: t("shelfLife.unconfirmedDetail"),
+                }
+              : { description: t("shelfLife.conflict.description") })}
             fields={workspace.conflict.entries.map((entry) => ({
               key: entry.itemName,
               label: entry.itemName,
@@ -520,7 +607,11 @@ function DraftSection({ workspace }: { readonly workspace: Workspace }) {
             onResubmit={workspace.resubmitConflict}
             reloading={workspace.reloading}
             resubmitting={workspace.resubmitting}
-            disabled={workspace.saving || workspace.conflictChecking}
+            disabled={
+              !workspace.canManage ||
+              workspace.saving ||
+              workspace.conflictChecking
+            }
           />
         </div>
       )}

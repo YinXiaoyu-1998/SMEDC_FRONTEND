@@ -208,7 +208,13 @@ describe("共享技能", () => {
     vi.stubGlobal("fetch", fetchMock);
     showDirectory();
     await screen.findByText("本组织还没有共享技能。");
+    expect(screen.queryByRole("search")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "上传技能" }));
+    expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("技能 ZIP"), {
+      target: { files: [new File([], "empty.zip")] },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("所选文件为空");
     expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
     const oversized = new File([], "大文件.zip");
     Object.defineProperty(oversized, "size", { value: 50_000_001 });
@@ -225,6 +231,7 @@ describe("共享技能", () => {
     const file = uploadFile("上传并共享");
     const error = await screen.findByRole("alert");
     expect(error).toHaveTextContent("至少有 501 个文件，最多允许 500 个文件");
+    expect(screen.getByRole("button", { name: "上传并共享" })).toBeDisabled();
     const call = fetchMock.mock.calls.find(
       ([, init]) => init?.method === "POST",
     );
@@ -234,9 +241,34 @@ describe("共享技能", () => {
     valid = true;
     uploadFile("上传并共享");
     await screen.findByText("格式校验通过，技能已共享。");
+    fireEvent.click(screen.getByRole("button", { name: "关闭提示" }));
+    expect(screen.queryByText("格式校验通过，技能已共享。")).toBeNull();
     expect(
       await screen.findByRole("heading", { name: shared.name }),
     ).toBeVisible();
+  });
+
+  it("撤下结果未知时刷新目录，阻止重复确认", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+      if (init?.method === "DELETE") throw new TypeError("network");
+      return jsonResponse({ skills: [shared] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    showDirectory();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "撤下 · stock-check" }),
+    );
+    const confirm = await screen.findByRole("button", { name: "确认撤下" });
+    fireEvent.click(confirm);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "未能确认操作结果",
+    );
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE"),
+    ).toHaveLength(1);
+    expect(fetchMock.mock.calls.at(-1)?.[1]?.method).toBe("GET");
   });
 
   it("同名冲突停留在上传弹窗并显示服务端提示", async () => {
