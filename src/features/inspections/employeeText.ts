@@ -112,6 +112,10 @@ const messages = {
   remove: ["移除", "Remove"],
   undo: ["撤销", "Undo"],
   clearPhotos: ["清空照片", "Clear photos"],
+  pendingRequired: [
+    "已补 {count} 项必填答案，尚未保存。",
+    "{count} required answers added but not saved.",
+  ],
   pending: ["待保存", "Unsaved"],
   photo: ["照片", "Photo"],
   reusePhoto: ["复用照片", "Reuse a photo"],

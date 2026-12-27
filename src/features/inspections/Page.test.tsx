@@ -673,7 +673,7 @@ it("creates a sheet and recovers a lost staged photo without losing the other an
   expect(
     await screen.findByRole("img", { name: "cold-room.png" }),
   ).toHaveAttribute("src", `/api/web/v1/inspections/photos/${photoId}`);
-  expect(screen.getByText("缺少 1 项必填答案")).toBeInTheDocument();
+  expect(screen.getByText("已补 1 项必填答案，尚未保存。")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "保存答案" }));
   expect(
@@ -1060,4 +1060,11 @@ it("定位未补答案会展开后面的题并将焦点交给对应输入框", a
   expect(
     await screen.findByRole("textbox", { name: "现场说明 20" }),
   ).toHaveFocus();
+  const answer = screen.getByRole("textbox", { name: "现场说明 20" });
+  fireEvent.change(answer, { target: { value: "已核对" } });
+  expect(screen.getByText("已补 1 项必填答案，尚未保存。")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "定位待补项" })).toBeNull();
+  expect(screen.queryByText("待补")).toBeNull();
+  fireEvent.change(answer, { target: { value: "" } });
+  expect(screen.getByRole("button", { name: "定位待补项" })).toBeEnabled();
 });

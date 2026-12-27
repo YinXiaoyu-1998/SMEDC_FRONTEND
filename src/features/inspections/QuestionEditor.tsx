@@ -75,7 +75,9 @@ export function QuestionEditor(props: QuestionEditorProps) {
             {missing.has(component.componentId) && (
               <span className={styles.missing}>{t("missingRequired")}</span>
             )}
-            {draft && <span>{t("pending")}</span>}
+            {draft && !missing.has(component.componentId) && (
+              <span>{t("pending")}</span>
+            )}
           </span>
         );
 

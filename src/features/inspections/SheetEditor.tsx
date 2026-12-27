@@ -138,7 +138,7 @@ export function SheetEditor({
   // 用问卷自己的顺序定位。目标超出当前显示范围时，先展开到所在题。
   function locateMissing() {
     if (!sheet) return;
-    const missing = sheet.missingRequired;
+    const missing = remaining;
     const previous = missing.findIndex(
       (item) => item.componentId === lastMissing.current,
     );
@@ -174,6 +174,24 @@ export function SheetEditor({
     (error.code === "INSPECTION_PHOTO_NOT_AVAILABLE" ||
       (error.code === "INSPECTION_INVALID" &&
         entries.some(({ draft }) => draft.kind === "append")));
+  // 草稿只影响下一项定位，正式进度和评分仍以保存回执为准。
+  const filledHere = new Set(
+    changes
+      .filter(
+        (change) =>
+          change.op === "fill" ||
+          change.op === "set" ||
+          (change.op === "appendPhotos" && !showPhotosError),
+      )
+      .map((change) => change.componentId),
+  );
+  const remaining =
+    sheet?.missingRequired.filter(
+      (item) => !filledHere.has(item.componentId),
+    ) ?? [];
+  const missingIds = new Set(remaining.map((item) => item.componentId));
+  const pendingRequired =
+    (sheet?.missingRequired.length ?? 0) - remaining.length;
   const invalid = entries.some(
     ({ draft, component }) =>
       (draft.kind === "scalar" &&
@@ -420,10 +438,18 @@ export function SheetEditor({
             <div>
               <h2>{sheet.templateTitle}</h2>
               <SheetTarget sheet={sheet} />
-              <Summary data={sheet} />
-              {sheet.missingRequiredCount > 0 && (
+              {pendingRequired ? (
+                <p role="status">
+                  {t("pendingRequired", { count: pendingRequired })}
+                </p>
+              ) : (
+                <Summary data={sheet} />
+              )}
+              {sheet.missingRequiredCount > pendingRequired && (
                 <p className={styles.missing}>
-                  {t("missing", { count: sheet.missingRequiredCount })}
+                  {t("missing", {
+                    count: sheet.missingRequiredCount - pendingRequired,
+                  })}
                 </p>
               )}
             </div>
@@ -556,7 +582,7 @@ export function SheetEditor({
           )}
           {canFill && (
             <div className={styles.writeActions}>
-              {sheet.missingRequired.length > 0 && (
+              {remaining.length > 0 && (
                 <ActionButton
                   label={t("locateMissing")}
                   variant="secondary"
@@ -594,13 +620,7 @@ export function SheetEditor({
                 key={question.questionId}
                 question={question}
                 edits={edits}
-                missing={
-                  new Set(
-                    sheet.missingRequired
-                      .filter((item) => item.questionId === question.questionId)
-                      .map((item) => item.componentId),
-                  )
-                }
+                missing={missingIds}
                 canFill={canFill}
                 disabled={disabled || !!review || !!attempt || !!remote.error}
                 uploading={uploading}
