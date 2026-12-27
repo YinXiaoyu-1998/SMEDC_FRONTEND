@@ -62,7 +62,7 @@ export function Evidence({
               {punch.excluded ? " · " + t("workforce.excluded") : ""}
               {punch.reviewed === true ? " · " + t("workforce.reviewed") : ""}
               {punch.matched ? " · " + boundaryText(punch.matched, t) : ""}
-              {punch.businessDate === null
+              {punch.businessDate === null && !punch.reviewed && !punch.excluded
                 ? " · " + t("workforce.issue.outside")
                 : ""}
             </span>

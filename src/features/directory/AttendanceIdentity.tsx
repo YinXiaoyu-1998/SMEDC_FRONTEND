@@ -285,7 +285,24 @@ export function AttendanceIdentity({
         error={null}
       >
         <p>
-          {formatMessage(t("workforce.binding.confirm"), { employee: name })}
+          {formatMessage(t("workforce.binding.confirm"), { employee: name })}{" "}
+          {flow.prepared?.action === "pair_wecom"
+            ? t("workforce.binding.createCode")
+            : flow.prepared?.action === "unbind_wecom"
+              ? t(
+                  identity?.wecom === "pending"
+                    ? "workforce.binding.revokeCode"
+                    : "workforce.binding.unlink",
+                ) +
+                " · " +
+                t("workforce.binding.wecom")
+              : t(
+                  destructive
+                    ? "workforce.binding.unlink"
+                    : "workforce.binding.link",
+                ) +
+                " · " +
+                t("workforce.binding.account")}
         </p>
         {flow.prepared?.action === "bind_account" &&
           flow.prepared.userAccountId && (

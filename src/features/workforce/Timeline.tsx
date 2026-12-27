@@ -236,14 +236,14 @@ export function Timeline({
   onEdit: (employee: ScheduleEmployee, index: number) => void;
   onInvalid: () => void;
 }) {
-  const { t } = useText();
+  const { t, locale } = useText();
   const markers = [bounds.start];
   for (
     let hour = Math.floor(bounds.start / 60) * 60 + 60;
     hour < bounds.end;
     hour += 60
   )
-    if (hour - bounds.start >= 30 && bounds.end - hour >= 30)
+    if (hour - bounds.start >= 90 && bounds.end - hour >= 90)
       markers.push(hour);
   markers.push(bounds.end);
   const shiftsById = new Map(shifts.map((shift) => [shift.employeeUid, shift]));
@@ -261,7 +261,11 @@ export function Timeline({
           style={
             {
               "--timeline-rail-width":
-                ((bounds.end - bounds.start) / 60) * 2.5 + "rem",
+                Math.max(
+                  9,
+                  ((bounds.end - bounds.start) / 60) *
+                    (locale === "en" ? 3.8 : 2.75),
+                ) + "rem",
             } as CSSProperties
           }
         >

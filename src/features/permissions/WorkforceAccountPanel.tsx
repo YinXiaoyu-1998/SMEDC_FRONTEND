@@ -262,6 +262,15 @@ function StoreAccessEditor({
       >
         {flow.prepared && (
           <dl className={styles.stack}>
+            <dt>{t("workforce.enterprise")}</dt>
+            <dd>
+              {
+                scope.bundle.enterprises.find(
+                  (e) => e.enterpriseKey === enterpriseKey,
+                )?.enterpriseName
+              }{" "}
+              · {account.displayName}
+            </dd>
             <dt>{t("ui.conflict.server")}</dt>
             <dd>{names(flow.prepared.data.storeIds)}</dd>
             <dt>{t("ui.conflict.draft")}</dt>
