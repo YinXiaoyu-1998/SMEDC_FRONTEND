@@ -21,6 +21,7 @@ import type { WorkforceResult } from "./api";
 
 const day = "2026-12-27";
 const employeeUid = "d10c23ac-ed82-42b1-9462-aeb7865c13eb";
+const movedEmployeeUid = "305404c7-957f-491d-bbc8-8951f7eac075";
 const departmentId = "23bb5483-6eb4-4d12-86a3-96ba7596f506";
 const storeId = "06ba07b2-59bf-49ab-be19-6f50b8443a79";
 const punchId = "ae1b8e68-1bb3-4f8c-a9a3-f2846d6f78b3";
@@ -54,13 +55,17 @@ function installApi({
   own = true,
   unknownFirstPunch = false,
   attendance,
+  previousAttendance,
+  initialSchedule = schedule,
 }: {
   management?: boolean;
   own?: boolean;
   unknownFirstPunch?: boolean;
   attendance?: WorkforceResult<"attendance">;
+  previousAttendance?: WorkforceResult<"attendance">;
+  initialSchedule?: WorkforceResult<"schedule">;
 } = {}) {
-  let current = { ...schedule };
+  let current = { ...initialSchedule };
   let currentAttendance = attendance;
   let fallible = unknownFirstPunch;
   const queries: WorkforceQueryBody[] = [];
@@ -97,7 +102,9 @@ function installApi({
         queries.push(query);
         if (query.action === "schedule") return jsonResponse(current);
         if (query.action === "mine") return jsonResponse(mine);
-        if (query.action === "attendance")
+        if (query.action === "attendance") {
+          if (previousAttendance?.day === query.day)
+            return jsonResponse(previousAttendance);
           return currentAttendance
             ? jsonResponse(currentAttendance)
             : jsonResponse(
@@ -106,6 +113,7 @@ function installApi({
                 },
                 403,
               );
+        }
       }
       if (path.endsWith("/workforce/command")) {
         const command = workforceCommandBodySchema.parse(body);
@@ -245,6 +253,46 @@ describe("Workforce public web routes", () => {
     expect(commands).toEqual([]);
   });
 
+  it("allows explicit removal of an unavailable employee from a saved draft", async () => {
+    const activeShift = {
+      employeeUid,
+      rest: false,
+      segments: [{ start: 540, end: 720 }],
+    };
+    const { commands } = installApi({
+      initialSchedule: {
+        ...schedule,
+        version: 3,
+        draft: [activeShift, { ...activeShift, employeeUid: movedEmployeeUid }],
+      },
+    });
+    renderApp({
+      session: employeeSession,
+      initialEntries: ["/workforce/schedule"],
+    });
+    const remove = await screen.findByRole("button", {
+      name: "移除排班 · " + movedEmployeeUid,
+    });
+    expect(screen.getByRole("button", { name: "发布班表" })).toBeDisabled();
+    expect(commands).toEqual([]);
+    fireEvent.click(remove);
+    fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
+    await waitFor(() =>
+      expect(commands).toEqual([
+        {
+          action: "save_draft",
+          enterpriseKey: "one",
+          storeId,
+          day,
+          expectedVersion: 3,
+          shifts: [activeShift],
+        },
+      ]),
+    );
+    expect(await screen.findByText("排班草稿已保存")).toBeVisible();
+    expect(screen.getByRole("button", { name: "发布班表" })).toBeEnabled();
+  });
+
   it("reuses the original punch request after a network failure for an employee without store management access", async () => {
     const { commands } = installApi({
       management: false,
@@ -362,6 +410,120 @@ describe("Workforce public web routes", () => {
       expect(screen.queryByRole("dialog", { name: "核对打卡" })).toBeNull(),
     );
     expect(screen.queryByText("09:10", { exact: true })).toBeNull();
+  });
+
+  it("assigns an outside punch to the prior business day's published boundary", async () => {
+    const late = attendanceWithIssue("late");
+    const unplanned = attendanceWithIssue("unplanned");
+    const previousDay = "2026-12-26";
+    const { commands, queries } = installApi({
+      own: false,
+      attendance: {
+        ...unplanned,
+        entries: [
+          {
+            ...unplanned.entries[0]!,
+            punches: [
+              {
+                ...unplanned.entries[0]!.punches[0]!,
+                at: "2026-12-26T17:01:00Z",
+                businessDate: null,
+              },
+            ],
+          },
+        ],
+      },
+      previousAttendance: {
+        ...late,
+        day: previousDay,
+        version: 11,
+        entries: [
+          {
+            ...late.entries[0]!,
+            segments: [{ ...late.entries[0]!.segments[0]!, end: 1500 }],
+          },
+        ],
+      },
+    });
+    renderApp({
+      session: employeeSession,
+      initialEntries: ["/workforce/attendance"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "核对打卡" }));
+    const drawer = await screen.findByRole("dialog", { name: "核对打卡" });
+    fireEvent.change(within(drawer).getByLabelText("核对操作"), {
+      target: { value: "assign" },
+    });
+    expect(
+      queries.map((query) => query.action === "attendance" && query.day),
+    ).not.toContain(previousDay);
+    fireEvent.change(within(drawer).getByLabelText("关联营业日"), {
+      target: { value: previousDay },
+    });
+    fireEvent.change(await within(drawer).findByLabelText("关联班段边界"), {
+      target: { value: "end-1500" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("理由"), {
+      target: { value: "已核对上一营业日收档" },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(commands).toEqual([
+        {
+          action: "review_punch",
+          enterpriseKey: "one",
+          storeId,
+          day: previousDay,
+          punchId,
+          expectedVersion: 11,
+          reason: "已核对上一营业日收档",
+          review: { kind: "assign", edge: "end", minute: 1500 },
+        },
+      ]),
+    );
+  });
+
+  it("explains a self-approval restriction when the personal identity has changed", async () => {
+    const correctionId = "62c733cf-5026-4f90-bd66-2886dc89cb57";
+    const { commands } = installApi({
+      own: false,
+      attendance: {
+        ...attendanceWithIssue("late"),
+        corrections: [
+          {
+            ...schedule.employees[0]!,
+            id: correctionId,
+            day,
+            edge: "start",
+            minute: 540,
+            proposedAt: clock,
+            reason: "补录上班卡",
+            status: "pending",
+            submittedAt: clock,
+            submittedBy: "孙文",
+            reviewedBy: null,
+            reviewedAt: null,
+            comment: null,
+            evidenceVersion: "1",
+            stale: false,
+            canApprove: false,
+            verifiedMinutes: null,
+            projectedMinutes: null,
+            segments: [],
+            punches: [],
+          },
+        ],
+      },
+    });
+    renderApp({
+      session: employeeSession,
+      initialEntries: ["/workforce/attendance?request=" + correctionId],
+    });
+    const drawer = await screen.findByRole("dialog", { name: "补卡申请" });
+    expect(within(drawer).getByText("不能审批本人的考勤。")).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "通过" })).toBeDisabled();
+    expect(within(drawer).getByRole("button", { name: "驳回" })).toBeEnabled();
+    expect(commands).toEqual([]);
   });
 });
 

@@ -227,6 +227,10 @@ function ScheduleEditor({
   const employeeNames = new Map(
     data.employees.map(({ employeeUid, name }) => [employeeUid, name]),
   );
+  const unavailable = current.filter(
+    ({ employeeUid }) => !employeeNames.has(employeeUid),
+  );
+  const hasUnavailable = unavailable.length > 0;
   const departments = [
     ...new Map(
       data.employees.map(({ departmentId, departmentName }) => [
@@ -480,6 +484,7 @@ function ScheduleEditor({
     !locked &&
     !dirty &&
     !invalid &&
+    !hasUnavailable &&
     !conflict &&
     (data.draft !== null || data.published !== null) &&
     (publishedDiff.length > 0 || windowChanged || data.published === null);
@@ -506,7 +511,9 @@ function ScheduleEditor({
               label={t("workforce.saveDraft")}
               variant="secondary"
               busy={saving}
-              disabled={locked || !dirty || conflict || invalid}
+              disabled={
+                locked || !dirty || conflict || invalid || hasUnavailable
+              }
               onRun={() => void saveDraft()}
             />
             <ActionButton
@@ -583,8 +590,40 @@ function ScheduleEditor({
             fields={diff(baseline, current, employeeNames, t)}
             onReload={clearDraft}
             onResubmit={() => void saveDraft()}
-            disabled={locked || invalid}
+            disabled={locked || invalid || hasUnavailable}
           />
+        )}
+        {hasUnavailable && (
+          <div className={styles.reviewSummary}>
+            <p role="status">{t("workforce.unavailableShifts")}</p>
+            <ul className={styles.list}>
+              {unavailable.map((shift) => (
+                <li key={shift.employeeUid} className={styles.actions}>
+                  <span>
+                    {shift.employeeUid} · {shiftText(shift, t)}
+                  </span>
+                  <ActionButton
+                    label={t("workforce.removeUnavailableShift")}
+                    aria-label={
+                      t("workforce.removeUnavailableShift") +
+                      " · " +
+                      shift.employeeUid
+                    }
+                    variant="secondary"
+                    disabled={locked}
+                    onRun={() =>
+                      change(
+                        current.filter(
+                          ({ employeeUid }) =>
+                            employeeUid !== shift.employeeUid,
+                        ),
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {!!data.employees.length && (
           <div className={styles.fields}>
@@ -715,7 +754,7 @@ function ScheduleEditor({
           <ActionButton
             label={t("workforce.saveTemplate")}
             variant="secondary"
-            disabled={locked || !current.length || invalid}
+            disabled={locked || !current.length || invalid || hasUnavailable}
             onRun={() => {
               setTemplateName("");
               void templateFlow.request();
@@ -824,6 +863,7 @@ function ScheduleEditor({
         confirmDisabled={
           lockedUnknown ||
           fetching ||
+          hasUnavailable ||
           isWorkforceConflict(publishFlow.error) ||
           publishFlow.prepared?.expectedVersion !== data.version ||
           publishFlow.prepared?.windowVersion !== data.window.version
@@ -885,7 +925,9 @@ function ScheduleEditor({
         flow={templateFlow}
         title={t("workforce.saveTemplate")}
         confirmLabel={t("workforce.saveTemplate")}
-        confirmDisabled={!templateName.trim() || lockedUnknown}
+        confirmDisabled={
+          !templateName.trim() || lockedUnknown || hasUnavailable
+        }
         cancelLabel={t("workforce.cancel")}
         error={null}
       >

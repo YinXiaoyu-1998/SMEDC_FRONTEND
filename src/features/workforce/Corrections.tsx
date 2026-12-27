@@ -194,7 +194,12 @@ export function CorrectionDetails({
     : context.data?.enterprises.find(
         ({ enterpriseKey }) => enterpriseKey === scope?.enterpriseKey,
       );
-  const own = enterprise?.self?.employeeUid === correction.employeeUid;
+  const own =
+    enterprise?.self?.employeeUid === correction.employeeUid ||
+    (scope !== undefined &&
+      pending &&
+      !correction.stale &&
+      !correction.canApprove);
   const allowedStore =
     enterprise?.stores.some(({ storeId }) => storeId === scope?.storeId) ===
     true;

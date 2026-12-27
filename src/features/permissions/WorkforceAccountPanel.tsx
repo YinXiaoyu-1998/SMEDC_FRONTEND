@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PermissionAccount } from "@/api/permissions";
+import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
@@ -154,10 +155,19 @@ function StoreAccessEditor({
   const conflict =
     dirty && draft !== null && draft.baseVersion !== data?.version;
   const stores = data?.stores ?? [];
+  const storeNames = new Map(
+    stores.map(({ storeId, name }) => [storeId, name]),
+  );
+  const inactive = selected.filter((id) => !storeNames.has(id));
+  const storeLabel = (id: string) =>
+    storeNames.get(id) ??
+    formatMessage(t("workforce.permission.inactiveStore"), { id });
   const names = (ids: readonly string[]) =>
-    ids
-      .map((id) => stores.find(({ storeId }) => id === storeId)?.name ?? id)
-      .join(" · ") || t("permissions.storeProfile.none");
+    ids.map(storeLabel).join(" · ") || t("permissions.storeProfile.none");
+  const changeStores = (storeIds: string[]) => {
+    if (data)
+      setDraft({ storeIds, baseVersion: draft?.baseVersion ?? data.version });
+  };
   const flow = useConfirmFlow({
     prepare: () => (data ? { data, storeIds: [...selected] } : null),
     submit: async (
@@ -210,13 +220,39 @@ function StoreAccessEditor({
                 label: name,
               }))}
               disabled={account.disabled || submitting || query.isFetching}
-              onChange={(storeIds) =>
-                setDraft({
-                  storeIds,
-                  baseVersion: draft?.baseVersion ?? data.version,
-                })
-              }
+              onChange={changeStores}
             />
+            {inactive.length > 0 && (
+              <div className={styles.stack}>
+                <p className={styles.hint}>
+                  {t("workforce.permission.inactiveHint")}
+                </p>
+                <ul>
+                  {inactive.map((id) => (
+                    <li key={id} className={styles.actions}>
+                      <span>{storeLabel(id)}</span>
+                      <ActionButton
+                        label={t("workforce.permission.removeInactive")}
+                        aria-label={
+                          t("workforce.permission.removeInactive") +
+                          " · " +
+                          storeLabel(id)
+                        }
+                        variant="secondary"
+                        disabled={
+                          account.disabled || submitting || query.isFetching
+                        }
+                        onRun={() =>
+                          changeStores(
+                            selected.filter((selectedId) => selectedId !== id),
+                          )
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {conflict ? (
               <ConflictPanel
                 fields={[

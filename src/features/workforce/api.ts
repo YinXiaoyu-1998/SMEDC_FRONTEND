@@ -79,6 +79,7 @@ export async function readWorkforce<Body extends WorkforceQueryBody>(
 export function useWorkforceQuery<Body extends WorkforceQueryBody>(
   client: WorkforceClient,
   body: Body,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: [
@@ -88,6 +89,7 @@ export function useWorkforceQuery<Body extends WorkforceQueryBody>(
       body,
     ],
     queryFn: ({ signal }) => readWorkforce(client, body, signal),
+    enabled,
     gcTime: 0,
     retry: false,
   });

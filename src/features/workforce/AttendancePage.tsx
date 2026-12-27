@@ -29,6 +29,7 @@ import {
   type Punch,
 } from "./attendance";
 import { WorkforceError, WorkforceReadState } from "./Feedback";
+import { dayMinutes, minuteInDay, shiftDate } from "./schedule";
 import { formatShanghai } from "./text";
 import styles from "./Workforce.module.css";
 
@@ -316,7 +317,11 @@ function ReviewPunch({
         ? "acknowledge"
         : "exclude",
   );
-  const [boundaryIndex, setBoundaryIndex] = useState("");
+  const [assignPreviousDay, setAssignPreviousDay] = useState(false);
+  const [assignment, setAssignment] = useState<{
+    boundaryKey: string;
+    version: number;
+  } | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -328,16 +333,45 @@ function ReviewPunch({
   });
   const [baseSnapshot] = useState(snapshot);
   const stale = snapshot !== baseSnapshot;
-  const boundaries: Boundary[] = entry.segments.flatMap((segment) => [
+  const previousDay = shiftDate(scope.day, -1);
+  const localMinute = minuteInDay(scope.day, punch.at);
+  const canAssignPreviousDay =
+    punch.businessDate === null &&
+    previousDay >= "1000-01-01" &&
+    localMinute >= 0 &&
+    localMinute < dayMinutes;
+  const usePreviousDay =
+    kind === "assign" && canAssignPreviousDay && assignPreviousDay;
+  const previous = useWorkforceQuery(
+    client,
+    { ...scope, action: "attendance", day: previousDay },
+    usePreviousDay,
+  );
+  const previousEntry = previous.isError
+    ? undefined
+    : previous.data?.entries.find(
+        ({ employeeUid }) => employeeUid === entry.employeeUid,
+      );
+  const targetVersion = usePreviousDay ? previous.data?.version : version;
+  const targetSegments = usePreviousDay
+    ? (previousEntry?.segments ?? [])
+    : entry.segments;
+  const boundaries: Boundary[] = targetSegments.flatMap((segment) => [
     { edge: "start", minute: segment.start },
     { edge: "end", minute: segment.end },
   ]);
-  const boundary = boundaryIndex
-    ? boundaries[Number(boundaryIndex)]
-    : undefined;
+  const boundaryKey = ({ edge, minute }: Boundary) => edge + "-" + minute;
+  const boundary = boundaries.find(
+    (item) => boundaryKey(item) === assignment?.boundaryKey,
+  );
+  const selectedBoundaryIsCurrent =
+    boundary !== undefined && assignment?.version === targetVersion;
+  const validAssignment =
+    selectedBoundaryIsCurrent &&
+    (!usePreviousDay || (!previous.isError && !previous.isFetching));
   const valid =
     reason.trim().length > 0 &&
-    (kind !== "assign" || boundary !== undefined) &&
+    (kind !== "assign" || validAssignment) &&
     (kind !== "acknowledge" || supportsAcknowledgement) &&
     !stale &&
     !isWorkforceConflict(error) &&
@@ -350,7 +384,13 @@ function ReviewPunch({
           ? null
           : { kind, ...boundary }
         : { kind };
-    if (!valid || lock.current || review === null) return;
+    if (
+      !valid ||
+      lock.current ||
+      review === null ||
+      targetVersion === undefined
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -358,9 +398,10 @@ function ReviewPunch({
       await commandWorkforce(client, {
         ...scope,
         action: "review_punch",
+        day: usePreviousDay ? previousDay : scope.day,
         punchId: punch.id,
         reason: reason.trim(),
-        expectedVersion: version,
+        expectedVersion: targetVersion,
         review,
       });
       await onSaved();
@@ -397,8 +438,10 @@ function ReviewPunch({
               next === "assign" ||
               next === "exclude" ||
               next === "acknowledge"
-            )
+            ) {
               setKind(next);
+              setAssignment(null);
+            }
           }}
         >
           {supportsAcknowledgement && (
@@ -406,7 +449,7 @@ function ReviewPunch({
           )}
           <option value="exclude">{t("workforce.excludeCard")}</option>
           <option value="reset">{t("workforce.resetMatch")}</option>
-          {boundaries.length > 0 && (
+          {(entry.segments.length > 0 || canAssignPreviousDay) && (
             <option value="assign">{t("workforce.assignCard")}</option>
           )}
         </select>
@@ -415,20 +458,68 @@ function ReviewPunch({
         <p className={styles.muted}>{t("workforce.acknowledgementHint")}</p>
       )}
       {kind === "assign" && (
-        <Field label={t("workforce.boundary")} required>
-          <select
-            value={boundaryIndex}
-            onChange={(event) => setBoundaryIndex(event.currentTarget.value)}
-            disabled={busy}
+        <>
+          {canAssignPreviousDay && (
+            <Field label={t("workforce.assignmentDate")}>
+              <select
+                value={assignPreviousDay ? previousDay : scope.day}
+                onChange={(event) => {
+                  setAssignPreviousDay(
+                    event.currentTarget.value === previousDay,
+                  );
+                  setAssignment(null);
+                }}
+                disabled={busy}
+              >
+                <option value={scope.day}>{scope.day}</option>
+                <option value={previousDay}>{previousDay}</option>
+              </select>
+            </Field>
+          )}
+          <WorkforceReadState
+            pending={usePreviousDay && previous.isPending}
+            error={usePreviousDay ? previous.error : null}
+            fetching={previous.isFetching}
+            retry={() => void previous.refetch()}
           >
-            <option value="">{t("workforce.selectBoundary")}</option>
-            {boundaries.map((item, index) => (
-              <option value={index} key={item.edge + "-" + item.minute}>
-                {boundaryText(item, t)}
-              </option>
-            ))}
-          </select>
-        </Field>
+            {boundaries.length > 0 && targetVersion !== undefined ? (
+              <Field label={t("workforce.assignmentBoundary")} required>
+                <select
+                  value={
+                    selectedBoundaryIsCurrent
+                      ? (assignment?.boundaryKey ?? "")
+                      : ""
+                  }
+                  onChange={(event) => {
+                    const selected = event.currentTarget.value;
+                    setAssignment(
+                      selected
+                        ? { boundaryKey: selected, version: targetVersion }
+                        : null,
+                    );
+                  }}
+                  disabled={busy || (usePreviousDay && previous.isFetching)}
+                >
+                  <option value="">{t("workforce.selectBoundary")}</option>
+                  {boundaries.map((item) => (
+                    <option value={boundaryKey(item)} key={boundaryKey(item)}>
+                      {boundaryText(item, t)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              <p className={styles.muted}>
+                {t("workforce.noAssignmentBoundaries")}
+              </p>
+            )}
+            {assignment && !selectedBoundaryIsCurrent && (
+              <p className={styles.error} role="alert">
+                {t("workforce.error.conflict")}
+              </p>
+            )}
+          </WorkforceReadState>
+        </>
       )}
       <Field label={t("workforce.reason")} required>
         <textarea

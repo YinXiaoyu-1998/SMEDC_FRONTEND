@@ -118,6 +118,11 @@ export const workforceMessages = {
     "不在当前门店名册",
     "Not on the current store roster",
   ],
+  "workforce.unavailableShifts": [
+    "以下员工已不在当前门店名册。请移除这些排班后再保存。",
+    "These employees are no longer on this store’s roster. Remove their shifts before saving.",
+  ],
+  "workforce.removeUnavailableShift": ["移除排班", "Remove shift"],
   "workforce.skip.window": [
     "班段超出本日窗口或有重叠",
     "Segment is outside this business day or overlaps",
@@ -226,6 +231,12 @@ export const workforceMessages = {
   "workforce.reviewAction": ["核对操作", "Review action"],
   "workforce.resetMatch": ["恢复自动匹配", "Restore automatic matching"],
   "workforce.assignCard": ["确认关联班段边界", "Assign to a shift boundary"],
+  "workforce.assignmentDate": ["关联营业日", "Business date to assign"],
+  "workforce.assignmentBoundary": ["关联班段边界", "Shift boundary to assign"],
+  "workforce.noAssignmentBoundaries": [
+    "所选营业日没有这名员工的已发布班段。",
+    "This employee has no published shifts for the selected business date.",
+  ],
   "workforce.selectBoundary": ["选择班段边界", "Select a shift boundary"],
   "workforce.approval": ["补卡申请", "Correction request"],
   "workforce.selfApproval": [
@@ -244,6 +255,18 @@ export const workforceMessages = {
   "workforce.permission.hint": [
     "勾选后可管理该门店的排班、考勤、补卡和月表。清空选择会撤销该企业的全部人事管理门店。",
     "Selected stores allow schedule, attendance, correction and monthly management. Clear the selection to remove all workforce store access for this enterprise.",
+  ],
+  "workforce.permission.inactiveStore": [
+    "已停用或不可选门店 · {id}",
+    "Inactive or unavailable store · {id}",
+  ],
+  "workforce.permission.inactiveHint": [
+    "下列门店保留原授权。可单独撤销。",
+    "These stores retain their existing access. You can revoke each one here.",
+  ],
+  "workforce.permission.removeInactive": [
+    "撤销门店授权",
+    "Revoke store access",
   ],
   "workforce.binding.title": ["打卡身份", "Clock-in identity"],
   "workforce.binding.account": ["企业智脑账号", "SMEDC account"],
