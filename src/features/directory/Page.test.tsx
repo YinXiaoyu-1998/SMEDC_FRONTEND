@@ -261,7 +261,8 @@ it("requests employees in pages of ten and resets the cursor when searching", as
   expect(screen.queryByRole("navigation", { name: "员工列表分页" })).toBeNull();
 });
 
-it("creates an employee without list access using the selected group scope", async () => {
+it("keeps new employee ID, copy feedback and filters scoped to the selected enterprise", async () => {
+  const storeId = "33333333-3333-4333-8333-333333333333";
   const calls: { url: string; init: RequestInit }[] = [];
   const departmentId = "11111111-1111-4111-8111-111111111111";
   vi.stubGlobal(
@@ -273,17 +274,28 @@ it("creates an employee without list access using the selected group scope", asy
           authorizationVersion: "1",
           enterprises: [
             { enterpriseKey: "enterprise-1", enterpriseName: "示例企业" },
+            { enterpriseKey: "enterprise-2", enterpriseName: "另一企业" },
           ],
         });
-      if (url.includes("/list_directory"))
+      if (url.includes("/list_directory")) {
+        if (JSON.parse(String(init.body)).enterpriseKey === "enterprise-2")
+          return jsonResponse({
+            enterpriseKey: "enterprise-2",
+            enterpriseName: "另一企业",
+            stores: [],
+            departments: [],
+          });
         return jsonResponse({
           enterpriseKey: "enterprise-1",
           enterpriseName: "示例企业",
-          stores: [],
+          stores: [
+            { storeId, name: "一店", version: "1", status: "confirmed" },
+          ],
           departments: [
             { departmentId, name: "前厅", status: "active", version: "1" },
           ],
         });
+      }
       if (url.includes("/list_employees"))
         return jsonResponse({
           employees: [],
@@ -328,6 +340,51 @@ it("creates an employee without list access using the selected group scope", asy
   });
   expect(new Headers(call.init.headers).get("x-csrf-token")).toBe(
     "csrf-token-1",
+  );
+
+  const uid = "22222222-2222-4222-8222-222222222222";
+  const copy = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error());
+  vi.stubGlobal(
+    "navigator",
+    Object.create(navigator, { clipboard: { value: { writeText: copy } } }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "复制标识" }));
+  expect(await screen.findByText("已复制")).toBeVisible();
+  expect(copy).toHaveBeenCalledWith(uid);
+  fireEvent.click(screen.getByRole("button", { name: "已复制" }));
+  expect(await screen.findByText(/请手动复制/)).toBeVisible();
+  fireEvent.change(screen.getByRole("textbox", { name: "姓名" }), {
+    target: { value: "小王" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "部门" }), {
+    target: { value: departmentId },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "状态" }), {
+    target: { value: "departed" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "门店" }), {
+    target: { value: storeId },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "当前业务企业" }), {
+    target: { value: "enterprise-2" },
+  });
+  expect(screen.queryByText(uid)).toBeNull();
+  expect(screen.queryByText(/已新增员工/)).toBeNull();
+  expect(screen.queryByText(/请手动复制/)).toBeNull();
+  expect(screen.getByRole("textbox", { name: "姓名" })).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "部门" })).toHaveValue("");
+  await waitFor(() =>
+    expect(
+      JSON.parse(
+        String(
+          calls.filter((c) => c.url.includes("/list_employees")).at(-1)?.init
+            .body,
+        ),
+      ),
+    ).toEqual({ enterpriseKey: "enterprise-2", status: "active", limit: 10 }),
   );
 });
 
@@ -488,10 +545,6 @@ it("asks before marking an employee departed and does not submit when cancelled"
   const uid = "22222222-2222-4222-8222-222222222222";
   const calls: string[] = [];
   vi.stubGlobal(
-    "confirm",
-    vi.fn(() => false),
-  );
-  vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       calls.push(url);
@@ -540,8 +593,14 @@ it("asks before marking an employee departed and does not submit when cancelled"
     target: { value: "departed" },
   });
   fireEvent.click(within(form).getByRole("button", { name: "保存" }));
-  expect(window.confirm).toHaveBeenCalledWith(
-    "标记离职后，员工档案会保留，并从默认在职名单移除。企业智脑登录账号和访问权限不会因此改变。",
+  const dialog = await screen.findByRole("dialog", { name: /小王/ });
+  expect(dialog).toHaveTextContent("示例企业");
+  expect(dialog).toHaveTextContent("企业智脑登录账号和访问权限不会因此改变");
+  const cancel = within(dialog).getByRole("button", { name: "取消" });
+  expect(cancel).toHaveFocus();
+  fireEvent.click(cancel);
+  expect(within(form).getByRole("combobox", { name: "状态" })).toHaveValue(
+    "departed",
   );
   expect(calls.some((url) => url.includes("/update_employee"))).toBe(false);
 });
@@ -588,7 +647,14 @@ it("shows progress only on the pending directory row action", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "门店目录" }));
   fireEvent.click(screen.getByRole("button", { name: "待确认" }));
   const row = await screen.findByRole("row", { name: /待确认店/ });
+  fireEvent.click(within(row).getByRole("button", { name: "保留历史" }));
+  const historical = await screen.findByRole("dialog", {
+    name: /待确认店.*历史记录/,
+  });
+  expect(historical).toHaveTextContent("之后无法再确认为正式门店");
+  fireEvent.click(within(historical).getByRole("button", { name: "取消" }));
   fireEvent.click(within(row).getByRole("button", { name: "确认" }));
+  expect(screen.getByRole("combobox", { name: "当前业务企业" })).toBeDisabled();
   const action = within(row).getByRole("button", { name: "确认" });
   expect(action).toHaveAttribute("aria-busy", "true");
   expect(within(action).getByTestId("button-spinner")).toBeInTheDocument();
@@ -1004,4 +1070,48 @@ it("keeps submission disabled while the database check is unavailable and can re
     expect(screen.queryByRole("dialog", { name: "新增部门" })).toBeNull(),
   );
   expect(calls).toHaveLength(1);
+});
+
+it("confirms the named department and freezes its version until submission", async () => {
+  const department = {
+    departmentId: frontDeskId,
+    name: "前厅",
+    status: "active" as const,
+    version: "4",
+  };
+  const calls = stubDepartmentDirectory([department]);
+  renderApp({
+    session: adminSession,
+    initialEntries: ["/admin/org-1/directory"],
+  });
+  await openDepartments();
+  const retire = await screen.findByRole("button", { name: "停用" });
+  retire.focus();
+  fireEvent.click(retire);
+  const review = await screen.findByRole("dialog", { name: /停用.*前厅/ });
+  expect(review).toHaveTextContent("示例企业");
+  expect(within(review).getByRole("button", { name: "取消" })).toHaveFocus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(retire).toHaveFocus());
+  expect(calls).toHaveLength(0);
+  fireEvent.click(retire);
+  const confirmation = await screen.findByRole("dialog", {
+    name: /停用.*前厅/,
+  });
+  const confirm = within(confirmation).getByRole("button", {
+    name: "停用部门",
+  });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(await screen.findByText(/已停用.*前厅/)).toBeVisible();
+  expect(calls.map((c) => c.body)).toEqual([
+    {
+      enterpriseKey: "enterprise-1",
+      operation: {
+        kind: "retire",
+        departmentId: frontDeskId,
+        expectedVersion: "4",
+      },
+    },
+  ]);
 });
