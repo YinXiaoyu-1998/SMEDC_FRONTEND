@@ -4,19 +4,18 @@ import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 
-import { useSession } from "@/api/session";
+import { ForbiddenPage } from "@/app/ForbiddenPage";
+import { useAdminEnterprises } from "@/features/admin/useAdminEnterprises";
 import { PageFrame } from "@/app/PageFrame";
 import { appPaths } from "@/app/paths";
 import { EnterprisePicker } from "@/features/workflows/EnterprisePicker";
 import { LoadFailure } from "@/features/workflows/ErrorNotice";
 import { WorkflowEditor } from "@/features/workflows/WorkflowEditor";
 import {
-  listEnterprises,
   listStores,
   loadEnterpriseWorkflows,
   workflowQueryKeys,
   type WorkflowBundle,
-  type WorkflowClient,
 } from "@/features/workflows/api";
 import { useWorkflowText } from "@/features/workflows/text";
 import { useText } from "@/i18n/useText";
@@ -26,32 +25,19 @@ import styles from "@/features/workflows/Page.module.css";
 export function WorkflowsPage() {
   const { t } = useText();
   const { w } = useWorkflowText();
-  const params = useParams<"orgId" | "enterpriseKey">();
-  const orgId = params.orgId ?? "";
-  const enterpriseKey = params.enterpriseKey;
-  const session = useSession().data;
+  const { enterpriseKey } = useParams();
   const queryClient = useQueryClient();
-
-  const client = useMemo<WorkflowClient>(
-    () => ({ orgId, csrfToken: session?.csrfToken ?? "" }),
-    [orgId, session?.csrfToken],
-  );
-  const enabled = session !== null && session !== undefined && orgId !== "";
-
-  const enterprisesQuery = useQuery({
-    queryKey: workflowQueryKeys.enterprises(orgId),
-    queryFn: () => listEnterprises(client),
-    enabled,
-    retry: false,
-  });
+  const { allowed, client, directory, enterprises, loading } =
+    useAdminEnterprises();
+  const { orgId } = client;
   const storesQuery = useQuery({
     queryKey: workflowQueryKeys.stores(orgId),
     queryFn: () => listStores(client),
-    enabled,
+    enabled: allowed,
     retry: false,
   });
 
-  const enterprise = enterprisesQuery.data?.enterprises.find(
+  const enterprise = enterprises.find(
     (item) => item.enterpriseKey === enterpriseKey,
   );
   const enterpriseKnown = enterprise !== undefined;
@@ -59,7 +45,7 @@ export function WorkflowsPage() {
   const bundleQuery = useQuery({
     queryKey: workflowQueryKeys.bundle(orgId, enterpriseKey ?? ""),
     queryFn: () => loadEnterpriseWorkflows(client, enterpriseKey ?? ""),
-    enabled: enabled && enterpriseKey !== undefined && enterpriseKnown,
+    enabled: allowed && enterpriseKey !== undefined && enterpriseKnown,
     retry: false,
   });
 
@@ -97,24 +83,18 @@ export function WorkflowsPage() {
 
   let content: ReactNode = null;
 
-  if (!enabled) {
-    content = null;
-  } else if (enterprisesQuery.isPending) {
+  if (!allowed) return <ForbiddenPage />;
+  if (loading) {
     content = <LoadingStatus>{w("loading")}</LoadingStatus>;
-  } else if (enterprisesQuery.isError) {
+  } else if (directory.isError) {
     content = (
       <LoadFailure
-        error={enterprisesQuery.error}
-        onRetry={() => void enterprisesQuery.refetch()}
+        error={directory.error}
+        onRetry={() => void directory.refetch()}
       />
     );
   } else if (enterpriseKey === undefined) {
-    content = (
-      <EnterprisePicker
-        orgId={orgId}
-        enterprises={enterprisesQuery.data?.enterprises ?? []}
-      />
-    );
+    content = <EnterprisePicker orgId={orgId} enterprises={enterprises} />;
   } else if (!enterpriseKnown) {
     content = (
       <div className={styles.stack}>
@@ -148,6 +128,7 @@ export function WorkflowsPage() {
         key={JSON.stringify([orgId, enterpriseKey])}
         client={client}
         enterpriseKey={enterpriseKey}
+        enterprises={enterprises}
         enterpriseName={enterprise.enterpriseName}
         stores={stores}
         bundle={bundleQuery.data}

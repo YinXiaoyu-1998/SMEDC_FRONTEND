@@ -1,7 +1,15 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { useState } from "react";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router";
 
 import type { PermissionsEnterprisesListResponse } from "@/api/generated/contract";
 import { appPaths } from "@/app/paths";
+import { useEnterpriseChoice } from "@/features/admin/useAdminEnterprises";
 import { singleEnterpriseKey } from "@/features/singleEnterpriseKey";
 import { PageSection } from "@/ui/PageSection";
 import { SelectField } from "@/features/workflows/Fields";
@@ -26,11 +34,26 @@ export function EnterprisePicker({
 }) {
   const { w } = useWorkflowText();
   const navigate = useNavigate();
+  const { search, key } = useLocation();
+  const [manualEntry, setManualEntry] = useState<string>();
+  const navigation = useNavigationType();
+  const { choice, remember } = useEnterpriseChoice();
+  const target = (key: string) => ({
+    pathname: destination(orgId, key),
+    search,
+  });
+  const known = (key: string) =>
+    enterprises.some((item) => item.enterpriseKey === key);
   const onlyEnterprise = singleEnterpriseKey(enterprises);
-  if (onlyEnterprise) {
-    if (selected !== undefined) return null;
-    return <Navigate to={destination(orgId, onlyEnterprise)} replace />;
-  }
+  // 后退到多企业选择页时保留该历史项，避免立即跳回刚离开的详情。
+  const initial =
+    onlyEnterprise ||
+    (navigation !== "POP" && manualEntry !== key && known(choice)
+      ? choice
+      : "");
+  if (selected === undefined && initial)
+    return <Navigate to={target(initial)} replace />;
+  if (onlyEnterprise) return null;
 
   if (enterprises.length === 0) {
     return (
@@ -52,7 +75,11 @@ export function EnterprisePicker({
         }))}
         placeholder={w("choose")}
         onChange={(enterpriseKey) => {
-          if (enterpriseKey) void navigate(destination(orgId, enterpriseKey));
+          if (!known(enterpriseKey)) return;
+          // 手动选择保留历史记录，不要让同一页的自动进入再替换一次。
+          setManualEntry(key);
+          remember(enterpriseKey);
+          void navigate(target(enterpriseKey));
         }}
       />
     </section>

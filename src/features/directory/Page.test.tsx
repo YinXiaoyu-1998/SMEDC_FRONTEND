@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { workflowQueryKeys } from "@/features/workflows/api";
 import { adminSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
@@ -1092,7 +1093,7 @@ it("confirms the named department and freezes its version until submission", asy
   fireEvent.click(retire);
   const review = await screen.findByRole("dialog", { name: /停用.*前厅/ });
   await act(async () => {
-    queryClient.setQueryData(["directory-enterprises", "org-1"], {
+    queryClient.setQueryData(workflowQueryKeys.enterprises("org-1"), {
       authorizationVersion: "2",
       enterprises: [
         { enterpriseKey: "a", enterpriseName: "排在前面的新企业" },

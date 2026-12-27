@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type { PermissionsEnterprisesListResponse } from "@/api/generated/contract";
+import { EnterprisePicker } from "./EnterprisePicker";
 import { appPaths } from "@/app/paths";
 import { PageSection } from "@/ui/PageSection";
 import { BusinessNotifications } from "./BusinessNotifications";
@@ -64,6 +66,7 @@ export interface WorkflowEditorProps {
   readonly client: WorkflowClient;
   readonly enterpriseKey: string;
   readonly enterpriseName: string;
+  readonly enterprises: PermissionsEnterprisesListResponse["enterprises"];
   readonly stores: readonly WorkflowStore[];
   readonly bundle: WorkflowBundle;
   readonly onUpdateBundle: (
@@ -109,6 +112,7 @@ export function WorkflowEditor({
   client,
   enterpriseKey,
   enterpriseName,
+  enterprises,
   stores,
   bundle,
   onUpdateBundle,
@@ -241,7 +245,15 @@ export function WorkflowEditor({
           <AdminIcon name="building" />
         </span>
         <div className={styles.enterpriseInfo}>
-          <h2 className={styles.enterpriseName}>{enterpriseName}</h2>
+          {enterprises.length > 1 ? (
+            <EnterprisePicker
+              orgId={client.orgId}
+              enterprises={enterprises}
+              selected={enterpriseKey}
+            />
+          ) : (
+            <h2 className={styles.enterpriseName}>{enterpriseName}</h2>
+          )}
           <p className={styles.hint}>{w("installHelp")}</p>
         </div>
       </div>

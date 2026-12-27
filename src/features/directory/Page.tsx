@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router";
 import { WebApiError } from "@/api/client";
-import { useSession } from "@/api/session";
+import { ForbiddenPage } from "@/app/ForbiddenPage";
 import { PageFrame } from "@/app/PageFrame";
-import { listEnterprises } from "@/features/workflows/api";
+import {
+  useAdminEnterprises,
+  useEnterpriseChoice,
+} from "@/features/admin/useAdminEnterprises";
 import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { AdminIcon } from "@/ui/AdminIcon";
@@ -121,29 +123,28 @@ function useDepartmentNameCheck(
 }
 
 export function DirectoryPage() {
-  const { orgId = "" } = useParams<"orgId">();
-  const session = useSession().data;
+  const {
+    allowed,
+    client,
+    directory: enterprises,
+    enterprises: options,
+    loading,
+  } = useAdminEnterprises();
+  const { orgId } = client;
+  const { choice, remember } = useEnterpriseChoice();
   const { locale } = useText();
   const queryClient = useQueryClient();
   const L = ([zh, en]: readonly [string, string]) =>
     locale === "en" ? en : zh;
-  const client = useMemo(
-    () => ({ orgId, csrfToken: session?.csrfToken ?? "" }),
-    [orgId, session?.csrfToken],
-  );
-  const enterprises = useQuery({
-    queryKey: ["directory-enterprises", orgId],
-    queryFn: () => listEnterprises(client),
-    enabled: !!session,
-    retry: false,
-  });
   const [selected, setSelected] = useState("");
-  const enterprise =
-    selected || enterprises.data?.enterprises[0]?.enterpriseKey || "";
+  const initial =
+    options.length === 1 || !choice ? options[0]?.enterpriseKey : choice;
+  const currentEnterprise = options.find(
+    (item) => item.enterpriseKey === (selected || initial),
+  );
+  const enterprise = currentEnterprise?.enterpriseKey ?? "";
   if (!selected && enterprise) setSelected(enterprise);
-  const enterpriseName = enterprises.data?.enterprises.find(
-    (item) => item.enterpriseKey === enterprise,
-  )?.enterpriseName;
+  const enterpriseName = currentEnterprise?.enterpriseName;
   const [tab, setTab] = useState<Tab>("employees");
   const [status, setStatus] = useState<"active" | "departed">("active");
   const [search, setSearch] = useState("");
@@ -186,7 +187,7 @@ export function DirectoryPage() {
         enterpriseKey: enterprise,
         management: true,
       }),
-    enabled: !!session && !!enterprise,
+    enabled: !!enterprise,
     retry: false,
   });
   const createStore = useMutation({
@@ -227,7 +228,7 @@ export function DirectoryPage() {
         ...(cursor ? { cursor } : {}),
         limit: 10,
       }),
-    enabled: !!session && !!enterprise && tab === "employees",
+    enabled: !!enterprise && tab === "employees",
     retry: false,
   });
   const nextEmployeeCursor = employees.data?.nextCursor;
@@ -235,7 +236,7 @@ export function DirectoryPage() {
   const createNameCheck = useDepartmentNameCheck(
     client,
     enterprise,
-    session && enterprise && departmentCreateOpen && createInputIssue === null
+    enterprise && departmentCreateOpen && createInputIssue === null
       ? departmentNameDraft
       : null,
     directory.dataUpdatedAt,
@@ -247,8 +248,7 @@ export function DirectoryPage() {
   const renameNameCheck = useDepartmentNameCheck(
     client,
     enterprise,
-    session &&
-      enterprise &&
+    enterprise &&
       rename?.kind === "department" &&
       rename.name !== rename.original &&
       renameInputIssue === null
@@ -315,7 +315,7 @@ export function DirectoryPage() {
     nextReview.current = { ...request, enterprise, enterpriseName };
     void confirmation.request();
   };
-  if (!session) return null;
+  if (!allowed) return <ForbiddenPage />;
   const reload = async () => {
     await Promise.all([
       directory.refetch(),
@@ -785,8 +785,10 @@ export function DirectoryPage() {
             disabled={busy}
             onChange={(e) => {
               const next = e.target.value;
+              if (!options.some((item) => item.enterpriseKey === next)) return;
               exit.requestClose(() => {
                 setSelected(next);
+                remember(next);
                 setPageCursors([]);
                 setSearch("");
                 setDepartmentFilter("");
@@ -798,7 +800,12 @@ export function DirectoryPage() {
               });
             }}
           >
-            {(enterprises.data?.enterprises ?? []).map((e) => (
+            {!enterprise && options.length > 0 && (
+              <option value="" disabled>
+                {L(["请选择业务企业", "Choose an enterprise"])}
+              </option>
+            )}
+            {options.map((e) => (
               <option key={e.enterpriseKey} value={e.enterpriseKey}>
                 {e.enterpriseName}
               </option>
@@ -810,10 +817,10 @@ export function DirectoryPage() {
             {L(["无法读取业务企业", "Unable to load enterprises"])}
           </p>
         )}
-        {enterprises.isPending && (
+        {loading && (
           <p role="status">{L(["正在读取企业…", "Loading enterprises…"])}</p>
         )}
-        {enterprises.isSuccess && !enterprise && (
+        {enterprises.isSuccess && !loading && !options.length && (
           <p>{L(["请先登记业务企业。", "Register an enterprise first."])}</p>
         )}
         <div
@@ -849,14 +856,15 @@ export function DirectoryPage() {
           ))}
         </div>
         {(!editorOpen || directory.isError) && editorError}
-        {success && <p role="status">{success}</p>}
-        {createdUid && (
+        {enterprise && success && <p role="status">{success}</p>}
+        {enterprise && createdUid && (
           <p>
             {L(["员工档案标识", "Employee ID"])}{" "}
             <CopyEmployeeId key={createdUid} uid={createdUid} showId />
           </p>
         )}
-        {rename &&
+        {enterprise &&
+          rename &&
           tab === (rename.kind === "store" ? "stores" : "departments") &&
           (() => {
             const latest =
