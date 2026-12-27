@@ -12,6 +12,7 @@ const workflowErrorKeys: Readonly<Record<string, string>> = {
   WECOM_ROBOT_TARGET_NOT_FOUND: "wecomRobotConflict",
   WECOM_ROBOT_TARGET_NOT_BOUND: "wecomRobotConflict",
   WECOM_ROBOT_TARGET_STATE_CONFLICT: "wecomRobotConflict",
+  WORKFLOW_EMAIL_DISABLED: "mailDisabled",
   WORKFLOW_VERSION_CONFLICT: "conflict",
   BROWSER_SIGN_IN_REQUIRED: "expired",
   BROWSER_ACCESS_DENIED: "expired",

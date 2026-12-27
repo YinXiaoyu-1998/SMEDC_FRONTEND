@@ -12983,6 +12983,10 @@
               "minimumLauncherVersion": {
                 "type": "string"
               },
+              "workflowMail": {
+                "type": "boolean",
+                "const": false
+              },
               "serverWecom": {
                 "type": "boolean"
               }
@@ -13820,6 +13824,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -13935,6 +13940,10 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "workflowMail": {
+                "type": "boolean",
+                "const": false
               },
               "serverWecom": {
                 "type": "boolean"
@@ -15777,6 +15786,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -16054,6 +16064,10 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "workflowMail": {
+                "type": "boolean",
+                "const": false
               },
               "serverWecom": {
                 "type": "boolean"
@@ -16714,6 +16728,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -21146,6 +21161,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -23719,6 +23735,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -25273,6 +25290,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -26372,6 +26390,14 @@
                         }
                       ]
                     },
+                    "dispatch": {
+                      "type": "string",
+                      "const": "not_applicable"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "const": "WORKFLOW_EMAIL_DISABLED"
+                    },
                     "identityHash": {
                       "$ref": "#/$defs/r_workflows_recordWorkflowAction___schema11"
                     },
@@ -26971,6 +26997,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -27071,6 +27098,10 @@
               },
               "minimumLauncherVersion": {
                 "type": "string"
+              },
+              "workflowMail": {
+                "type": "boolean",
+                "const": false
               },
               "serverWecom": {
                 "type": "boolean"
@@ -27909,6 +27940,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -28303,6 +28335,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",
@@ -28717,6 +28750,7 @@
         "WORKFLOW_BUSY",
         "WORKFLOW_CONFIGURATION_REQUIRED",
         "WORKFLOW_CONTROL_REVOKED",
+        "WORKFLOW_EMAIL_DISABLED",
         "WORKFLOW_INSTALLATION_MISMATCH",
         "WORKFLOW_PERMISSION_DENIED",
         "WORKFLOW_SOURCE_MAPPING_CONFLICT",

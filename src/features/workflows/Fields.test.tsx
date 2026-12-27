@@ -8,12 +8,7 @@ describe("workflow form fields", () => {
   it("用红色星号标必填、用选填标记标可选，且不改变可访问名称", () => {
     renderWithText(
       <>
-        <TextField
-          label="允许的发件邮箱"
-          value=""
-          required
-          onChange={() => {}}
-        />
+        <TextField label="来源企业名称" value="" required onChange={() => {}} />
         <TextField
           label="来源集团名称"
           value=""
@@ -31,7 +26,7 @@ describe("workflow form fields", () => {
     );
 
     expect(
-      screen.getByRole("textbox", { name: "允许的发件邮箱" }),
+      screen.getByRole("textbox", { name: "来源企业名称" }),
     ).toBeRequired();
     expect(
       screen.getByRole("textbox", { name: "来源集团名称" }),

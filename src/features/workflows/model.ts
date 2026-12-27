@@ -271,9 +271,7 @@ export type ConfigurationErrorField =
   | "hqAccountRef"
   | "channels"
   | "publication"
-  | "groups"
-  | "recipients"
-  | "allowedSender";
+  | "groups";
 
 export type ConfigurationErrors = Partial<
   Record<ConfigurationErrorField, string>
@@ -286,22 +284,8 @@ export const configurationErrorFields: readonly ConfigurationErrorField[] = [
   "channels",
   "publication",
   "groups",
-  "recipients",
-  "allowedSender",
 ];
 
-// 与契约里的邮箱约束保持一致（比旧网页的更严格，只会更早拦下非法地址）
-const EMAIL_PATTERN =
-  /^(?:[A-Za-z0-9_'+.-]+\.)*[A-Za-z0-9_'+.-]*[A-Za-z0-9_+.-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
-
-export function isValidEmail(value: string): boolean {
-  return EMAIL_PATTERN.test(value);
-}
-
-/**
- * 与后端必填规则一一对应：门店、数据集、渠道、公开范围、分组与邮箱。
- * 返回的键是字段级错误，页面据此逐项提示并置灰保存按钮。
- */
 export function validateConfiguration(
   configuration: WorkflowConfiguration,
 ): ConfigurationErrors {
@@ -345,7 +329,6 @@ export function validateConfiguration(
     ) {
       errors.publication = "noticePublicationConflict";
     }
-    validateMail(configuration.draftNotification, errors);
   } else {
     const names = configuration.groups.map((group) => group.name);
     const stores = configuration.groups.flatMap((group) => group.storeNames);
@@ -358,31 +341,9 @@ export function validateConfiguration(
     ) {
       errors.groups = "groupsInvalid";
     }
-    validateMail(configuration.delivery, errors);
   }
 
   return errors;
-}
-
-function validateMail(
-  mail: MailConfiguration,
-  errors: ConfigurationErrors,
-): void {
-  const normalized = mail.recipients.map((value) => value.toLowerCase());
-  const recipientsInvalid =
-    mail.recipients.length > 20 ||
-    new Set(normalized).size !== normalized.length ||
-    mail.recipients.some((value) => !isValidEmail(value));
-  if (recipientsInvalid || (mail.enabled && mail.recipients.length === 0)) {
-    errors.recipients = "mailInvalid";
-  }
-
-  const sender = mail.allowedSender;
-  if (sender !== undefined && sender !== "" && !isValidEmail(sender)) {
-    errors.allowedSender = "mailInvalid";
-  } else if (mail.enabled && (sender === undefined || sender === "")) {
-    errors.allowedSender = "mailInvalid";
-  }
 }
 
 export function firstConfigurationError(

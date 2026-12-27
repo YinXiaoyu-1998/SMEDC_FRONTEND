@@ -415,7 +415,20 @@ describe("自动任务页", () => {
             workflowPackageVersion: pkg,
             state: "enabled",
             hostSnapshot: null,
-            readinessChecks: [],
+            readinessChecks: [
+              {
+                capability: "email_identity",
+                status: "needs_login",
+                checkedAt: TIMESTAMP,
+                nextStep: "旧版要求登录邮箱",
+              },
+              {
+                capability: "sent_mail_lookup",
+                status: "unsupported",
+                checkedAt: TIMESTAMP,
+                nextStep: "旧版要求连接邮箱",
+              },
+            ],
             firstRunVerification: "not_run",
             lastCheckedAt: null,
             createdAt: TIMESTAMP,
@@ -430,6 +443,9 @@ describe("自动任务页", () => {
     );
     expect(updates.getByText(/核对原动作回执/)).toBeVisible();
     expect(updates.getByText(/check-2/)).toBeVisible();
+    fireEvent.click(screen.getByText("电脑设置与检查记录"));
+    expect(screen.queryByText(/旧版要求/)).toBeNull();
+    expect(screen.getAllByText(/此项为历史检查/)).toHaveLength(2);
     const checkWarning = (pattern: RegExp) => {
       if (warn) expect(screen.getByText(pattern)).toBeVisible();
       else expect(screen.queryByText(pattern)).toBeNull();
@@ -701,8 +717,9 @@ describe("自动任务页", () => {
       screen.queryByRole("heading", { name: /来源设置/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "驾驶舱邮件交付" }),
+      screen.getByRole("heading", { name: "驾驶舱企业微信交付" }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/邮件/)).toBeNull();
     expect(
       within(sectionByHeading("驾驶舱范围")).getByText("门店A"),
     ).toBeInTheDocument();
@@ -780,14 +797,25 @@ describe("自动任务页", () => {
     });
   });
 
-  it("采集范围、自动发布白名单和新稿邮件分别保存并可在刷新后回显", async () => {
+  it("旧任务修改采集范围和自动回复时关闭邮件，保留历史地址且仅可查看", async () => {
     const views = viewsWithSources();
+    const review = views.find(
+      (view) => view.workflowType === "meituan-review-operations",
+    )?.configuration;
+    if (review?.type !== "meituan-review-operations")
+      throw new Error("Missing review fixture");
+    review.draftNotification = {
+      enabled: true,
+      allowedSender: "reviews@example.com",
+      recipients: ["lead@example.com"],
+    };
     const stores = ["门店A", "门店B", "门店C", "门店D"].map((name) => ({
       ...defaultStores[0]!,
       name,
     }));
     const api = createWorkflowApi({ views, stores });
-    const path = ENTERPRISE_PATH + "?task=meituan-review-operations";
+    const path =
+      ENTERPRISE_PATH + "?task=meituan-review-operations&mailEnabled=true";
     const { unmount } = renderDeepLink(api, path);
 
     async function edit(title: string) {
@@ -820,31 +848,19 @@ describe("自动任务页", () => {
     }
     await save(publication, 2);
 
-    const mail = await edit("新稿邮件通知");
-    expect(
-      mail.getByText(
-        "邮件只包含自动回复白名单内的新稿。关闭自动回复后不发邮件。",
-      ),
-    ).toBeVisible();
-    fireEvent.click(mail.getByRole("checkbox", { name: "启用邮件" }));
-    fireEvent.change(mail.getByRole("textbox", { name: "允许的发件邮箱" }), {
-      target: { value: "reviews@example.com" },
-    });
-    fireEvent.change(
-      mail.getByRole("textbox", { name: "收件人（每行一个）" }),
-      {
-        target: { value: "lead@example.com" },
-      },
-    );
-    await save(mail, 3);
-    expect(prepareCalls(api)[2]?.change).toMatchObject({
+    expect(screen.queryByRole("button", { name: /编辑 .*邮件/ })).toBeNull();
+    fireEvent.click(screen.getByText("查看历史邮件地址（只读）"));
+    expect(screen.getByText("reviews@example.com")).toBeVisible();
+    expect(screen.getByText("lead@example.com")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: /发件人|收件人/ })).toBeNull();
+    expect(prepareCalls(api)[1]?.change).toMatchObject({
       kind: "configuration",
       configuration: {
         storeNames: ["门店A", "门店B", "门店C", "门店D"],
         channels: ["dianping"],
         publication: { enabled: true, storeNames: ["门店A", "门店B"] },
         draftNotification: {
-          enabled: true,
+          enabled: false,
           allowedSender: "reviews@example.com",
           recipients: ["lead@example.com"],
         },
@@ -853,7 +869,8 @@ describe("自动任务页", () => {
 
     unmount();
     renderDeepLink(api, path);
-    expect(await screen.findByText("lead@example.com")).toBeVisible();
+    fireEvent.click(await screen.findByText("查看历史邮件地址（只读）"));
+    expect(screen.getByText("lead@example.com")).toBeVisible();
     const reloaded = await edit("自动回复设置");
     expect(
       reloaded.getByRole("checkbox", { name: "启用自动回复" }),
@@ -865,8 +882,8 @@ describe("自动任务页", () => {
       expect(reloaded.getByRole("checkbox", { name })).not.toBeChecked();
       fireEvent.click(reloaded.getByRole("checkbox", { name }));
     }
-    await save(reloaded, 4);
-    expect(prepareCalls(api)[3]?.change).toMatchObject({
+    await save(reloaded, 3);
+    expect(prepareCalls(api)[2]?.change).toMatchObject({
       configuration: {
         publication: {
           enabled: true,
@@ -879,15 +896,65 @@ describe("自动任务页", () => {
     fireEvent.click(
       disablePublication.getByRole("checkbox", { name: "启用自动回复" }),
     );
-    await save(disablePublication, 5);
-    expect(prepareCalls(api)[4]?.change).toMatchObject({
+    await save(disablePublication, 4);
+    expect(prepareCalls(api)[3]?.change).toMatchObject({
       configuration: {
         storeNames: ["门店A", "门店B", "门店C", "门店D"],
         publication: { enabled: false },
-        draftNotification: { enabled: true, recipients: ["lead@example.com"] },
+        draftNotification: { enabled: false, recipients: ["lead@example.com"] },
       },
     });
   });
+
+  it.each(["preview", "server"])(
+    "旧邮件预览或禁发错误均保留草稿并阻止提交（%s）",
+    async (failure) => {
+      const api = createWorkflowApi({
+        views: viewsWithSources(),
+        prepare: (body) => {
+          if (failure === "server")
+            return jsonResponse(
+              {
+                error: { code: "WORKFLOW_EMAIL_DISABLED", message: "disabled" },
+              },
+              400,
+            );
+          const change = body.change;
+          if (
+            change.kind !== "configuration" ||
+            change.configuration.type !== "weekly-business-report"
+          )
+            throw new Error("Missing report fixture");
+          return previewResponse({
+            ...body,
+            change: {
+              ...change,
+              configuration: {
+                ...change.configuration,
+                delivery: {
+                  enabled: true,
+                  allowedSender: "report@example.com",
+                  recipients: ["lead@example.com"],
+                },
+              },
+            },
+          });
+        },
+      });
+      renderDeepLink(api, ENTERPRISE_PATH + "?task=weekly-business-report");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "编辑 驾驶舱范围" }),
+      );
+      const dialog = within(screen.getByRole("dialog"));
+      fireEvent.click(dialog.getByRole("checkbox", { name: "门店B" }));
+      fireEvent.click(dialog.getByRole("button", { name: "保存" }));
+      expect(await dialog.findByRole("alert")).toHaveTextContent(
+        "自动任务暂不支持邮件通知，请使用企业微信",
+      );
+      expect(dialog.getByRole("checkbox", { name: "门店B" })).toBeChecked();
+      expect(saveCalls(api)).toHaveLength(0);
+    },
+  );
 
   it("业务设置版本冲突时保留草稿并在明确确认后保存", async () => {
     const api = createWorkflowApi({
