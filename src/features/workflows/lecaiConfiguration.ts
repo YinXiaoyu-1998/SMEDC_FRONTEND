@@ -3,14 +3,17 @@ import type { LecaiConfiguration, LecaiDiscovery } from "./model";
 export type LecaiStoreMapping = LecaiConfiguration["stores"][number];
 export type LecaiDepartmentMapping = LecaiConfiguration["departments"][number];
 
-export function newestLecaiStartDay(now = new Date()): string {
-  const today = new Intl.DateTimeFormat("en-CA", {
+export function shanghaiLecaiDay(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(now);
-  return new Date(Date.parse(today) - 7 * 86_400_000)
+}
+
+export function earliestLecaiStartDay(now = new Date()): string {
+  return new Date(Date.parse(shanghaiLecaiDay(now)) - 7 * 86_400_000)
     .toISOString()
     .slice(0, 10);
 }
@@ -88,6 +91,22 @@ export function validateLecai(
   discovery: LecaiDiscovery | null,
   discoveredDepartments: ReadonlySet<string>,
 ): string | undefined {
+  const now = new Date();
+  const today = shanghaiLecaiDay(now);
+  if (
+    draft.stores.some((store) => {
+      const prior = previous?.stores.find(
+        ({ storeId }) => storeId === store.storeId,
+      );
+      if (!prior) return store.fromDay < earliestLecaiStartDay(now);
+      return (
+        store.fromDay !== prior.fromDay &&
+        (prior.fromDay < today || store.fromDay < today)
+      );
+    })
+  )
+    return "lecaiHistoricalDates";
+
   const paths = draft.stores.flatMap((store) => store.paths);
   const pathSet = new Set(paths);
   if (

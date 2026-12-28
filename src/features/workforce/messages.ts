@@ -159,6 +159,26 @@ export const workforceMessages = {
     "A dash indicates an unavailable or non-computable value. Multi-day per-person figures use attendance person-days.",
   ],
   "workforce.efficiency.unassigned": ["待归属", "Unassigned"],
+  "workforce.efficiency.unassignedExcluded": [
+    "待归属（合计之外）",
+    "Unassigned (outside totals)",
+  ],
+  "workforce.efficiency.unassignedExcludedHelp": [
+    "合计仅统计所选部门。待归属金额和工时单独列出。",
+    "Totals cover the selected departments. Unassigned sales and hours are listed separately.",
+  ],
+  "workforce.efficiency.knownSubtotal": [
+    "{value}（已核实小计）",
+    "{value} (verified subtotal)",
+  ],
+  "workforce.efficiency.unknownPeople": [
+    "工时未知 {count} 人",
+    "Hours unknown for {count} people",
+  ],
+  "workforce.efficiency.unknownPersonDays": [
+    "工时未知人日",
+    "Person-days with unknown hours",
+  ],
   "workforce.efficiency.sales": ["销售额（元）", "Sales (CNY)"],
   "workforce.efficiency.orders": ["订单量", "Orders"],
   "workforce.efficiency.hours": ["实际工时", "Actual hours"],

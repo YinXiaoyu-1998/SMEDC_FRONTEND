@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { adminSession } from "@/test/fixtures";
@@ -19,7 +19,7 @@ const window = { startDate: day, endDate: day };
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("shows per-source receipts and exposes gaps in the original frozen Lecai dates", async () => {
+it("shows authorized Lecai results, uses deduplicated counts, and clears stale attendance after revocation", async () => {
   const run: WorkflowRun = {
     id: "daily-run",
     runId: "daily-run",
@@ -67,6 +67,7 @@ it("shows per-source receipts and exposes gaps in the original frozen Lecai date
     renewedAt: TIMESTAMP,
     finishedAt: TIMESTAMP,
     retainUntil: TIMESTAMP,
+    attendanceCounts: { created: 1, linked: 2, pending: 1, incomplete: 1 },
   };
   const hash = "a".repeat(64);
   const receiptId = "41b41d15-99c1-4550-844d-25552df4d617";
@@ -99,7 +100,7 @@ it("shows per-source receipts and exposes gaps in the original frozen Lecai date
           receiptId,
           created: 1,
           linked: 2,
-          pending: 1,
+          pending: 7,
           days: [{ storeId, day, version: 3, changed: false, rows: 3 }],
         },
       },
@@ -119,24 +120,35 @@ it("shows per-source receipts and exposes gaps in the original frozen Lecai date
       receipt: null,
     },
   ];
+  let revoked = false;
+  const requestBodies: unknown[] = [];
+  const safeRun = {
+    ...run,
+    snapshot: { ...run.snapshot, configuration: dailyConfiguration() },
+  };
+  delete safeRun.snapshot.lecaiWindow;
+  delete safeRun.attendanceCounts;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
+      requestBodies.push(JSON.parse(String(init?.body)));
       if (path.endsWith("/get_workflow_status"))
         return jsonResponse(
           statusPage({
-            runs: [run],
-            runActionRefs: actions.map(({ actionId, runId }) => ({
-              actionId,
-              runId,
-              state: "confirmed",
-              updatedAt: TIMESTAMP,
-            })),
+            runs: [revoked ? safeRun : run],
+            runActionRefs: (revoked ? actions.slice(1) : actions).map(
+              ({ actionId, runId }) => ({
+                actionId,
+                runId,
+                state: "confirmed",
+                updatedAt: TIMESTAMP,
+              }),
+            ),
             nextRunActionCursor: null,
           }),
         );
-      return jsonResponse({ actions });
+      return jsonResponse({ actions: revoked ? actions.slice(1) : actions });
     }),
   );
   renderApp({
@@ -165,6 +177,11 @@ it("shows per-source receipts and exposes gaps in the original frozen Lecai date
     coverage.getByRole("row", { name: /2026-12-26.*本轮无已确认数据/ }),
   ).toBeVisible();
   expect(coverage.queryByRole("row", { name: /2026-12-25/ })).toBeNull();
+  expect(screen.getByText("待核身份").parentElement).toHaveTextContent("1");
+  expect(screen.getByText("待补全档案").parentElement).toHaveTextContent("1");
+  expect(requestBodies).toHaveLength(2);
+  for (const body of requestBodies)
+    expect(body).toMatchObject({ lecaiAware: true });
   expect(
     screen.getByRole("link", { name: "查看门店身份核对 · 门店A" }),
   ).toHaveAttribute(
@@ -172,4 +189,12 @@ it("shows per-source receipts and exposes gaps in the original frozen Lecai date
     "/admin/org-1/directory?tab=identity&enterprise=enterprise-1&store=" +
       storeId,
   );
+  revoked = true;
+  fireEvent.click(screen.getByRole("button", { name: "刷新回执" }));
+  await waitFor(() => expect(requestBodies).toHaveLength(4));
+  expect(await screen.findByText(/入库已确认/)).toBeVisible();
+  expect(screen.queryByRole("table", { name: "乐才考勤" })).toBeNull();
+  expect(screen.queryByText("待补全档案")).toBeNull();
+  expect(screen.queryByText(/乐才复查窗口/)).toBeNull();
+  expect(screen.queryByRole("link", { name: /查看门店身份核对/ })).toBeNull();
 });

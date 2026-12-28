@@ -110,9 +110,11 @@ export function LecaiSettings({
     gcTime: 0,
   });
   const observed =
-    discoveryQuery.data === undefined
-      ? context.initialDiscovery
-      : discoveryQuery.data.lecaiDiscovery;
+    blockedReason !== undefined || discoveryQuery.isError
+      ? null
+      : discoveryQuery.data === undefined
+        ? context.initialDiscovery
+        : discoveryQuery.data.lecaiDiscovery;
   const matchingDevice =
     observed?.installationId === installationId ? (observed ?? null) : null;
   const companyChanged = Boolean(
@@ -327,7 +329,13 @@ export function LecaiSettings({
                 }
                 return {
                   kind: "configuration",
-                  configuration: { ...latest, lecai: nextValue },
+                  configuration: {
+                    ...latest,
+                    lecai:
+                      !draft.enabled && latest.lecai
+                        ? { ...latest.lecai, stores: [] }
+                        : nextValue,
+                  },
                 };
               },
             })

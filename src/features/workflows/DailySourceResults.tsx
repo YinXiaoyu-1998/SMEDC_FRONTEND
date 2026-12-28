@@ -65,7 +65,11 @@ export function DailySourceResults({
         workflowId,
         status.runActionRefs?.map(({ actionId }) => actionId) ?? [],
       );
-      return { actions, nextCursor: status.nextRunActionCursor ?? null };
+      return {
+        actions,
+        run: status.runs.find(({ id }) => id === run.id),
+        nextCursor: status.nextRunActionCursor ?? null,
+      };
     },
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -79,18 +83,16 @@ export function DailySourceResults({
     ({ identity }) =>
       identity.kind === "download" || identity.kind === "upload",
   );
-  const window = run.snapshot.lecaiWindow;
-  const coverage = results.isSuccess
-    ? storeCoverage(run, lecai, !results.hasNextPage)
-    : [];
-  const aggregated = lecai.reduce(
-    (sum, action) => ({
-      pending: sum.pending + (action.receipt?.attendance?.pending ?? 0),
-      created: sum.created + (action.receipt?.attendance?.created ?? 0),
-      linked: sum.linked + (action.receipt?.attendance?.linked ?? 0),
-    }),
-    { pending: 0, created: 0, linked: 0 },
-  );
+  const latestRun =
+    results.isSuccess && !results.isFetching
+      ? results.data.pages.at(-1)?.run
+      : undefined;
+  const window = latestRun?.snapshot.lecaiWindow;
+  const attendanceCounts = latestRun?.attendanceCounts;
+  const coverage =
+    latestRun && window
+      ? storeCoverage(latestRun, lecai, !results.hasNextPage)
+      : [];
 
   return (
     <details
@@ -135,102 +137,113 @@ export function DailySourceResults({
                   </ul>
                 )}
               </div>
-              <div className={styles.subpanel}>
-                <h4 className={styles.subheading}>{w("lecai")}</h4>
-                <RecordDetails
-                  fields={[
-                    {
-                      label: w("lecaiCreatedCount"),
-                      value: aggregated.created,
-                    },
-                    { label: w("lecaiLinkedCount"), value: aggregated.linked },
-                    {
-                      label: w("lecaiPendingCount"),
-                      value: aggregated.pending,
-                    },
-                  ]}
-                />
-                {lecai.some(({ state }) => state === "failed") && (
-                  <p role="status" className={styles.notice}>
-                    {w("lecaiActionFailed")}
-                  </p>
-                )}
-                {lecai.some(({ state }) => state === "unknown") && (
-                  <p role="status" className={styles.notice}>
-                    {w("lecaiActionUnknown")}
-                  </p>
-                )}
-                {coverage.length > 0 && (
-                  <DataTable<CoverageDay>
-                    label={w("lecai")}
-                    stackWhenNarrow
-                    rows={coverage}
-                    getRowId={(row) => row.storeId + "/" + row.day}
-                    columns={[
-                      {
-                        id: "store",
-                        header: w("stores"),
-                        cell: (row) => row.storeName,
-                      },
-                      {
-                        id: "day",
-                        header: w("lecaiAttendDate"),
-                        cell: (row) => row.day,
-                      },
-                      {
-                        id: "status",
-                        header: w("status"),
-                        cell: ({ result }) =>
-                          w(
-                            result
-                              ? result.changed
-                                ? "lecaiAccepted"
-                                : "lecaiRunUnchanged"
-                              : "lecaiRunNoResult",
-                          ),
-                      },
-                      {
-                        id: "version",
-                        header: w("lecaiResultVersion"),
-                        cell: ({ result }) => result?.version ?? "—",
-                      },
-                      {
-                        id: "rows",
-                        header: w("lecaiResultRows"),
-                        cell: ({ result }) => result?.rows ?? "—",
-                      },
-                    ]}
-                  />
-                )}
-                {aggregated.pending > 0 &&
-                  coverage.some(({ result }) => result) && (
-                    <ul className={styles.summaryList}>
-                      {[
-                        ...new Map(
-                          coverage
-                            .filter(({ result }) => result)
-                            .map((row) => [row.storeId, row.storeName]),
-                        ),
-                      ].map(([storeId, storeName]) => (
-                        <li key={storeId}>
-                          <Link
-                            to={
-                              appPaths.directory(client.orgId) +
-                              "?" +
-                              new URLSearchParams({
-                                tab: "identity",
-                                enterprise: enterpriseKey,
-                                store: storeId,
-                              }).toString()
-                            }
-                          >
-                            {w("lecaiRunViewIssues")} · {storeName}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+              {window && (
+                <div className={styles.subpanel}>
+                  <h4 className={styles.subheading}>{w("lecai")}</h4>
+                  {attendanceCounts && (
+                    <RecordDetails
+                      fields={[
+                        {
+                          label: w("lecaiCreatedCount"),
+                          value: attendanceCounts.created,
+                        },
+                        {
+                          label: w("lecaiLinkedCount"),
+                          value: attendanceCounts.linked,
+                        },
+                        {
+                          label: w("lecaiPendingCount"),
+                          value: attendanceCounts.pending,
+                        },
+                        {
+                          label: w("lecaiIncompleteCount"),
+                          value: attendanceCounts.incomplete,
+                        },
+                      ]}
+                    />
                   )}
-              </div>
+                  {lecai.some(({ state }) => state === "failed") && (
+                    <p role="status" className={styles.notice}>
+                      {w("lecaiActionFailed")}
+                    </p>
+                  )}
+                  {lecai.some(({ state }) => state === "unknown") && (
+                    <p role="status" className={styles.notice}>
+                      {w("lecaiActionUnknown")}
+                    </p>
+                  )}
+                  {coverage.length > 0 && (
+                    <DataTable<CoverageDay>
+                      label={w("lecai")}
+                      stackWhenNarrow
+                      rows={coverage}
+                      getRowId={(row) => row.storeId + "/" + row.day}
+                      columns={[
+                        {
+                          id: "store",
+                          header: w("stores"),
+                          cell: (row) => row.storeName,
+                        },
+                        {
+                          id: "day",
+                          header: w("lecaiAttendDate"),
+                          cell: (row) => row.day,
+                        },
+                        {
+                          id: "status",
+                          header: w("status"),
+                          cell: ({ result }) =>
+                            w(
+                              result
+                                ? result.changed
+                                  ? "lecaiAccepted"
+                                  : "lecaiRunUnchanged"
+                                : "lecaiRunNoResult",
+                            ),
+                        },
+                        {
+                          id: "version",
+                          header: w("lecaiResultVersion"),
+                          cell: ({ result }) => result?.version ?? "—",
+                        },
+                        {
+                          id: "rows",
+                          header: w("lecaiResultRows"),
+                          cell: ({ result }) => result?.rows ?? "—",
+                        },
+                      ]}
+                    />
+                  )}
+                  {Boolean(attendanceCounts?.pending) &&
+                    coverage.some(({ result }) => result) && (
+                      <ul className={styles.summaryList}>
+                        {[
+                          ...new Map(
+                            coverage
+                              .filter(({ result }) => result)
+                              .map((row) => [row.storeId, row.storeName]),
+                          ),
+                        ].map(([storeId, storeName]) => (
+                          <li key={storeId}>
+                            <Link
+                              to={
+                                appPaths.directory(client.orgId) +
+                                "?" +
+                                new URLSearchParams({
+                                  tab: "identity",
+                                  enterprise: enterpriseKey,
+                                  store: storeId,
+                                }).toString()
+                              }
+                            >
+                              {w("lecaiRunViewIssues")} · {storeName}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              )}
             </>
           )}
           <div className={styles.row}>

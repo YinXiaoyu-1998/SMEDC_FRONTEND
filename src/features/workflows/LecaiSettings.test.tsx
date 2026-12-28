@@ -4,13 +4,20 @@ import { afterEach, expect, it, vi } from "vitest";
 import { adminSession } from "@/test/fixtures";
 import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
-import { newestLecaiStartDay, prepareLecaiDraft } from "./lecaiConfiguration";
+import {
+  earliestLecaiStartDay,
+  prepareLecaiDraft,
+  shanghaiLecaiDay,
+} from "./lecaiConfiguration";
+import { listWorkflowPage } from "./api";
 import type { LecaiConfiguration, LecaiDiscovery } from "./model";
 import {
   createWorkflowApi,
   dailyConfiguration,
   dailyView,
   defaultStores,
+  previewResponse,
+  type WorkflowApiOptions,
 } from "./testFixtures";
 
 const storeId = "06ba07b2-59bf-49ab-be19-6f50b8443a79";
@@ -58,9 +65,13 @@ function discovery(): LecaiDiscovery {
 function installWorkflow({
   source,
   observed = null,
+  departmentStatus = "active",
+  prepare,
 }: {
   source?: LecaiConfiguration;
   observed?: LecaiDiscovery | null;
+  departmentStatus?: "active" | "retired";
+  prepare?: WorkflowApiOptions["prepare"];
 } = {}) {
   const original = dailyView();
   let reported = observed;
@@ -75,6 +86,7 @@ function installWorkflow({
         },
       }),
     ],
+    ...(prepare ? { prepare } : {}),
     stores: defaultStores.map((store) => ({
       ...store,
       storeId: store.name === "门店A" ? storeId : otherStoreId,
@@ -92,7 +104,12 @@ function installWorkflow({
             { storeId, name: "门店A", status: "confirmed", version: "0" },
           ],
           departments: [
-            { departmentId, name: "前厅", status: "active", version: "0" },
+            {
+              departmentId,
+              name: "前厅",
+              status: departmentStatus,
+              version: "0",
+            },
           ],
         });
       if (url.endsWith("/workflows/get_enterprise_workflow"))
@@ -172,14 +189,18 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
   fireEvent.change(expressTarget, { target: { value: storeId } });
   fireEvent.click(express);
   fireEvent.click(dialog.getByText("更多设置"));
-  expect(dialog.getByLabelText(/开始使用日/)).toHaveValue(
-    newestLecaiStartDay(),
-  );
-  fireEvent.change(dialog.getByLabelText(/开始使用日/), {
-    target: { value: "2026-12-28" },
-  });
+  const startInput = dialog.getByLabelText(/开始使用日/);
+  expect(startInput).toHaveValue(earliestLecaiStartDay());
+  expect(startInput).toHaveAttribute("min", earliestLecaiStartDay());
+  fireEvent.change(startInput, { target: { value: "1900-01-01" } });
+  expect(dialog.getByRole("button", { name: "预览影响" })).toBeDisabled();
+  const fromDay = shanghaiLecaiDay();
+  const untilDay = new Date(Date.parse(fromDay) + 5 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  fireEvent.change(startInput, { target: { value: fromDay } });
   fireEvent.change(dialog.getByLabelText(/最后使用日/), {
-    target: { value: "2027-01-02" },
+    target: { value: untilDay },
   });
   fireEvent.click(dialog.getByRole("button", { name: "添加部门建议" }));
   fireEvent.change(dialog.getByLabelText(/乐才部门/), {
@@ -205,7 +226,7 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
     expect(review.textContent).not.toContain(id);
   }
   expect(review).toHaveTextContent(company);
-  expect(review).toHaveTextContent("2027-01-02");
+  expect(review).toHaveTextContent(untilDay);
   expect(review).toHaveTextContent("员工部门建议（可选）");
   expect(
     api.calls.some(({ url }) => url.endsWith("/save_enterprise_workflow")),
@@ -222,8 +243,8 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
         storeName: "门店A",
         paths: [frontPath, expressPath],
         orgCodes: ["private-code-A", "private-code-X"],
-        fromDay: "2026-12-28",
-        untilDay: "2027-01-02",
+        fromDay,
+        untilDay,
       },
     ],
     departments: [{ path: departmentPath, departmentId }],
@@ -236,6 +257,15 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
       : undefined,
   ).toEqual([{ path: departmentPath, departmentId }]);
   expect(saved).not.toHaveProperty("lecai.accountRef");
+  for (const ending of [
+    "/list_enterprise_workflows",
+    "/prepare_enterprise_workflow_change",
+    "/save_enterprise_workflow",
+  ]) {
+    expect(
+      api.calls.find(({ url }) => url.endsWith(ending))?.body,
+    ).toMatchObject({ lecaiAware: true });
+  }
 
   fireEvent.click(screen.getByRole("button", { name: "编辑 采集范围" }));
   const meituan = within(
@@ -251,7 +281,7 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
   );
 });
 
-it("preserves unread legacy paths and permits removal and disabling without a new directory", async () => {
+it("preserves unread paths and disables with a retired department suggestion", async () => {
   const source: LecaiConfiguration = {
     companyRef,
     accountRef: legacyAccount,
@@ -270,9 +300,9 @@ it("preserves unread legacy paths and permits removal and disabling without a ne
         paths: [company + "/另一区域"],
       },
     ],
-    departments: [],
+    departments: [{ path: departmentPath, departmentId }],
   };
-  const api = installWorkflow({ source });
+  const api = installWorkflow({ source, departmentStatus: "retired" });
   const dialog = await edit();
   fireEvent.click(
     dialog.getByRole("checkbox", { name: "同步 已保存的乐才门店 2" }),
@@ -301,7 +331,7 @@ it("preserves unread legacy paths and permits removal and disabling without a ne
 });
 
 it("defaults to seven completed Shanghai dates through yesterday", () => {
-  expect(newestLecaiStartDay(new Date("2027-01-05T16:00:00Z"))).toBe(
+  expect(earliestLecaiStartDay(new Date("2027-01-05T16:00:00Z"))).toBe(
     "2026-12-30",
   );
 });
@@ -336,4 +366,72 @@ it("upgrades a fully observed legacy group without altering saved codes or losin
       source.stores[1],
     ],
   });
+});
+
+it("shows the effective start date returned by the server before saving", async () => {
+  const effectiveStart = shanghaiLecaiDay();
+  installWorkflow({
+    observed: discovery(),
+    prepare: (body) => {
+      const change = body.change;
+      if (
+        change.kind !== "configuration" ||
+        change.configuration.type !== "meituan-daily-ingestion" ||
+        !change.configuration.lecai
+      )
+        return undefined;
+      return previewResponse({
+        ...body,
+        change: {
+          ...change,
+          configuration: {
+            ...change.configuration,
+            lecai: {
+              ...change.configuration.lecai,
+              stores: change.configuration.lecai.stores.map((store) => ({
+                ...store,
+                fromDay: effectiveStart,
+              })),
+            },
+          },
+        },
+      });
+    },
+  });
+  const dialog = await edit();
+  fireEvent.click(dialog.getByRole("checkbox", { name: "启用乐才考勤同步" }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "同步 门店A" }));
+  await openReview(dialog);
+  expect(dialog.getByText(effectiveStart)).toBeVisible();
+  expect(dialog.queryByText(earliestLecaiStartDay())).toBeNull();
+});
+
+it("retries an older list route only when request validation rejects the extra field", async () => {
+  const api = createWorkflowApi();
+  const requests: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      requests.push(body);
+      if (body.lecaiAware)
+        return jsonResponse(
+          {
+            error: {
+              code: "WEB_API_INVALID_REQUEST",
+              message: "请求参数无效：body",
+            },
+          },
+          400,
+        );
+      return api.fetchMock(input, init);
+    },
+  );
+  const body = { enterpriseKey: "enterprise-1", limit: 100 };
+  const page = await listWorkflowPage(
+    { orgId: "org-1", csrfToken: "csrf" },
+    body,
+  );
+  expect(page.workflows).toHaveLength(1);
+  expect(requests).toEqual([{ ...body, lecaiAware: true }, body]);
 });

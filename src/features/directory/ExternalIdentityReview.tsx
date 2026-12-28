@@ -207,7 +207,7 @@ export function ExternalIdentityReview({
           ]}
         />
       )}
-      {store && edit && !denied && (
+      {store && edit && !issues.isError && (
         <IdentityCorrection
           key={edit.id}
           original={edit}
@@ -300,12 +300,30 @@ function IdentityCorrection({
     : candidates.data?.employees.find(
         ({ employeeUid }) => employeeUid === candidateId,
       );
-  const target = candidateId === newEmployee ? null : candidate?.employeeUid;
-  const allowed = candidates.data?.access !== "none" && !candidates.isError;
+  const confirmsExisting =
+    original.reason === "changed" &&
+    original.employeeUid !== null &&
+    candidateId === original.employeeUid;
+  const target =
+    candidateId === newEmployee
+      ? null
+      : confirmsExisting
+        ? original.employeeUid
+        : candidate?.employeeUid;
+  const allowed =
+    candidates.data !== undefined &&
+    candidates.data.access !== "none" &&
+    !candidates.isError;
   const flow = useConfirmFlow({
     prepare: async () => {
       const latest = await refresh();
-      if (!latest || target === undefined)
+      if (
+        !latest ||
+        target === undefined ||
+        !allowed ||
+        (confirmsExisting &&
+          (latest.reason !== "changed" || latest.employeeUid !== target))
+      )
         throw new WebApiError({
           code: "DIRECTORY_CONFLICT",
           status: 409,
@@ -315,9 +333,11 @@ function IdentityCorrection({
         original,
         latest,
         target,
-        targetLabel:
-          candidate?.name ??
-          L(["新建待补全档案", "Create an employee record to complete"]),
+        confirmsExisting,
+        targetLabel: confirmsExisting
+          ? L(["确认仍为此员工", "Confirm this is the same employee"])
+          : (candidate?.name ??
+            L(["新建待补全档案", "Create an employee record to complete"])),
       };
     },
     submit: async ({ latest, target }) => {
@@ -352,7 +372,10 @@ function IdentityCorrection({
   const affected = flow.prepared;
   const conflict = isConflict(flow.error);
   const unavailable = isUnconfirmedWrite(flow.error);
-  const denied = isAccessError(flow.error);
+  const denied =
+    isAccessError(flow.error) ||
+    isAccessError(candidates.error) ||
+    candidates.data?.access === "none";
 
   return (
     <>
@@ -367,46 +390,53 @@ function IdentityCorrection({
         saveDisabled={
           outcomeUnknown ||
           target === undefined ||
-          (target !== null && target === original.employeeUid) ||
+          (target !== null &&
+            target === original.employeeUid &&
+            !confirmsExisting) ||
+          denied ||
           !allowed ||
           candidates.isFetching
         }
         submitLabel={L(["预览影响", "Preview impact"])}
         onClose={onClose}
       >
-        <p>
-          {original.name} · {original.externalId} ·{" "}
-          {issueReason(original.reason, L)}
-        </p>
-        {original.employeeUid && (
-          <p>
-            {L(["当前关联员工", "Currently linked employee"])} ·{" "}
-            {original.employeeUid}
-          </p>
+        {!denied && (
+          <>
+            <p>
+              {original.name} · {original.externalId} ·{" "}
+              {issueReason(original.reason, L)}
+            </p>
+            {original.employeeUid && (
+              <p>
+                {L(["当前关联员工", "Currently linked employee"])} ·{" "}
+                {original.employeeUid}
+              </p>
+            )}
+            <Field
+              label={L([
+                "按姓名搜索本店在职员工",
+                "Search active employees at this store",
+              ])}
+            >
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.currentTarget.value);
+                  setCandidateId("");
+                  setCursors([]);
+                }}
+              />
+            </Field>
+          </>
         )}
-        <Field
-          label={L([
-            "按姓名搜索本店在职员工",
-            "Search active employees at this store",
-          ])}
-        >
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setCandidateId("");
-              setCursors([]);
-            }}
-          />
-        </Field>
         {candidates.isPending && (
           <LoadingStatus>
             {L(["正在读取候选员工", "Loading employee candidates"])}
           </LoadingStatus>
         )}
         {candidates.isError && <InlineError error={candidates.error} />}
-        {!allowed && (
+        {denied && (
           <p role="alert" className={styles.error}>
             {L([
               "没有可用于纠正关联的员工档案权限。",
@@ -414,52 +444,67 @@ function IdentityCorrection({
             ])}
           </p>
         )}
-        {!candidates.isPending && allowed && (
+        {!denied && allowed && (
           <Field label={L(["关联员工", "Employee to link"])} required>
             <select
               value={candidateId}
               onChange={(event) => setCandidateId(event.currentTarget.value)}
             >
               <option value="">{L(["请选择", "Choose"])}</option>
-              {candidates.data?.employees.map((employee) => (
-                <option key={employee.employeeUid} value={employee.employeeUid}>
-                  {employee.name} ·{" "}
-                  {employee.departmentName ?? L(["待补全", "Needs completion"])}{" "}
-                  · {employee.employeeUid}
+              {original.reason === "changed" && original.employeeUid && (
+                <option value={original.employeeUid}>
+                  {L(["确认仍为此员工", "Confirm this is the same employee"])}
                 </option>
-              ))}
+              )}
+              {candidates.data?.employees
+                .filter(
+                  ({ employeeUid }) => employeeUid !== original.employeeUid,
+                )
+                .map((employee) => (
+                  <option
+                    key={employee.employeeUid}
+                    value={employee.employeeUid}
+                  >
+                    {employee.name} ·{" "}
+                    {employee.departmentName ??
+                      L(["待补全", "Needs completion"])}{" "}
+                    · {employee.employeeUid}
+                  </option>
+                ))}
               <option value={newEmployee}>
                 {L(["新建待补全档案", "Create an employee record to complete"])}
               </option>
             </select>
           </Field>
         )}
-        {allowed && (cursors.length > 0 || candidates.data?.nextCursor) && (
-          <div className={styles.listFooter}>
-            <Button
-              variant="secondary"
-              disabled={cursors.length === 0 || candidates.isFetching}
-              onClick={() => {
-                setCursors((previous) => previous.slice(0, -1));
-                setCandidateId("");
-              }}
-            >
-              {L(["上一页", "Previous page"])}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={!candidates.data?.nextCursor || candidates.isFetching}
-              onClick={() => {
-                const next = candidates.data?.nextCursor;
-                if (!next) return;
-                setCursors((previous) => [...previous, next]);
-                setCandidateId("");
-              }}
-            >
-              {L(["下一页", "Next page"])}
-            </Button>
-          </div>
-        )}
+        {!denied &&
+          allowed &&
+          (cursors.length > 0 || candidates.data?.nextCursor) && (
+            <div className={styles.listFooter}>
+              <Button
+                variant="secondary"
+                disabled={cursors.length === 0 || candidates.isFetching}
+                onClick={() => {
+                  setCursors((previous) => previous.slice(0, -1));
+                  setCandidateId("");
+                }}
+              >
+                {L(["上一页", "Previous page"])}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={!candidates.data?.nextCursor || candidates.isFetching}
+                onClick={() => {
+                  const next = candidates.data?.nextCursor;
+                  if (!next) return;
+                  setCursors((previous) => [...previous, next]);
+                  setCandidateId("");
+                }}
+              >
+                {L(["下一页", "Next page"])}
+              </Button>
+            </div>
+          )}
         {outcomeUnknown && !flow.open && (
           <p role="alert" className={styles.error}>
             {L([
@@ -485,14 +530,15 @@ function IdentityCorrection({
         confirmDisabled={
           !affected ||
           (affected.target !== null &&
-            affected.latest.employeeUid === affected.target) ||
+            affected.latest.employeeUid === affected.target &&
+            !affected.confirmsExisting) ||
           conflict ||
           unavailable ||
           denied
         }
         error={null}
       >
-        {affected && (
+        {affected && !denied && (
           <>
             <p>
               {affected.latest.name} · {affected.latest.externalId} ·{" "}
@@ -516,7 +562,8 @@ function IdentityCorrection({
                 issueReason(affected.latest.reason, L)}
             </p>
             <p>
-              {L(["改为", "Change to"])} · {affected.targetLabel}
+              {!affected.confirmsExisting && L(["改为", "Change to"]) + " · "}
+              {affected.targetLabel}
               {affected.target && " · " + affected.target}
             </p>
             <p>

@@ -212,7 +212,12 @@ export function previewResponse(
   affectedWorkflows: { workflowType: string; storeNames: string[] }[] = [],
 ): Response {
   return jsonResponse({
-    ...body,
+    enterpriseKey: body.enterpriseKey,
+    workflowType: body.workflowType,
+    expectedVersion: body.expectedVersion,
+    expectedIntegrationVersion: body.expectedIntegrationVersion,
+    expectedControlVersion: body.expectedControlVersion,
+    change: body.change,
     previewId: "preview-1",
     confirmationDigest: "a".repeat(64),
     expiresAt: TIMESTAMP,

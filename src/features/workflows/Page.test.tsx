@@ -484,7 +484,9 @@ describe("自动任务页", () => {
           call.url.endsWith("/workflows/list_enterprise_workflows"),
         )
         .map((call) => call.body),
-    ).toEqual([{ enterpriseKey: "enterprise-1", limit: 100 }]);
+    ).toEqual([
+      { enterpriseKey: "enterprise-1", limit: 100, lecaiAware: true },
+    ]);
   });
 
   it("有多个企业时选择后直接进入对应设置", async () => {

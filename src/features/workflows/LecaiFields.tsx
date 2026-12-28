@@ -7,6 +7,8 @@ import { CheckboxField, SelectField, TextField } from "./Fields";
 import {
   lecaiDepartmentPaths,
   lecaiPathLabel,
+  earliestLecaiStartDay,
+  shanghaiLecaiDay,
   type LecaiDepartmentMapping,
   type LecaiStoreMapping,
 } from "./lecaiConfiguration";
@@ -171,48 +173,60 @@ export function LecaiFields({
             value={value.stores}
             onChange={updateStores}
           />
-          {value.stores.map((store) => (
-            <fieldset key={store.storeId} className={styles.subpanel}>
-              <legend>{store.storeName}</legend>
-              <details className={styles.statusDetails}>
-                <summary>{w("lecaiMoreSettings")}</summary>
-                <div className={styles.row}>
-                  <TextField
-                    label={w("lecaiFromDay")}
-                    type="date"
-                    value={store.fromDay}
-                    required
-                    onChange={(fromDay) =>
-                      updateStores(
-                        value.stores.map((row) =>
-                          row.storeId === store.storeId
-                            ? { ...row, fromDay }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                  <TextField
-                    label={w("lecaiUntilDay")}
-                    type="date"
-                    value={store.untilDay ?? ""}
-                    min={store.fromDay}
-                    onChange={(untilDay) => {
-                      updateStores(
-                        value.stores.map((row) => {
-                          if (row.storeId !== store.storeId) return row;
-                          const next = { ...row };
-                          if (untilDay) next.untilDay = untilDay;
-                          else delete next.untilDay;
-                          return next;
-                        }),
-                      );
-                    }}
-                  />
-                </div>
-              </details>
-            </fieldset>
-          ))}
+          {value.stores.map((store) => {
+            const previous = originalStores.find(
+              ({ storeId }) => storeId === store.storeId,
+            );
+            const startInPast =
+              previous !== undefined && previous.fromDay < shanghaiLecaiDay();
+            return (
+              <fieldset key={store.storeId} className={styles.subpanel}>
+                <legend>{store.storeName}</legend>
+                <details className={styles.statusDetails}>
+                  <summary>{w("lecaiMoreSettings")}</summary>
+                  <div className={styles.row}>
+                    <TextField
+                      label={w("lecaiFromDay")}
+                      type="date"
+                      value={store.fromDay}
+                      min={
+                        previous ? shanghaiLecaiDay() : earliestLecaiStartDay()
+                      }
+                      disabled={startInPast}
+                      required
+                      onChange={(fromDay) =>
+                        updateStores(
+                          value.stores.map((row) =>
+                            row.storeId === store.storeId
+                              ? { ...row, fromDay }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                    <TextField
+                      label={w("lecaiUntilDay")}
+                      type="date"
+                      value={store.untilDay ?? ""}
+                      min={store.fromDay}
+                      onChange={(untilDay) => {
+                        updateStores(
+                          value.stores.map((row) => {
+                            if (row.storeId !== store.storeId) return row;
+                            const next = { ...row };
+                            if (untilDay) next.untilDay = untilDay;
+                            else delete next.untilDay;
+                            return next;
+                          }),
+                        );
+                      }}
+                    />
+                  </div>
+                  <p className={styles.hint}>{w("lecaiHistoricalDates")}</p>
+                </details>
+              </fieldset>
+            );
+          })}
           <DepartmentMappings
             value={value.departments}
             onChange={(departments) => onChange({ ...value, departments })}

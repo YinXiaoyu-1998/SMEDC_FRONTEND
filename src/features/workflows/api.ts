@@ -1,4 +1,6 @@
-import { requestWebApi } from "@/api/client";
+import type { ZodType } from "zod";
+
+import { requestWebApi, WebApiError } from "@/api/client";
 import {
   permissionsEnterprisesListResponseSchema,
   permissionsStoresListResponseSchema,
@@ -123,16 +125,40 @@ function workflowRequest(client: WorkflowClient) {
   } as const;
 }
 
+async function requestLecaiAware<T>(
+  client: WorkflowClient,
+  path: string,
+  body: object,
+  schema: ZodType<T>,
+): Promise<T> {
+  const request = { ...workflowRequest(client), path };
+  try {
+    return await requestWebApi(
+      { ...request, body: { ...body, lecaiAware: true } },
+      schema,
+    );
+  } catch (error) {
+    // The older route rejects the extra field before the handler can run.
+    if (
+      !(error instanceof WebApiError) ||
+      error.status !== 400 ||
+      error.code !== "WEB_API_INVALID_REQUEST" ||
+      error.message !== "请求参数无效：body"
+    ) {
+      throw error;
+    }
+    return requestWebApi({ ...request, body }, schema);
+  }
+}
+
 export async function listWorkflowPage(
   client: WorkflowClient,
   body: WorkflowsListEnterpriseWorkflowsBody,
 ): Promise<WorkflowsListEnterpriseWorkflowsResponse> {
-  return requestWebApi(
-    {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.listEnterpriseWorkflows"].path,
-      body,
-    },
+  return requestLecaiAware(
+    client,
+    webApiRoutes["workflows.listEnterpriseWorkflows"].path,
+    body,
     workflowsListEnterpriseWorkflowsResponseSchema,
   );
 }
@@ -173,12 +199,10 @@ export async function readEnterpriseWorkflow(
   client: WorkflowClient,
   body: WorkflowsGetEnterpriseWorkflowBody,
 ): Promise<WorkflowView> {
-  return requestWebApi(
-    {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.getEnterpriseWorkflow"].path,
-      body,
-    },
+  return requestLecaiAware(
+    client,
+    webApiRoutes["workflows.getEnterpriseWorkflow"].path,
+    body,
     workflowsGetEnterpriseWorkflowResponseSchema,
   );
 }
@@ -187,12 +211,10 @@ export async function readWorkflowStatus(
   client: WorkflowClient,
   body: WorkflowsGetWorkflowStatusBody,
 ): Promise<WorkflowsGetWorkflowStatusResponse> {
-  return requestWebApi(
-    {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.getWorkflowStatus"].path,
-      body,
-    },
+  return requestLecaiAware(
+    client,
+    webApiRoutes["workflows.getWorkflowStatus"].path,
+    body,
     workflowsGetWorkflowStatusResponseSchema,
   );
 }
@@ -201,12 +223,10 @@ export async function prepareWorkflowChange(
   client: WorkflowClient,
   body: WorkflowsPrepareEnterpriseWorkflowChangeBody,
 ): Promise<WorkflowsPrepareEnterpriseWorkflowChangeResponse> {
-  return requestWebApi(
-    {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.prepareEnterpriseWorkflowChange"].path,
-      body,
-    },
+  return requestLecaiAware(
+    client,
+    webApiRoutes["workflows.prepareEnterpriseWorkflowChange"].path,
+    body,
     workflowsPrepareEnterpriseWorkflowChangeResponseSchema,
   );
 }
@@ -215,12 +235,10 @@ export async function saveWorkflowChange(
   client: WorkflowClient,
   body: WorkflowsSaveEnterpriseWorkflowBody,
 ): Promise<WorkflowsSaveEnterpriseWorkflowResponse> {
-  return requestWebApi(
-    {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.saveEnterpriseWorkflow"].path,
-      body,
-    },
+  return requestLecaiAware(
+    client,
+    webApiRoutes["workflows.saveEnterpriseWorkflow"].path,
+    body,
     workflowsSaveEnterpriseWorkflowResponseSchema,
   );
 }
@@ -259,14 +277,12 @@ export async function readWorkflowActions(
 ): Promise<RecordedWorkflowAction[]> {
   if (actionIds.length === 0) return [];
 
-  const response = await requestWebApi(
+  const response = await requestLecaiAware(
+    client,
+    webApiRoutes["workflows.recordWorkflowAction"].path,
     {
-      ...workflowRequest(client),
-      path: webApiRoutes["workflows.recordWorkflowAction"].path,
-      body: {
-        workflowId,
-        operation: { kind: "get", actionIds: [...actionIds] },
-      },
+      workflowId,
+      operation: { kind: "get", actionIds: [...actionIds] },
     },
     workflowsRecordWorkflowActionResponseSchema,
   );

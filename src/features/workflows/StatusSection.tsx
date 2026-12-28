@@ -94,7 +94,6 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
     ],
     enabled: workflowId !== undefined && actionIds.length > 0,
     retry: false,
-    staleTime: Infinity,
     queryFn: async () => {
       if (workflowId === undefined) throw new Error("缺少任务标识");
       return readActionIdentities(client, workflowId, actionIds);
@@ -143,7 +142,9 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
 
   if (view === undefined || workflowId === undefined) return null;
 
-  const status = statusQuery.data;
+  const status = statusQuery.isError ? undefined : statusQuery.data;
+  const actionIdentities =
+    !identities.isError && !identities.isFetching ? identities.data : undefined;
   const designated = status?.installations.find(
     (installation) =>
       installation.installationId === status.assignedInstallationId,
@@ -281,16 +282,16 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
                         {w(action.state)} ·{" "}
                         {formatDateTime(action.updatedAt, locale)}
                       </p>
-                      {identities.data?.get(action.actionId) !== undefined ? (
+                      {actionIdentities?.get(action.actionId) !== undefined ? (
                         <>
                           {status.capability.workflowMail === false &&
-                          identities.data.get(action.actionId)?.kind ===
+                          actionIdentities.get(action.actionId)?.kind ===
                             "email" ? (
                             <p className={styles.hint}>{w("mailNoDispatch")}</p>
                           ) : null}
                           <Summary
                             value={actionIdentitySummary(
-                              identities.data.get(action.actionId),
+                              actionIdentities.get(action.actionId),
                             )}
                           />
                         </>

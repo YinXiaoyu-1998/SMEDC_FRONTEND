@@ -164,3 +164,47 @@ it("confirms the visible impact with the latest version and blocks a second stal
   });
   expect(resolver).toHaveBeenCalledTimes(1);
 });
+
+it("previews a source name change and confirms the existing UID without creating an employee", async () => {
+  const { submitted, resolver, identityReader, conflictIssue } =
+    directoryFixture();
+  const changed = {
+    ...conflictIssue,
+    name: "更新后的来源姓名",
+    reason: "changed",
+    employeeUid,
+  };
+  identityReader.mockImplementation(() => jsonResponse({ issues: [changed] }));
+  renderApp({
+    session: adminSession,
+    initialEntries: [
+      "/admin/org-1/directory?tab=identity&enterprise=enterprise-1&store=" +
+        storeId,
+    ],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "核对关联" }));
+  const option = await screen.findByRole("option", { name: "确认仍为此员工" });
+  fireEvent.change(screen.getByLabelText("关联员工"), {
+    target: { value: (option as HTMLOptionElement).value },
+  });
+  identityReader.mockImplementation(() =>
+    jsonResponse({ issues: [{ ...changed, version: "2", days: 3 }] }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "预览影响" }));
+  const confirm = within(
+    await screen.findByRole("dialog", { name: "确认更正乐才身份" }),
+  );
+  expect(confirm.getByText("可见影响店日 · 3")).toBeVisible();
+  expect(confirm.getByText(/确认仍为此员工/)).toHaveTextContent(employeeUid);
+  expect(resolver).not.toHaveBeenCalled();
+  fireEvent.click(confirm.getByRole("button", { name: "保存关联" }));
+  await screen.findByText("已保存身份关联。");
+  expect(submitted).toContainEqual({
+    enterpriseKey,
+    storeId,
+    id: identityId,
+    expectedVersion: "2",
+    employeeUid,
+  });
+  expect(resolver).toHaveBeenCalledTimes(1);
+});

@@ -108,8 +108,12 @@ export const workflowMessages = {
     "Disabling stops Lecai attendance sync on the assigned computer. Previously imported attendance remains available.",
   ],
   lecaiReviewHelp: [
-    "请核对门店和使用日期。重新启用的门店最早从今天开始，停用期间的考勤来源保持不变。",
-    "Check the stores and dates. Sync resumes no earlier than today to preserve attendance during the pause.",
+    "请核对下方门店实际生效日期。首次启用最早可从首轮能采集的日期开始。重新启用最早从今天开始，停用期间沿用原考勤来源。",
+    "Check the effective dates below. A first activation can start at the earliest date the first run can collect. A restart begins no earlier than today and preserves the attendance source used during the pause.",
+  ],
+  lecaiHistoricalDates: [
+    "首次启用的开始日最多可追溯七天（上海时间）。已经生效的历史开始日会保留。",
+    "First activation can start up to seven days back in Shanghai time. Historical effective start dates are retained.",
   ],
   lecaiDepartmentMappings: [
     "员工部门建议（可选）",
@@ -161,6 +165,7 @@ export const workflowMessages = {
   lecaiRunUnchanged: ["无变化", "Unchanged"],
   lecaiRunNoResult: ["本轮无已确认数据", "No confirmed data this run"],
   lecaiPendingCount: ["待核身份", "Identities to review"],
+  lecaiIncompleteCount: ["待补全档案", "Employee records to complete"],
   lecaiCreatedCount: ["新建档案", "New employee records"],
   lecaiLinkedCount: ["已关联档案", "Linked employee records"],
   lecaiRunViewIssues: ["查看门店身份核对", "Review store identities"],

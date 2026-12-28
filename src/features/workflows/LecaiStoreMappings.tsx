@@ -6,7 +6,7 @@ import { Field } from "@/ui/Field";
 import {
   lecaiPathLabel,
   lecaiStoreName,
-  newestLecaiStartDay,
+  earliestLecaiStartDay,
   type LecaiStoreMapping,
 } from "./lecaiConfiguration";
 import type { LecaiDiscovery, WorkflowStore } from "./model";
@@ -175,7 +175,7 @@ export function LecaiStoreMappings({
       storeId,
       storeName: officialName,
       paths,
-      fromDay: target?.fromDay ?? previous?.fromDay ?? newestLecaiStartDay(),
+      fromDay: target?.fromDay ?? previous?.fromDay ?? earliestLecaiStartDay(),
       ...(target?.untilDay
         ? { untilDay: target.untilDay }
         : !target && previous?.untilDay
