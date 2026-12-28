@@ -1,15 +1,19 @@
 import { useState } from "react";
+import { formatMessage } from "@/i18n/text";
+import { Field } from "@/ui/Field";
 
 import type { DirectoryListDirectoryResponse } from "@/api/generated/contract";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button } from "@/ui/Button";
-import { CheckboxField, SelectField, TextField } from "./Fields";
+import { Checklist, CheckboxField, SelectField, TextField } from "./Fields";
 import {
   lecaiDepartmentPaths,
   lecaiPathLabel,
   earliestLecaiStartDay,
   shanghaiLecaiDay,
-  type LecaiDepartmentMapping,
+  type DepartmentSuggestion,
+  type LecaiEditorValue,
+  groupSuggestions,
   type LecaiStoreMapping,
 } from "./lecaiConfiguration";
 import type {
@@ -41,7 +45,9 @@ export function LecaiScopeDetails({
   value,
   catalog,
   departments,
+  reviewing = false,
 }: {
+  reviewing?: boolean;
   value: LecaiConfiguration | null;
   catalog: LecaiDiscovery | null;
   departments: readonly Department[];
@@ -99,19 +105,29 @@ export function LecaiScopeDetails({
         </>
       )}
       {!!value?.departments.length && (
-        <details className={styles.statusDetails}>
+        <details className={styles.statusDetails} open={reviewing || undefined}>
           <summary>{w("lecaiDepartmentMappings")}</summary>
           <ul className={styles.summaryList}>
-            {value.departments.map(({ path, departmentId }) => (
-              <li key={path}>
-                {names.has(path)
-                  ? lecaiPathLabel(path)
-                  : w("lecaiSavedDepartment")}
-                {" → "}
-                {departments.find((row) => row.departmentId === departmentId)
-                  ?.name ?? w("lecaiSavedTargetDepartment")}
-              </li>
-            ))}
+            {groupSuggestions(value.departments).map(
+              ({ paths, departmentId }) => (
+                <li key={departmentId}>
+                  <strong>
+                    {departments.find(
+                      (row) => row.departmentId === departmentId,
+                    )?.name ?? w("lecaiSavedTargetDepartment")}
+                  </strong>
+                  <ul className={styles.summaryList}>
+                    {paths.map((path) => (
+                      <li key={path}>
+                        {names.has(path)
+                          ? lecaiPathLabel(path)
+                          : w("lecaiSavedDepartment")}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ),
+            )}
           </ul>
         </details>
       )}
@@ -136,9 +152,9 @@ export function LecaiFields({
 }: {
   enabled: boolean;
   onToggle: (value: boolean) => void;
-  value: LecaiConfiguration;
+  value: LecaiEditorValue;
   originalStores: readonly LecaiStoreMapping[];
-  onChange: (value: LecaiConfiguration) => void;
+  onChange: (value: LecaiEditorValue) => void;
   stores: readonly WorkflowStore[];
   catalog: Catalog;
   displayCatalog: Catalog;
@@ -251,8 +267,8 @@ function DepartmentMappings({
   retry,
   loading,
 }: {
-  value: LecaiDepartmentMapping[];
-  onChange: (value: LecaiDepartmentMapping[]) => void;
+  value: DepartmentSuggestion[];
+  onChange: (value: DepartmentSuggestion[]) => void;
   departments: readonly Department[];
   departmentPaths: readonly string[];
   error: boolean;
@@ -260,8 +276,8 @@ function DepartmentMappings({
   loading: boolean;
 }) {
   const { w } = useWorkflowText();
-  const [keys, setKeys] = useState(() => value.map(({ path }) => path));
-  const update = (index: number, patch: Partial<LecaiDepartmentMapping>) =>
+  const used = new Set(value.flatMap((group) => group.paths));
+  const update = (index: number, patch: Partial<DepartmentSuggestion>) =>
     onChange(
       value.map((row, position) =>
         position === index ? { ...row, ...patch } : row,
@@ -275,12 +291,14 @@ function DepartmentMappings({
         <Button
           variant="secondary"
           disabled={
-            !departmentPaths.length ||
+            !departmentPaths.some((path) => !used.has(path)) ||
             !departments.some(({ status }) => status === "active")
           }
           onClick={() => {
-            setKeys((keys) => [...keys, crypto.randomUUID()]);
-            onChange([...value, { path: "", departmentId: "" }]);
+            onChange([
+              ...value,
+              { key: crypto.randomUUID(), paths: [], departmentId: "" },
+            ]);
           }}
         >
           {w("lecaiAddDepartment")}
@@ -322,32 +340,16 @@ function DepartmentMappings({
             label: w("lecaiSavedTargetDepartment"),
           });
         }
-        const sources = departmentPaths.map((path) => ({
-          value: path,
-          label: lecaiPathLabel(path),
-        }));
-        if (
-          mapping.path &&
-          !sources.some(({ value }) => value === mapping.path)
-        ) {
-          sources.push({
-            value: mapping.path,
-            label: w("lecaiSavedDepartment"),
-          });
-        }
         return (
-          <fieldset className={styles.subpanel} key={keys[index]}>
+          <fieldset className={styles.subpanel} key={mapping.key}>
             <legend>
               {w("lecaiDepartmentMapping")} {index + 1}
             </legend>
-            <SelectField
-              label={w("lecaiSourceDepartment")}
-              value={mapping.path}
-              options={sources}
-              required
-              disabled={!departmentPaths.length}
-              placeholder={w("choose")}
-              onChange={(path) => update(index, { path })}
+            <DepartmentChoices
+              paths={departmentPaths}
+              used={used}
+              selected={mapping.paths}
+              onChange={(paths) => update(index, { paths })}
             />
             <SelectField
               label={w("lecaiStandardDepartment")}
@@ -361,9 +363,6 @@ function DepartmentMappings({
             <Button
               variant="ghost"
               onClick={() => {
-                setKeys((current) =>
-                  current.filter((_, position) => position !== index),
-                );
                 onChange(value.filter((_, position) => position !== index));
               }}
             >
@@ -373,5 +372,97 @@ function DepartmentMappings({
         );
       })}
     </div>
+  );
+}
+
+function DepartmentChoices({
+  paths,
+  used,
+  selected,
+  onChange,
+}: {
+  paths: readonly string[];
+  used: ReadonlySet<string>;
+  selected: string[];
+  onChange: (paths: string[]) => void;
+}) {
+  const { w } = useWorkflowText();
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState(!selected.length);
+  const filter = search.normalize("NFKC").trim().toLowerCase();
+  const chosen = new Set(selected);
+  const visible = new Set(expanded ? paths : []);
+  const options = (
+    expanded ? [...paths, ...selected.filter((path) => !visible.has(path))] : []
+  )
+    .map((path) => {
+      const disabled = used.has(path) && !chosen.has(path);
+      const name = visible.has(path)
+        ? lecaiPathLabel(path)
+        : w("lecaiSavedDepartment");
+      return {
+        value: path,
+        disabled,
+        label: disabled ? name + " · " + w("lecaiDeptTaken") : name,
+      };
+    })
+    .filter(({ label }) =>
+      label.normalize("NFKC").toLowerCase().includes(filter),
+    );
+  const matches = options.filter((option) => !option.disabled);
+  const additions = matches.filter((option) => !chosen.has(option.value));
+  return (
+    <details
+      className={styles.statusDetails}
+      open={expanded}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary>
+        {formatMessage(w("lecaiDeptCount"), { count: selected.length })}
+      </summary>
+      {expanded && (
+        <div className={styles.stack}>
+          <Field label={w("lecaiDeptSearch")} hideLabel>
+            <input
+              type="search"
+              placeholder={w("lecaiDeptSearch")}
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+            />
+          </Field>
+          {filter && matches.length > 0 && (
+            <div className={styles.actionsRow}>
+              <Button
+                variant="secondary"
+                disabled={!additions.length}
+                onClick={() =>
+                  onChange([...selected, ...additions.map((o) => o.value)])
+                }
+              >
+                {formatMessage(w("lecaiDeptAll"), { count: matches.length })}
+              </Button>
+            </div>
+          )}
+          {options.length ? (
+            <div className={styles.departmentChoices}>
+              <Checklist
+                legend={w("lecaiSourceDepartment")}
+                options={options}
+                selected={selected}
+                required
+                onChange={onChange}
+              />
+            </div>
+          ) : (
+            <p role="status" className={styles.hint}>
+              {w("lecaiDeptEmpty")}
+            </p>
+          )}
+        </div>
+      )}
+    </details>
   );
 }

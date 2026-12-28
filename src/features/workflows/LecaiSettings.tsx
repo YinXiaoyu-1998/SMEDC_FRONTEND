@@ -11,6 +11,9 @@ import { readEnterpriseWorkflow, type WorkflowClient } from "./api";
 import { LecaiFields, LecaiScopeDetails } from "./LecaiFields";
 import {
   lecaiDepartmentPaths,
+  groupSuggestions,
+  flattenSuggestions,
+  type LecaiEditorValue,
   prepareLecaiDraft,
   validateLecai,
 } from "./lecaiConfiguration";
@@ -87,7 +90,7 @@ export function LecaiSettings({
   const savedEnabled = Boolean(current?.stores.length);
   const [draft, setDraft] = useState<{
     before: LecaiConfiguration | null;
-    value: LecaiConfiguration;
+    value: LecaiEditorValue;
     enabled: boolean;
     trigger: HTMLElement | null;
   } | null>(null);
@@ -150,7 +153,10 @@ export function LecaiSettings({
     ...draft.value,
     stores: draft.enabled ? draft.value.stores : [],
     departments: draft.enabled
-      ? draft.value.departments
+      ? flattenSuggestions(
+          draft.value.departments,
+          draft.before?.departments ?? [],
+        )
       : (draft.before?.departments ?? []),
   };
   const unchanged =
@@ -164,14 +170,16 @@ export function LecaiSettings({
   const draftError =
     !draft || !nextValue || !draft.enabled
       ? undefined
-      : nextValue.stores.length === 0
-        ? "lecaiPickMapping"
-        : validateLecai(
-            nextValue,
-            draft.before,
-            discovery,
-            new Set(departmentPaths),
-          );
+      : draft.value.departments.some((group) => !group.paths.length)
+        ? "lecaiDepartmentScopeInvalid"
+        : nextValue.stores.length === 0
+          ? "lecaiPickMapping"
+          : validateLecai(
+              nextValue,
+              draft.before,
+              discovery,
+              new Set(departmentPaths),
+            );
   const editable = savedEnabled || discovery !== null;
   const message =
     installationId === null
@@ -193,8 +201,9 @@ export function LecaiSettings({
           timeZone: "Asia/Shanghai",
         }).format(new Date(matchingDevice.discoveredAt))
       : undefined;
-  const details = (value: unknown) => (
+  const details = (value: unknown, reviewing = false) => (
     <LecaiScopeDetails
+      reviewing={reviewing}
       value={value as LecaiConfiguration | null}
       catalog={displayCatalog}
       departments={departments}
@@ -214,7 +223,10 @@ export function LecaiSettings({
             const trigger = document.activeElement;
             setDraft({
               before: current,
-              value: current ?? initialConfiguration(discovery),
+              value: {
+                ...(current ?? initialConfiguration(discovery)),
+                departments: groupSuggestions(current?.departments ?? []),
+              },
               enabled: savedEnabled,
               trigger: trigger instanceof HTMLElement ? trigger : null,
             });
@@ -279,7 +291,7 @@ export function LecaiSettings({
           reviewHelp={w("lecaiReviewHelp")}
           trigger={draft.trigger}
           disabled={unchanged || draftError !== undefined}
-          renderReviewValue={details}
+          renderReviewValue={(value) => details(value, true)}
           onClose={() => setDraft(null)}
           onSubmit={() =>
             submitEdit({
