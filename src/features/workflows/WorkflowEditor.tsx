@@ -305,7 +305,10 @@ export function WorkflowEditor({
       {view === undefined ? null : (
         <p className={styles.hint}>
           {configuration.type === "meituan-daily-ingestion" &&
-          usesMenuDatasets(configuration.datasets) ? (
+          configuration.lecai?.stores.length ? (
+            w("lecaiVersions")
+          ) : configuration.type === "meituan-daily-ingestion" &&
+            usesMenuDatasets(configuration.datasets) ? (
             w("menuVersions")
           ) : (
             <>
@@ -319,6 +322,34 @@ export function WorkflowEditor({
         key={`settings:${selected}`}
         configuration={configuration}
         configured={view?.configuration != null}
+        lecaiContext={
+          (view?.capability ?? bundle.capability)?.lecai === true
+            ? {
+                client,
+                enterpriseKey,
+                enterpriseName,
+                installationId,
+                deviceAlias: assignedInstallation?.deviceAlias,
+                supportedInstallation:
+                  assignedInstallation === undefined
+                    ? undefined
+                    : assignedInstallation.state !== "revoked" &&
+                      versionAtLeast(
+                        assignedInstallation.workflowPackageVersion,
+                        1,
+                        4,
+                        0,
+                      ) &&
+                      versionAtLeast(
+                        assignedInstallation.launcherVersion,
+                        0,
+                        40,
+                        0,
+                      ),
+                initialDiscovery: view?.lecaiDiscovery,
+              }
+            : undefined
+        }
         accounts={integration.sourceAccounts.filter(
           (account) => account.product === "meituan_reviews",
         )}

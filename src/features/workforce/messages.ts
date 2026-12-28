@@ -6,6 +6,222 @@ export const workforceMessages = {
   "workforce.schedule": ["划线排班", "Schedule"],
   "workforce.attendance": ["考勤数据与异常", "Attendance and exceptions"],
   "workforce.approvals": ["审批中心", "Approvals"],
+  "workforce.efficiency": ["人效分析", "Labor efficiency"],
+  "workforce.efficiency.noAccess": [
+    "当前没有可查询人效的门店。",
+    "No stores are available for labor efficiency.",
+  ],
+  "workforce.efficiency.startDate": ["开始营业日", "First business date"],
+  "workforce.efficiency.endDate": ["结束营业日", "Last business date"],
+  "workforce.efficiency.grain": ["时段", "Time interval"],
+  "workforce.efficiency.grain.day": ["整日", "Full day"],
+  "workforce.efficiency.grain.half_hour": ["半小时", "Half hour"],
+  "workforce.efficiency.grain.hour": ["小时", "Hour"],
+  "workforce.efficiency.grain.meal": ["餐段", "Meal period"],
+  "workforce.efficiency.stores": ["工作门店", "Working stores"],
+  "workforce.efficiency.groupDepartment": [
+    "按标准部门查看",
+    "Break down by standard department",
+  ],
+  "workforce.efficiency.allDepartmentsHint": [
+    "未选择时查看全部部门。",
+    "Leave the departments unselected to see all departments.",
+  ],
+  "workforce.efficiency.range": [
+    "每次最多查询 31 日，门店数乘以天数最多 93。",
+    "Select up to 31 days and 93 store-days per query.",
+  ],
+  "workforce.efficiency.departmentLimit": [
+    "每次最多选择 100 个部门。",
+    "Select at most 100 departments per query.",
+  ],
+  "workforce.efficiency.warning.unknown": [
+    "部分数据待核。",
+    "Some data requires review.",
+  ],
+  "workforce.efficiency.warning.missing_attendance": [
+    "缺少考勤记录。",
+    "Attendance records are missing.",
+  ],
+  "workforce.efficiency.warning.missing_business": [
+    "缺少营业汇总数据。",
+    "Business summary data is missing.",
+  ],
+  "workforce.efficiency.warning.missing_items": [
+    "缺少品项销售明细。",
+    "Item sales details are missing.",
+  ],
+  "workforce.efficiency.warning.unknown_hours": [
+    "部分来源工时无法核实。",
+    "Some source hours could not be verified.",
+  ],
+  "workforce.efficiency.warning.zero_hours": [
+    "当前范围没有正工时。",
+    "This scope has no positive attendance hours.",
+  ],
+  "workforce.efficiency.warning.identity_pending": [
+    "部分员工身份待核对。",
+    "Some employee identities need review.",
+  ],
+  "workforce.efficiency.warning.outside_business_window": [
+    "部分出勤区间超出营业时间。",
+    "Some attendance intervals fall outside business hours.",
+  ],
+  "workforce.efficiency.warning.department_conflict": [
+    "部分考勤的部门归属有冲突。",
+    "Some attendance records have conflicting department assignments.",
+  ],
+  "workforce.efficiency.warning.allocation_conflict": [
+    "部分考勤的实际工作店有冲突。",
+    "Some attendance records have conflicting working stores.",
+  ],
+  "workforce.efficiency.warning.incomplete_punches": [
+    "部分打卡区间不完整。",
+    "Some punch intervals are incomplete.",
+  ],
+  "workforce.efficiency.warning.duration_difference": [
+    "核定工时与有效区间时长存在差额。",
+    "Verified hours differ from the valid punch intervals.",
+  ],
+  "workforce.efficiency.warning.overlapping_window": [
+    "相邻营业日的时间范围重叠。",
+    "Adjacent business dates overlap.",
+  ],
+  "workforce.efficiency.warning.unassigned_hours": [
+    "部分工时待归属。",
+    "Some hours are unassigned.",
+  ],
+  "workforce.efficiency.warning.unassigned_sales": [
+    "部分销售额待归属。",
+    "Some sales are unassigned.",
+  ],
+  "workforce.efficiency.warning.unknown_meal_period": [
+    "部分餐段无法核实。",
+    "Some meal periods could not be verified.",
+  ],
+  "workforce.efficiency.warning.overlapping_meals": [
+    "餐段时间有重叠。",
+    "Meal periods overlap.",
+  ],
+  "workforce.efficiency.warning.unknown_order": [
+    "部分品项缺少关联订单。",
+    "Some items are missing an order reference.",
+  ],
+  "workforce.efficiency.warning.unmatched_delivery": [
+    "部分外卖订单无法匹配。",
+    "Some delivery orders could not be matched.",
+  ],
+  "workforce.efficiency.warning.unverified_order": [
+    "部分订单有效性待核。",
+    "Some orders could not be verified.",
+  ],
+  "workforce.efficiency.warning.missing_amount": [
+    "部分品项缺少销售金额。",
+    "Some items have no sales amount.",
+  ],
+  "workforce.efficiency.warning.sales_mismatch": [
+    "明细与营业汇总存在差额。",
+    "The sales detail differs from the business summary.",
+  ],
+  "workforce.efficiency.warning.missing_order_time": [
+    "部分订单缺少下单时间。",
+    "Some orders have no order time.",
+  ],
+  "workforce.efficiency.warning.no_located_activity": [
+    "当前范围没有可定位到时段的记录。",
+    "No records in this scope have a usable time interval.",
+  ],
+  "workforce.efficiency.warning.order_heads_unavailable": [
+    "缺少订单明细，仅按营业汇总和品项对账。",
+    "Order details are unavailable. Reconciliation uses the business summary and item data.",
+  ],
+  "workforce.efficiency.warning.unknown_channel": [
+    "部分订单渠道待核。",
+    "Some order channels could not be verified.",
+  ],
+  "workforce.efficiency.warning.period_uncertain": [
+    "营业时段待核。",
+    "The business period could not be verified.",
+  ],
+  "workforce.efficiency.query": ["查询人效", "Run efficiency query"],
+  "workforce.efficiency.results": ["人效结果", "Labor efficiency results"],
+  "workforce.efficiency.empty": [
+    "当前范围没有人效记录。",
+    "No efficiency records match this scope.",
+  ],
+  "workforce.efficiency.total": ["查询范围合计", "Query totals"],
+  "workforce.efficiency.coveredStoreDays": [
+    "覆盖 {available} / {total} 个店日 · {coverage}",
+    "{available} of {total} store-days covered · {coverage}",
+  ],
+  "workforce.efficiency.unitsNote": [
+    "— 表示缺失或不可计算。跨日合计按出勤人日计算人均指标。",
+    "A dash indicates an unavailable or non-computable value. Multi-day per-person figures use attendance person-days.",
+  ],
+  "workforce.efficiency.unassigned": ["待归属", "Unassigned"],
+  "workforce.efficiency.unassignedExcluded": [
+    "待归属（合计之外）",
+    "Unassigned (outside totals)",
+  ],
+  "workforce.efficiency.unassignedExcludedHelp": [
+    "合计仅统计所选部门。待归属金额和工时单独列出。",
+    "Totals cover the selected departments. Unassigned sales and hours are listed separately.",
+  ],
+  "workforce.efficiency.knownSubtotal": [
+    "{value}（已核实小计）",
+    "{value} (verified subtotal)",
+  ],
+  "workforce.efficiency.unknownPeople": [
+    "工时未知 {count} 人",
+    "Hours unknown for {count} people",
+  ],
+  "workforce.efficiency.unknownPersonDays": [
+    "工时未知人日",
+    "Person-days with unknown hours",
+  ],
+  "workforce.efficiency.sales": ["销售额（元）", "Sales (CNY)"],
+  "workforce.efficiency.orders": ["订单量", "Orders"],
+  "workforce.efficiency.hours": ["实际工时", "Actual hours"],
+  "workforce.efficiency.people": ["出勤人数", "People present"],
+  "workforce.efficiency.personDays": ["出勤人日", "Attendance person-days"],
+  "workforce.efficiency.salesPerHour": ["每工时销售额", "Sales per hour"],
+  "workforce.efficiency.ordersPerHour": ["每工时订单量", "Orders per hour"],
+  "workforce.efficiency.salesPerPerson": ["人均销售额", "Sales per person"],
+  "workforce.efficiency.ordersPerPerson": ["人均订单量", "Orders per person"],
+  "workforce.efficiency.coverage": ["来源与覆盖", "Source and coverage"],
+  "workforce.efficiency.source.lecai": ["乐才", "Lecai"],
+  "workforce.efficiency.source.native": ["企业智脑考勤", "SMEDC attendance"],
+  "workforce.efficiency.coverage.complete": ["完整", "Complete"],
+  "workforce.efficiency.coverage.partial": ["部分覆盖", "Partial"],
+  "workforce.efficiency.coverage.unavailable": ["缺少数据", "Data unavailable"],
+  "workforce.efficiency.details": ["核对依据", "View evidence"],
+  "workforce.efficiency.completePeople": [
+    "考勤完整人数",
+    "People with complete attendance",
+  ],
+  "workforce.efficiency.planned": ["计划工时", "Scheduled hours"],
+  "workforce.efficiency.due": ["应出勤工时", "Required hours"],
+  "workforce.efficiency.locatedHours": ["可定位工时", "Time-located hours"],
+  "workforce.efficiency.unassignedHours": ["待归属工时", "Unassigned hours"],
+  "workforce.efficiency.unlocatedHours": [
+    "无法定位到时段的工时",
+    "Hours without a known time",
+  ],
+  "workforce.efficiency.unassignedSales": ["待归属销售额", "Unassigned sales"],
+  "workforce.efficiency.unassignedSalesHelp": [
+    "请先核对菜品库读取权限和菜品匹配，再到企业智脑菜品库核对或补全对应菜品的部门。",
+    "Check catalog access and item matches, then verify or complete the matched items’ departments in the SMEDC dish catalog.",
+  ],
+  "workforce.efficiency.missingTimeOrders": [
+    "缺下单时间的订单",
+    "Orders with no known time",
+  ],
+  "workforce.efficiency.salesDifference": ["销售差额", "Sales difference"],
+  "workforce.efficiency.orderDifference": [
+    "订单数差额",
+    "Order count difference",
+  ],
+  "workforce.efficiency.version": ["数据版本", "Data version"],
   "workforce.monthly": ["月度出勤表", "Monthly attendance"],
   "workforce.self": ["本人打卡", "My attendance"],
   "workforce.chooseEnterprise": [

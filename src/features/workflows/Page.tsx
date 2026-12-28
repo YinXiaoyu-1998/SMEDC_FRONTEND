@@ -77,6 +77,7 @@ export function WorkflowsPage() {
         .map((store) => ({
           name: store.officialName ?? store.name,
           retired: store.retired,
+          ...(store.storeId === undefined ? {} : { storeId: store.storeId }),
         })),
     [enterpriseKey, storesQuery.data],
   );

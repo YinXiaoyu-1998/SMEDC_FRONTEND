@@ -130,6 +130,7 @@ export function createWorkflowSubmit({
       };
 
       if (
+        edit.requireImpactReview ||
         preview.impact?.affectedWorkflows.length ||
         preview.wecomDeliveryImpact !== undefined
       ) {
@@ -141,7 +142,9 @@ export function createWorkflowSubmit({
         return {
           status: "impact",
           before: edit.current(base),
-          after: edit.after,
+          after: edit.previewValue
+            ? edit.previewValue(preview.change)
+            : edit.after,
           impact: preview.impact,
           ...(preview.wecomDeliveryImpact === undefined
             ? {}

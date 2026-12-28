@@ -10,12 +10,15 @@ import {
   readActionIdentities,
   readWorkflowStatus,
   type WorkflowClient,
+  type ActionIdentity,
 } from "@/features/workflows/api";
 import type { WorkflowStatus, WorkflowView } from "@/features/workflows/model";
+import { DailySourceResults } from "./DailySourceResults";
 import { WeeklyDeliveryResults } from "@/features/workflows/WeeklyDeliveryResults";
 import { WeeklyUpdates } from "@/features/workflows/WeeklyUpdates";
 import {
   supportsMenuInstallation,
+  versionAtLeast,
   usesMenuDatasets,
 } from "@/features/workflows/menuDatasets";
 import { useWorkflowText } from "@/features/workflows/text";
@@ -91,7 +94,6 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
     ],
     enabled: workflowId !== undefined && actionIds.length > 0,
     retry: false,
-    staleTime: Infinity,
     queryFn: async () => {
       if (workflowId === undefined) throw new Error("缺少任务标识");
       return readActionIdentities(client, workflowId, actionIds);
@@ -140,13 +142,26 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
 
   if (view === undefined || workflowId === undefined) return null;
 
-  const status = statusQuery.data;
+  const status = statusQuery.isError ? undefined : statusQuery.data;
+  const actionIdentities =
+    !identities.isError && !identities.isFetching ? identities.data : undefined;
   const designated = status?.installations.find(
     (installation) =>
       installation.installationId === status.assignedInstallationId,
   );
 
   const latestRun = runs[0];
+  const lecai =
+    status?.configuration?.type === "meituan-daily-ingestion" &&
+    status.configuration.lecai;
+  const hasLecai =
+    lecai &&
+    lecai.stores.some(({ untilDay }) => {
+      const today = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Shanghai",
+      }).format(new Date());
+      return untilDay === undefined || untilDay >= today;
+    });
   const weeklyUpdates = status?.weeklyUpdates ?? [];
   const setupIssues = designated?.readinessChecks?.filter(
     (check) =>
@@ -191,6 +206,29 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               {w("versionIncompatible")} {w("menuVersions")}
             </p>
           ) : null}
+          {designated &&
+          hasLecai &&
+          (!versionAtLeast(designated.workflowPackageVersion, 1, 4, 0) ||
+            !versionAtLeast(designated.launcherVersion, 0, 40, 0)) ? (
+            <p className={styles.notice}>{w("lecaiInstallationVersion")}</p>
+          ) : null}
+          {designated &&
+          hasLecai &&
+          !designated.readinessChecks?.some(
+            (check) => check.capability === "lecai",
+          ) ? (
+            <p className={styles.hint}>{w("lecaiNotChecked")}</p>
+          ) : null}
+          {view.workflowType === "meituan-daily-ingestion" &&
+            latestRun?.snapshot.lecaiWindow && (
+              <DailySourceResults
+                key={latestRun.id}
+                client={client}
+                workflowId={workflowId}
+                run={latestRun}
+                enterpriseKey={view.enterpriseKey}
+              />
+            )}
           {weeklyUpdates.length > 0 ? (
             <WeeklyUpdates
               updates={weeklyUpdates}
@@ -244,15 +282,17 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
                         {w(action.state)} ·{" "}
                         {formatDateTime(action.updatedAt, locale)}
                       </p>
-                      {identities.data?.get(action.actionId) !== undefined ? (
+                      {actionIdentities?.get(action.actionId) !== undefined ? (
                         <>
                           {status.capability.workflowMail === false &&
-                          identities.data.get(action.actionId)?.kind ===
+                          actionIdentities.get(action.actionId)?.kind ===
                             "email" ? (
                             <p className={styles.hint}>{w("mailNoDispatch")}</p>
                           ) : null}
                           <Summary
-                            value={identities.data.get(action.actionId)}
+                            value={actionIdentitySummary(
+                              actionIdentities.get(action.actionId),
+                            )}
                           />
                         </>
                       ) : identities.isPending ? null : (
@@ -280,6 +320,15 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               {runs.slice(1).map((run) => (
                 <div className={styles.runRow} key={run.id}>
                   <RunSummary run={run} />
+                  {view.workflowType === "meituan-daily-ingestion" &&
+                    run.snapshot.lecaiWindow && (
+                      <DailySourceResults
+                        client={client}
+                        workflowId={workflowId}
+                        run={run}
+                        enterpriseKey={view.enterpriseKey}
+                      />
+                    )}
                   {view.workflowType === "weekly-business-report" ? (
                     <WeeklyDeliveryResults
                       client={client}
@@ -320,6 +369,15 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
       )}
     </PageSection>
   );
+}
+
+function actionIdentitySummary(identity: ActionIdentity | undefined) {
+  if (identity?.kind !== "attendance") return identity;
+  return {
+    kind: identity.kind,
+    storeNames: identity.storeNames,
+    window: identity.window,
+  };
 }
 
 function RunSummary({ run }: { readonly run: RunRecord }) {

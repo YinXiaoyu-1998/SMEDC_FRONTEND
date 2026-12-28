@@ -13,6 +13,7 @@ import {
   useWorkforceContext,
 } from "./api";
 import { WorkforceReadState } from "./Feedback";
+import { EfficiencyPage } from "./EfficiencyPage";
 import { AttendancePage } from "./AttendancePage";
 import { ApprovalsPage } from "./ApprovalsPage";
 import { MonthlyPage } from "./MonthlyPage";
@@ -25,6 +26,7 @@ const pages = {
   attendance: appPaths.workforceAttendance,
   approvals: appPaths.workforceApprovals,
   monthly: appPaths.workforceMonthly,
+  efficiency: appPaths.workforceEfficiency,
 };
 type Tab = keyof typeof pages | "self";
 const datePattern = /^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
@@ -59,6 +61,7 @@ function WorkforceWorkspace({
     onDiscard: () => setDirty(false),
   });
   const self = tab === "self";
+  const efficiency = tab === "efficiency";
   const choices = (context.data?.enterprises ?? []).filter((enterprise) =>
     self ? enterprise.self !== null : enterprise.stores.length > 0,
   );
@@ -136,6 +139,17 @@ function WorkforceWorkspace({
           day={day}
         />
       );
+    if (efficiency) {
+      return (
+        <EfficiencyPage
+          key={enterprise.enterpriseKey}
+          client={client}
+          enterprise={enterprise}
+          initialStoreId={store?.storeId}
+          initialDay={day}
+        />
+      );
+    }
     if (!scope || !dateScope) return null;
     switch (tab) {
       case "schedule":
@@ -230,7 +244,7 @@ function WorkforceWorkspace({
                   ))}
                 </select>
               </Field>
-              {!self && enterprise && (
+              {!self && !efficiency && enterprise && (
                 <Field label={t("workforce.store")}>
                   <select
                     value={store?.storeId ?? ""}
@@ -249,21 +263,25 @@ function WorkforceWorkspace({
                   </select>
                 </Field>
               )}
-              <Field label={t(isMonth ? "workforce.month" : "workforce.date")}>
-                <input
-                  type={isMonth ? "month" : "date"}
-                  value={isMonth ? month : day}
-                  onChange={(event) => {
-                    if (event.currentTarget.value)
-                      changeDate(
-                        isMonth ? "month" : "day",
-                        event.currentTarget.value,
-                      );
-                  }}
-                />
-              </Field>
+              {!efficiency && (
+                <Field
+                  label={t(isMonth ? "workforce.month" : "workforce.date")}
+                >
+                  <input
+                    type={isMonth ? "month" : "date"}
+                    value={isMonth ? month : day}
+                    onChange={(event) => {
+                      if (event.currentTarget.value)
+                        changeDate(
+                          isMonth ? "month" : "day",
+                          event.currentTarget.value,
+                        );
+                    }}
+                  />
+                </Field>
+              )}
             </div>
-            {!enterprise || (!self && !store) ? (
+            {!enterprise || (!self && !efficiency && !store) ? (
               <p role="alert" className={styles.error}>
                 {t("workforce.error.forbidden")}
               </p>

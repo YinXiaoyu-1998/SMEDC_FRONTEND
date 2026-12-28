@@ -20,6 +20,7 @@ export function WorkflowEditDialog({
   description,
   actionLabel,
   reviewHelp,
+  renderReviewValue,
   destructive = false,
   disabled = false,
   onClose,
@@ -33,6 +34,7 @@ export function WorkflowEditDialog({
   readonly description?: ReactNode;
   readonly actionLabel: string;
   readonly reviewHelp?: string;
+  readonly renderReviewValue?: (value: unknown) => ReactNode;
   readonly destructive?: boolean;
   readonly disabled?: boolean;
   readonly onClose: () => void;
@@ -132,9 +134,17 @@ export function WorkflowEditDialog({
                   <WeComDeliveryImpactReview impact={review.wecomImpact} />
                 )}
                 <h3>{w(review.status === "conflict" ? "latest" : "before")}</h3>
-                <Summary value={review.before} />
+                {renderReviewValue ? (
+                  renderReviewValue(review.before)
+                ) : (
+                  <Summary value={review.before} />
+                )}
                 <h3>{w(review.status === "conflict" ? "draft" : "after")}</h3>
-                <Summary value={review.after} />
+                {renderReviewValue ? (
+                  renderReviewValue(review.after)
+                ) : (
+                  <Summary value={review.after} />
+                )}
                 {review.impact === undefined ? null : (
                   <>
                     <h3>{w("impact")}</h3>

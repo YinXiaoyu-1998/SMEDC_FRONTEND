@@ -55,6 +55,7 @@ import {
   WorkflowEditError,
   type SubmitWorkflowEdit,
 } from "@/features/workflows/recordEdits";
+import { LecaiSettings, type LecaiSettingsContext } from "./LecaiSettings";
 import { useWorkflowText } from "@/features/workflows/text";
 
 import styles from "@/features/workflows/Page.module.css";
@@ -73,6 +74,7 @@ const CHANNELS = ["meituan", "dianping"] as const;
 export interface ConfigurationSectionProps {
   readonly configuration: WorkflowConfiguration;
   readonly configured: boolean;
+  readonly lecaiContext?: LecaiSettingsContext | undefined;
   readonly accounts: readonly SourceAccount[];
   readonly erpAccounts: readonly SourceAccount[];
   readonly menuDatasetsSupported: boolean;
@@ -494,6 +496,7 @@ function DailyScopeSettings({
 export function ConfigurationSection({
   configuration,
   configured,
+  lecaiContext,
   accounts,
   erpAccounts,
   menuDatasetsSupported,
@@ -521,6 +524,16 @@ export function ConfigurationSection({
             submitEdit={submitEdit}
             menuDatasetsSupported={menuDatasetsSupported}
           />
+          {lecaiContext && (
+            <LecaiSettings
+              configuration={configuration}
+              stores={stores}
+              context={lecaiContext}
+              disabled={disabled}
+              blockedReason={blockedReason}
+              submitEdit={submitEdit}
+            />
+          )}
           {menuDatasetsSupported ? null : (
             <p className={styles.notice}>{w("menuDatasetsUnsupported")}</p>
           )}

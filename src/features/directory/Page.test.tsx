@@ -75,7 +75,7 @@ it("explains account linking before selection without submitting the employee fo
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it("shows the enterprise directory and its three sections", async () => {
+it("shows the enterprise directory and its sections", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -110,6 +110,7 @@ it("shows the enterprise directory and its three sections", async () => {
     await screen.findByRole("heading", { name: "企业资料" }),
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "员工档案" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "身份核对" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "门店目录" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "部门目录" })).toBeInTheDocument();
   await screen.findByText(/当前没有员工档案读取权限/);
@@ -302,6 +303,7 @@ it("requests employees in pages of ten and resets the cursor when searching", as
   expect(list).toHaveBeenLastCalledWith({
     enterpriseKey: "enterprise-1",
     status: "active",
+    includeIncomplete: true,
     limit: 10,
   });
   fireEvent.click(screen.getByRole("button", { name: "下一页" }));
@@ -323,6 +325,7 @@ it("requests employees in pages of ten and resets the cursor when searching", as
   expect(list).toHaveBeenLastCalledWith({
     enterpriseKey: "enterprise-1",
     status: "active",
+    includeIncomplete: true,
     search: "01",
     limit: 10,
   });
@@ -450,7 +453,12 @@ it("keeps new employee ID, copy feedback and filters scoped to the selected ente
             .body,
         ),
       ),
-    ).toEqual({ enterpriseKey: "enterprise-2", status: "active", limit: 10 }),
+    ).toEqual({
+      enterpriseKey: "enterprise-2",
+      status: "active",
+      includeIncomplete: true,
+      limit: 10,
+    }),
   );
 });
 

@@ -3,6 +3,186 @@ import type { TextDictionary } from "@/i18n/text";
 // 自动任务页的文案字典：键名与旧网页 workflow-copy.ts 保持一致，便于逐条对照。
 // 业务名称（企业名、门店名、账号名）不使用这里的词条，原样展示。
 export const workflowMessages = {
+  lecai: ["乐才考勤", "Lecai attendance"],
+  lecaiPreview: ["预览影响", "Preview impact"],
+  lecaiSourceState: ["同步状态", "Sync status"],
+  lecaiVersions: [
+    "乐才考勤需要启动器 0.40.0 起、工作流技能 1.4.0 起，并通过指定电脑的来源检查。",
+    "Lecai attendance requires launcher 0.40.0+, workflow package 1.4.0+ and a successful source check on the assigned computer.",
+  ],
+  lecaiSettingsHelp: [
+    "指定电脑每天复查截至昨日的七个营业日。",
+    "The assigned computer rechecks the seven business dates through yesterday.",
+  ],
+  lecaiCompany: ["乐才企业", "Lecai company"],
+  lecaiSavedCompany: ["已保存的乐才企业", "Previously connected Lecai company"],
+  lecaiDirectoryMissing: [
+    "等待指定电脑读取乐才门店。",
+    "Waiting for the assigned computer to read the Lecai stores.",
+  ],
+  lecaiAssignComputer: [
+    "请先为每日入库指定执行电脑。",
+    "Assign a computer to the daily ingestion task first.",
+  ],
+  lecaiReadAgain: [
+    "请在指定电脑重新读取乐才门店，再回到这里刷新列表。",
+    "Read the Lecai stores again on the assigned computer, then refresh the choices.",
+  ],
+  lecaiReadFailed: [
+    "暂时无法加载乐才门店，请稍后刷新。",
+    "Unable to load the saved Lecai choices right now.",
+  ],
+  lecaiCompanyMismatch: [
+    "本次读取的是另一家乐才企业。请在指定电脑切回已绑定的企业后重新读取。",
+    "The latest reading is from a different Lecai company. Switch to the connected company on the assigned computer and read the stores again.",
+  ],
+  lecaiReadDevice: ["读取电脑", "Computer that read the stores"],
+  lecaiReadOperator: ["最近读取人", "Last read by"],
+  lecaiReadTime: ["最近读取时间（北京时间）", "Last read (Shanghai time)"],
+  lecaiReload: ["刷新乐才门店", "Refresh Lecai choices"],
+  lecaiReadInstructions: ["怎样读取乐才门店？", "How to read Lecai stores"],
+  lecaiReadDeviceStep: [
+    "在指定电脑「{device}」打开执行每日入库的智能体，发送下方指令。",
+    "On the assigned computer “{device}”, open the agent that runs daily ingestion and send it the instruction below.",
+  ],
+  lecaiReadDefaultStep: [
+    "在每日入库的指定电脑打开负责执行的智能体，发送下方指令。",
+    "Open the daily ingestion agent on the assigned computer and send it the instruction below.",
+  ],
+  lecaiReloadStep: [
+    "按智能体提示在乐才官方页面登录、核对企业，等读取完成后回到此页刷新门店列表。",
+    "Follow the agent’s prompts to sign in and verify the company in Lecai. When the reading completes, return here and refresh the choices.",
+  ],
+  lecaiAgentPrompt: [
+    "请在这台指定电脑上，按企业智脑（SMEDC）工作流技能为「{enterprise}」的每日入库执行「读取乐才门店」，核对乐才企业，把可见的门店和部门列表更新到企业智脑。先不要开启同步，等我在管理端确认门店。",
+    "On this assigned computer, use the SMEDC workflow skill to read Lecai stores for “{enterprise}” in daily ingestion. Verify the Lecai company and report the visible store and department choices to SMEDC. Read the choices only and wait for me to confirm the scope in the admin dashboard.",
+  ],
+  lecaiCopyAgentPrompt: [
+    "复制给智能体的指令",
+    "Copy instruction for the agent",
+  ],
+  lecaiCopied: ["已复制。", "Copied."],
+  lecaiCopyFailed: [
+    "请选中上方指令后手动复制。",
+    "Select the instruction above and copy it manually.",
+  ],
+  lecaiEnable: ["启用乐才考勤同步", "Enable Lecai attendance sync"],
+  lecaiStoreMappings: ["已选同步门店", "Selected store mappings"],
+  lecaiSync: ["同步", "Sync"],
+  lecaiChooseStores: [
+    "核对对应门店后，勾选需要同步的行。",
+    "Check each store match, then select the rows to sync.",
+  ],
+  lecaiSearchStores: ["搜索门店", "Search stores"],
+  lecaiSearchEmpty: ["没有符合搜索条件的门店。", "No stores match the search."],
+  lecaiSelectedCount: [
+    "已选择 {count} 个乐才门店",
+    "{count} Lecai stores selected",
+  ],
+  lecaiSourceStore: ["乐才门店", "Lecai store"],
+  lecaiSourceStores: ["对应乐才门店", "Corresponding Lecai stores"],
+  lecaiTargetStore: ["企业智脑门店", "SMEDC store"],
+  lecaiSavedStore: ["已保存的乐才门店", "Saved Lecai store"],
+  lecaiPickMapping: [
+    "请至少选择一家乐才门店和对应的企业智脑门店。",
+    "Choose at least one Lecai store and its corresponding SMEDC store.",
+  ],
+  lecaiDirectoryNeeded: [
+    "添加门店前，请先在指定电脑上读取乐才门店。",
+    "Read the Lecai choices on the assigned computer to add stores.",
+  ],
+  lecaiExistingStoreNeedsCatalog: [
+    "请在指定电脑读全这家企业智脑门店已选的乐才门店，再添加对应关系。",
+    "Read all existing Lecai stores for this SMEDC store on the assigned computer before adding another match.",
+  ],
+  lecaiMoreSettings: ["更多设置", "More settings"],
+  lecaiFromDay: ["开始使用日", "First day to use"],
+  lecaiUntilDay: ["最后使用日", "Last day to use"],
+  lecaiNoEndDay: ["无截止日", "No end date"],
+  lecaiStartHelp: [
+    "勾选后可选择门店。确认保存后才会开始同步。",
+    "Select this option to choose stores. Sync starts only after you confirm and save.",
+  ],
+  lecaiStopHelp: [
+    "停用后，指定电脑停止同步乐才考勤，已入库的历史考勤可继续查询。",
+    "Disabling stops Lecai attendance sync on the assigned computer. Previously imported attendance remains available.",
+  ],
+  lecaiReviewHelp: [
+    "请核对下方门店实际生效日期。首次启用最早可从首轮能采集的日期开始。重新启用最早从今天开始，停用期间沿用原考勤来源。",
+    "Check the effective dates below. A first activation can start at the earliest date the first run can collect. A restart begins no earlier than today and preserves the attendance source used during the pause.",
+  ],
+  lecaiHistoricalDates: [
+    "首次启用的开始日最多可追溯七天（上海时间）。已经生效的历史开始日会保留。",
+    "First activation can start up to seven days back in Shanghai time. Historical effective start dates are retained.",
+  ],
+  lecaiDepartmentMappings: [
+    "员工部门建议（可选）",
+    "Employee department suggestions (optional)",
+  ],
+  lecaiDepartmentMapping: ["部门建议", "Department suggestion"],
+  lecaiDepartmentSuggestionsHelp: [
+    "补全新员工档案时，可参考乐才部门选择企业智脑标准部门。请按实际归属确认后保存。",
+    "When completing a new employee’s profile, use their Lecai department as a suggestion and save the confirmed SMEDC department.",
+  ],
+  lecaiSuggestionDirectoryNeeded: [
+    "从指定电脑读取乐才门店及部门后，即可添加建议。",
+    "Read the Lecai stores and departments on the assigned computer to add a suggestion.",
+  ],
+  lecaiSourceDepartment: ["乐才部门", "Lecai department"],
+  lecaiStandardDepartment: ["企业智脑标准部门", "SMEDC standard department"],
+  lecaiSavedDepartment: ["已保存的乐才部门", "Saved Lecai department"],
+  lecaiSavedTargetDepartment: ["已保存的标准部门", "Saved standard department"],
+  lecaiDepartmentsUnavailable: [
+    "无法读取标准部门。",
+    "Unable to load standard departments.",
+  ],
+  lecaiStoreScopeInvalid: [
+    "请检查门店使用日期和对应的乐才门店，同一乐才门店只能对应一家正式门店。",
+    "Check the dates and Lecai store matches. Each Lecai store can map to one official store.",
+  ],
+  lecaiDepartmentScopeInvalid: [
+    "请选择乐才部门及建议的标准部门。每个乐才部门只可添加一条建议。",
+    "Choose the Lecai department and the suggested standard department. Add one suggestion per Lecai department.",
+  ],
+  lecaiAddDepartment: ["添加部门建议", "Add department suggestion"],
+  lecaiRemoveDepartment: ["移除建议", "Remove suggestion"],
+  lecaiInstallationVersion: [
+    "乐才考勤需要工作流技能 1.4.0 及以上、启动器 0.40.0 及以上。",
+    "Lecai attendance requires workflow skill 1.4.0 or later and launcher 0.40.0 or later.",
+  ],
+  lecaiNotChecked: [
+    "请在指定电脑执行乐才准备检查。",
+    "Run the Lecai preparation check on the assigned computer.",
+  ],
+  dailySourceResults: ["数据来源结果", "Data source results"],
+  dailySourceLoading: ["正在读取各来源回执", "Loading source receipts"],
+  dailySourceNoReceipts: [
+    "本轮暂无来源回执。",
+    "There are no source receipts for this run yet.",
+  ],
+  lecaiRunWindow: ["乐才复查窗口", "Lecai recheck window"],
+  lecaiAccepted: ["已入库", "Committed"],
+  lecaiRunUnchanged: ["无变化", "Unchanged"],
+  lecaiRunNoResult: ["本轮无已确认数据", "No confirmed data this run"],
+  lecaiPendingCount: ["待核身份", "Identities to review"],
+  lecaiIncompleteCount: ["待补全档案", "Employee records to complete"],
+  lecaiCreatedCount: ["新建档案", "New employee records"],
+  lecaiLinkedCount: ["已关联档案", "Linked employee records"],
+  lecaiRunViewIssues: ["查看门店身份核对", "Review store identities"],
+  lecaiResultVersion: ["数据版本", "Data version"],
+  lecaiResultRows: ["行数", "Rows"],
+  lecaiAttendDate: ["考勤日", "Attendance date"],
+  lecaiActionFailed: [
+    "本轮未完成同步，可在指定电脑查看任务并接续。",
+    "Sync did not finish in this run. Check and resume the task on the assigned computer.",
+  ],
+  lecaiActionUnknown: [
+    "结果待确认。请先刷新回执再接续。",
+    "The result is unconfirmed. Refresh the receipt before resuming.",
+  ],
+  lecaiRefreshResults: ["刷新回执", "Refresh receipts"],
+  lecaiDownloadConfirmed: ["下载已确认", "Download confirmed"],
+  lecaiUploadConfirmed: ["入库已确认", "Ingestion confirmed"],
   impact: ["变更影响", "Change impact"],
   affectedWorkflows: ["受影响任务", "Affected tasks"],
   workflowType: ["任务类型", "Task type"],
