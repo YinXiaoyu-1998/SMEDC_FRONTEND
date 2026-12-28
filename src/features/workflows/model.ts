@@ -21,6 +21,7 @@ export type DailyIngestionConfiguration = Extract<
   WorkflowConfiguration,
   { type: "meituan-daily-ingestion" }
 >;
+export type LecaiDiscovery = NonNullable<WorkflowView["lecaiDiscovery"]>;
 export type LecaiConfiguration = NonNullable<
   DailyIngestionConfiguration["lecai"]
 >;

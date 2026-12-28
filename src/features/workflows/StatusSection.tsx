@@ -10,6 +10,7 @@ import {
   readActionIdentities,
   readWorkflowStatus,
   type WorkflowClient,
+  type ActionIdentity,
 } from "@/features/workflows/api";
 import type { WorkflowStatus, WorkflowView } from "@/features/workflows/model";
 import { DailySourceResults } from "./DailySourceResults";
@@ -288,7 +289,9 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
                             <p className={styles.hint}>{w("mailNoDispatch")}</p>
                           ) : null}
                           <Summary
-                            value={identities.data.get(action.actionId)}
+                            value={actionIdentitySummary(
+                              identities.data.get(action.actionId),
+                            )}
                           />
                         </>
                       ) : identities.isPending ? null : (
@@ -365,6 +368,15 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
       )}
     </PageSection>
   );
+}
+
+function actionIdentitySummary(identity: ActionIdentity | undefined) {
+  if (identity?.kind !== "attendance") return identity;
+  return {
+    kind: identity.kind,
+    storeNames: identity.storeNames,
+    window: identity.window,
+  };
 }
 
 function RunSummary({ run }: { readonly run: RunRecord }) {

@@ -324,7 +324,30 @@ export function WorkflowEditor({
         configured={view?.configuration != null}
         lecaiContext={
           (view?.capability ?? bundle.capability)?.lecai === true
-            ? { client, enterpriseKey }
+            ? {
+                client,
+                enterpriseKey,
+                enterpriseName,
+                installationId,
+                deviceAlias: assignedInstallation?.deviceAlias,
+                supportedInstallation:
+                  assignedInstallation === undefined
+                    ? undefined
+                    : assignedInstallation.state !== "revoked" &&
+                      versionAtLeast(
+                        assignedInstallation.workflowPackageVersion,
+                        1,
+                        4,
+                        0,
+                      ) &&
+                      versionAtLeast(
+                        assignedInstallation.launcherVersion,
+                        0,
+                        40,
+                        0,
+                      ),
+                initialDiscovery: view?.lecaiDiscovery,
+              }
             : undefined
         }
         accounts={integration.sourceAccounts.filter(
