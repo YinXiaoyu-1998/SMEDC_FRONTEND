@@ -3,6 +3,50 @@ import type { LecaiConfiguration, LecaiDiscovery } from "./model";
 export type LecaiStoreMapping = LecaiConfiguration["stores"][number];
 export type LecaiDepartmentMapping = LecaiConfiguration["departments"][number];
 
+export type DepartmentSuggestion = {
+  key: string;
+  paths: string[];
+  departmentId: string;
+};
+
+export type LecaiEditorValue = Omit<LecaiConfiguration, "departments"> & {
+  departments: DepartmentSuggestion[];
+};
+
+// Saved rules remain one path per record. Group only the editable view.
+export function groupSuggestions(mappings: readonly LecaiDepartmentMapping[]) {
+  const groups = new Map<string, DepartmentSuggestion>();
+  for (const { path, departmentId } of mappings) {
+    const group = groups.get(departmentId);
+    if (group) group.paths.push(path);
+    else
+      groups.set(departmentId, {
+        key: departmentId,
+        departmentId,
+        paths: [path],
+      });
+  }
+  return [...groups.values()];
+}
+
+export function flattenSuggestions(
+  groups: readonly DepartmentSuggestion[],
+  previous: readonly LecaiDepartmentMapping[],
+) {
+  // Preserve the original order for interleaved mappings. A reorder alone would
+  // invalidate the current run's source binding.
+  const positions = new Map(previous.map(({ path }, i) => [path, i]));
+  return groups
+    .flatMap(({ paths, departmentId }) =>
+      paths.map((path) => ({ path, departmentId })),
+    )
+    .sort(
+      (a, b) =>
+        (positions.get(a.path) ?? previous.length) -
+        (positions.get(b.path) ?? previous.length),
+    );
+}
+
 export function shanghaiLecaiDay(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
@@ -145,6 +189,7 @@ export function validateLecai(
   )
     return "lecaiReadAgain";
 
+  if (draft.departments.length > 2000) return "lecaiDeptLimit";
   const pathsWithSuggestions = new Set<string>();
   for (const mapping of draft.departments) {
     if (

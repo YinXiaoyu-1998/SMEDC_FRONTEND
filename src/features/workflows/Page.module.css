@@ -267,3 +267,16 @@
     gap: var(--space-1);
   }
 }
+
+.departmentChoices {
+  min-width: 0;
+  max-height: min(16rem, 36dvh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.departmentChoices .check {
+  padding-block: var(--space-1);
+}
+.departmentChoices .check:has(input:disabled) {
+  color: var(--color-text-muted);
+}

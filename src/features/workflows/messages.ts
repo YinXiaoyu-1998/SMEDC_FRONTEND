@@ -121,14 +121,32 @@ export const workflowMessages = {
   ],
   lecaiDepartmentMapping: ["部门建议", "Department suggestion"],
   lecaiDepartmentSuggestionsHelp: [
-    "补全新员工档案时，可参考乐才部门选择企业智脑标准部门。请按实际归属确认后保存。",
-    "When completing a new employee’s profile, use their Lecai department as a suggestion and save the confirmed SMEDC department.",
+    "可将多家门店的乐才部门对应到同一个标准部门。建议只用于补全员工档案。",
+    "Choose Lecai departments across stores for one standard department. Suggestions only help complete employee profiles.",
   ],
   lecaiSuggestionDirectoryNeeded: [
     "从指定电脑读取乐才门店及部门后，即可添加建议。",
     "Read the Lecai stores and departments on the assigned computer to add a suggestion.",
   ],
-  lecaiSourceDepartment: ["乐才部门", "Lecai department"],
+  lecaiSourceDepartment: [
+    "乐才部门（可多选）",
+    "Lecai departments (select multiple)",
+  ],
+  lecaiDeptSearch: ["搜索门店或部门", "Search stores or departments"],
+  lecaiDeptCount: [
+    "已选 {count} 个乐才部门",
+    "Selected Lecai departments ({count})",
+  ],
+  lecaiDeptAll: ["选中搜索结果（{count}）", "Select matches ({count})"],
+  lecaiDeptTaken: ["已用于其他建议", "Used in another suggestion"],
+  lecaiDeptEmpty: [
+    "没有匹配的门店或部门。",
+    "No matching stores or departments.",
+  ],
+  lecaiDeptLimit: [
+    "每次最多保存 2,000 个乐才部门，请减少选择。",
+    "Select at most 2,000 Lecai departments.",
+  ],
   lecaiStandardDepartment: ["企业智脑标准部门", "SMEDC standard department"],
   lecaiSavedDepartment: ["已保存的乐才部门", "Saved Lecai department"],
   lecaiSavedTargetDepartment: ["已保存的标准部门", "Saved standard department"],

@@ -6,6 +6,8 @@ import { jsonResponse } from "@/test/http";
 import { renderApp } from "@/test/renderApp";
 import {
   earliestLecaiStartDay,
+  groupSuggestions,
+  flattenSuggestions,
   prepareLecaiDraft,
   shanghaiLecaiDay,
 } from "./lecaiConfiguration";
@@ -203,9 +205,9 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
     target: { value: untilDay },
   });
   fireEvent.click(dialog.getByRole("button", { name: "添加部门建议" }));
-  fireEvent.change(dialog.getByLabelText(/乐才部门/), {
-    target: { value: departmentPath },
-  });
+  fireEvent.click(
+    dialog.getByRole("checkbox", { name: "示例餐饮 / 门店A / 服务组" }),
+  );
   fireEvent.change(dialog.getByLabelText(/企业智脑标准部门/), {
     target: { value: departmentId },
   });
@@ -328,6 +330,90 @@ it("preserves unread paths and disables with a retired department suggestion", a
       lecai: { ...source, stores: [] },
     }),
   );
+});
+
+it("selects departments across three stores, preserves hidden checks and round-trips one rule per path", async () => {
+  const catalog = discovery();
+  const paths = catalog.stores.slice(0, 3).map((row) => row.path + "/烧烤部");
+  paths.forEach((path, index) => {
+    catalog.stores[index]!.departments.push(path);
+  });
+  const api = installWorkflow({ observed: catalog });
+  const dialog = await edit();
+  fireEvent.click(dialog.getByRole("checkbox", { name: "启用乐才考勤同步" }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "同步 门店A" }));
+  const add = dialog.getByRole("button", { name: "添加部门建议" });
+  fireEvent.click(add);
+  const first = within(dialog.getByRole("group", { name: "部门建议 1" }));
+  const search = first.getByRole("searchbox");
+  const filter = (value: string) =>
+    fireEvent.change(search, { target: { value } });
+  filter("烧烤");
+  fireEvent.click(first.getByRole("button", { name: "选中搜索结果（3）" }));
+  expect(first.getByText("已选 3 个乐才部门")).toBeVisible();
+  filter("门店A");
+  const box = first.getByRole("checkbox", { name: /门店A .*烧烤部/ });
+  fireEvent.click(box);
+  expect(first.getByText("已选 2 个乐才部门")).toBeVisible();
+  fireEvent.click(box);
+  filter("没有这个门店");
+  expect(first.getByRole("status")).toHaveTextContent("没有匹配");
+  expect(dialog.getByRole("button", { name: "预览影响" })).toBeDisabled();
+  fireEvent.change(first.getByRole("combobox"), {
+    target: { value: departmentId },
+  });
+  fireEvent.click(add);
+  const second = within(dialog.getByRole("group", { name: "部门建议 2" }));
+  expect(
+    second.getByRole("checkbox", { name: /门店A .*烧烤部/ }),
+  ).toBeDisabled();
+  fireEvent.click(second.getByRole("button", { name: "移除建议" }));
+  const confirm = await openReview(dialog);
+  const review = screen.getByRole("dialog");
+  for (const path of paths)
+    expect(review).toHaveTextContent(path.split("/").join(" / "));
+  fireEvent.click(confirm);
+  await screen.findByText("已保存。");
+  const saved = api.state.views[0]?.configuration;
+  const rules =
+    saved?.type === "meituan-daily-ingestion"
+      ? saved.lecai?.departments
+      : undefined;
+  expect(rules).toHaveLength(3);
+  expect(rules).toEqual(
+    expect.arrayContaining(paths.map((path) => ({ path, departmentId }))),
+  );
+  const again = await edit();
+  expect(again.getByText("已选 3 个乐才部门")).toBeVisible();
+  expect(again.getByRole("button", { name: "预览影响" })).toBeDisabled();
+  fireEvent.click(again.getByText("已选 3 个乐才部门"));
+  const savedChoice = await again.findByRole("checkbox", {
+    name: "示例餐饮 / 一号店外卖组 / 烧烤部",
+  });
+  expect(savedChoice).toBeChecked();
+  fireEvent.click(savedChoice);
+  expect(again.getByText("已选 2 个乐才部门")).toBeVisible();
+  fireEvent.click(await openReview(again));
+  await waitFor(() => {
+    const updated = api.state.views[0]?.configuration;
+    if (updated?.type !== "meituan-daily-ingestion")
+      throw Error("Expected daily workflow");
+    expect(updated.lecai?.departments).toHaveLength(2);
+    expect(updated.lecai?.departments.map((row) => row.path)).not.toContain(
+      paths[1],
+    );
+  });
+});
+
+it("preserves interleaved historical suggestions when grouping by department", () => {
+  const previous = [
+    { path: "A", departmentId },
+    { path: "B", departmentId: "other" },
+    { path: "C", departmentId },
+  ];
+  const grouped = groupSuggestions(previous);
+  expect(grouped.map((group) => group.paths)).toEqual([["A", "C"], ["B"]]);
+  expect(flattenSuggestions(grouped, previous)).toEqual(previous);
 });
 
 it("defaults to seven completed Shanghai dates through yesterday", () => {
