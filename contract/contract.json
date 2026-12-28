@@ -14227,13 +14227,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_getEnterpriseWorkflow___schema14"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_getEnterpriseWorkflow___schema20": {
@@ -16031,13 +16027,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_getWorkflowStatus___schema16"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_getWorkflowStatus___schema22": {
@@ -17550,13 +17542,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_listEnterpriseWorkflows___schema15"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_listEnterpriseWorkflows___schema21": {
@@ -20185,13 +20173,9 @@
                 },
                 "departmentId": {
                   "$ref": "#/$defs/b_workflows_manageWorkflowInstallation___schema42"
-                },
-                "provider": {
-                  "type": "string",
-                  "enum": ["lecai", "meituan"]
                 }
               },
-              "required": ["path", "departmentId", "provider"],
+              "required": ["path", "departmentId"],
               "additionalProperties": false
             },
             "b_workflows_manageWorkflowInstallation___schema112": {
@@ -21593,13 +21577,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowInstallation___schema36"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_manageWorkflowInstallation___schema42": {
@@ -25091,13 +25071,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_manageWorkflowRun___schema54"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_manageWorkflowRun___schema60": {
@@ -26287,13 +26263,9 @@
                 },
                 "departmentId": {
                   "$ref": "#/$defs/b_workflows_prepareEnterpriseWorkflowChange___schema23"
-                },
-                "provider": {
-                  "type": "string",
-                  "enum": ["lecai", "meituan"]
                 }
               },
-              "required": ["path", "departmentId", "provider"],
+              "required": ["path", "departmentId"],
               "additionalProperties": false
             },
             "b_workflows_prepareEnterpriseWorkflowChange___schema29": {
@@ -27197,13 +27169,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_prepareEnterpriseWorkflowChange___schema23"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_prepareEnterpriseWorkflowChange___schema29": {
@@ -30104,13 +30072,9 @@
               },
               "departmentId": {
                 "$ref": "#/$defs/r_workflows_saveEnterpriseWorkflow___schema14"
-              },
-              "provider": {
-                "type": "string",
-                "enum": ["lecai", "meituan"]
               }
             },
-            "required": ["path", "departmentId", "provider"],
+            "required": ["path", "departmentId"],
             "additionalProperties": false
           },
           "r_workflows_saveEnterpriseWorkflow___schema20": {

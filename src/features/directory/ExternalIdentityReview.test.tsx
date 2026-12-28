@@ -104,7 +104,7 @@ it("opens pending profiles using the filter and keeps their UID when completing 
   fireEvent.click(await screen.findByRole("button", { name: "编辑" }));
   expect(screen.getByText("000482")).toBeVisible();
   const drawer = within(screen.getByRole("dialog", { name: "编辑员工" }));
-  expect(drawer.getByText(/乐才来源映射建议选择「前厅」/)).toBeVisible();
+  expect(drawer.getByText(/根据乐才考勤，建议选择「前厅」/)).toBeVisible();
   expect(drawer.getByText(/请先补全部门/)).toBeVisible();
   expect(
     drawer.queryByRole("region", { name: "打卡身份" }),

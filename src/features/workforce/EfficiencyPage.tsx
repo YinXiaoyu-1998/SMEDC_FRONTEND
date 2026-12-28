@@ -310,6 +310,12 @@ function EfficiencyResults({
     cursor === undefined ? body : { ...body, cursor },
   );
   const rows = query.data?.rows ?? [];
+  const hasUnassignedSales =
+    query.data?.warnings.includes("unassigned_sales") ||
+    rows.some(
+      ({ unassignedSales }) =>
+        unassignedSales !== null && unassignedSales !== 0,
+    );
   const columns = efficiencyColumns(
     t,
     new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
@@ -334,6 +340,11 @@ function EfficiencyResults({
               <li key={warning}>{warningText(t, warning)}</li>
             ))}
           </ul>
+        )}
+        {hasUnassignedSales && (
+          <p className={styles.muted}>
+            {t("workforce.efficiency.unassignedSalesHelp")}
+          </p>
         )}
         <DataTable
           label={t("workforce.efficiency.results")}

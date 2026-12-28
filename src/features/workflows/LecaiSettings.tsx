@@ -148,10 +148,7 @@ export function LecaiSettings({
     ...draft.value,
     stores: draft.enabled ? draft.value.stores : [],
     departments: draft.enabled
-      ? draft.value.departments.map((item) => ({
-          ...item,
-          path: item.path.trim(),
-        }))
+      ? draft.value.departments
       : (draft.before?.departments ?? []),
   };
   const unchanged =

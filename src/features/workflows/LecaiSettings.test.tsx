@@ -181,23 +181,16 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
   fireEvent.change(dialog.getByLabelText(/最后使用日/), {
     target: { value: "2027-01-02" },
   });
-  fireEvent.click(dialog.getByRole("button", { name: "添加映射" }));
+  fireEvent.click(dialog.getByRole("button", { name: "添加部门建议" }));
   fireEvent.change(dialog.getByLabelText(/乐才部门/), {
     target: { value: departmentPath },
   });
   fireEvent.change(dialog.getByLabelText(/企业智脑标准部门/), {
     target: { value: departmentId },
   });
-  fireEvent.click(dialog.getByRole("button", { name: "添加映射" }));
-  const provider = dialog
-    .getAllByRole("combobox", { name: "来源平台" })
-    .at(-1)!;
-  fireEvent.change(provider, { target: { value: "meituan" } });
-  fireEvent.change(dialog.getByLabelText(/美团出品部门/), {
-    target: { value: "外卖档口" },
-  });
-  const standards = dialog.getAllByLabelText(/企业智脑标准部门/);
-  fireEvent.change(standards.at(-1)!, { target: { value: departmentId } });
+  expect(dialog.getByText("员工部门建议（可选）")).toBeVisible();
+  expect(dialog.queryByRole("combobox", { name: "来源平台" })).toBeNull();
+  expect(dialog.queryByRole("textbox", { name: "美团出品部门" })).toBeNull();
 
   const confirm = await openReview(dialog);
   const review = screen.getByRole("dialog");
@@ -213,6 +206,7 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
   }
   expect(review).toHaveTextContent(company);
   expect(review).toHaveTextContent("2027-01-02");
+  expect(review).toHaveTextContent("员工部门建议（可选）");
   expect(
     api.calls.some(({ url }) => url.endsWith("/save_enterprise_workflow")),
   ).toBe(false);
@@ -232,13 +226,15 @@ it("refreshes the assigned host discovery, maps Lecai stores, and previews busin
         untilDay: "2027-01-02",
       },
     ],
-    departments: [
-      { provider: "lecai", path: departmentPath, departmentId },
-      { provider: "meituan", path: "外卖档口", departmentId },
-    ],
+    departments: [{ path: departmentPath, departmentId }],
   };
   const saved = api.state.views[0]?.configuration;
   expect(saved).toMatchObject({ lecai });
+  expect(
+    saved?.type === "meituan-daily-ingestion"
+      ? saved.lecai?.departments
+      : undefined,
+  ).toEqual([{ path: departmentPath, departmentId }]);
   expect(saved).not.toHaveProperty("lecai.accountRef");
 
   fireEvent.click(screen.getByRole("button", { name: "编辑 采集范围" }));

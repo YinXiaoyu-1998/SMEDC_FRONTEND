@@ -2067,7 +2067,6 @@ export const rWorkflowsGetEnterpriseWorkflowSchema12Schema = z
 export const rWorkflowsGetEnterpriseWorkflowSchema19Schema = z.strictObject({
   path: rWorkflowsGetEnterpriseWorkflowSchema15Schema,
   departmentId: rWorkflowsGetEnterpriseWorkflowSchema14Schema,
-  provider: z.enum(["lecai", "meituan"]),
 });
 
 export const rWorkflowsGetEnterpriseWorkflowSchema18Schema = z
@@ -2496,7 +2495,6 @@ export const rWorkflowsGetWorkflowStatusSchema14Schema = z
 export const rWorkflowsGetWorkflowStatusSchema21Schema = z.strictObject({
   path: rWorkflowsGetWorkflowStatusSchema17Schema,
   departmentId: rWorkflowsGetWorkflowStatusSchema16Schema,
-  provider: z.enum(["lecai", "meituan"]),
 });
 
 export const rWorkflowsGetWorkflowStatusSchema20Schema = z
@@ -3124,7 +3122,6 @@ export const rWorkflowsListEnterpriseWorkflowsSchema13Schema = z
 export const rWorkflowsListEnterpriseWorkflowsSchema20Schema = z.strictObject({
   path: rWorkflowsListEnterpriseWorkflowsSchema16Schema,
   departmentId: rWorkflowsListEnterpriseWorkflowsSchema15Schema,
-  provider: z.enum(["lecai", "meituan"]),
 });
 
 export const rWorkflowsListEnterpriseWorkflowsSchema19Schema = z
@@ -4256,7 +4253,6 @@ export const bWorkflowsManageWorkflowInstallationSchema111Schema =
   z.strictObject({
     path: bWorkflowsManageWorkflowInstallationSchema84Schema,
     departmentId: bWorkflowsManageWorkflowInstallationSchema42Schema,
-    provider: z.enum(["lecai", "meituan"]),
   });
 
 export const bWorkflowsManageWorkflowInstallationSchema110Schema = z
@@ -4665,7 +4661,6 @@ export const rWorkflowsManageWorkflowInstallationSchema41Schema =
   z.strictObject({
     path: rWorkflowsManageWorkflowInstallationSchema37Schema,
     departmentId: rWorkflowsManageWorkflowInstallationSchema36Schema,
-    provider: z.enum(["lecai", "meituan"]),
   });
 
 export const rWorkflowsManageWorkflowInstallationSchema40Schema = z
@@ -6186,7 +6181,6 @@ export const rWorkflowsManageWorkflowRunSchema52Schema = z
 export const rWorkflowsManageWorkflowRunSchema59Schema = z.strictObject({
   path: rWorkflowsManageWorkflowRunSchema55Schema,
   departmentId: rWorkflowsManageWorkflowRunSchema54Schema,
-  provider: z.enum(["lecai", "meituan"]),
 });
 
 export const rWorkflowsManageWorkflowRunSchema58Schema = z
@@ -6716,7 +6710,6 @@ export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema =
   z.strictObject({
     path: bWorkflowsPrepareEnterpriseWorkflowChangeSchema24Schema,
     departmentId: bWorkflowsPrepareEnterpriseWorkflowChangeSchema23Schema,
-    provider: z.enum(["lecai", "meituan"]),
   });
 
 export const bWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema = z
@@ -7098,7 +7091,6 @@ export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema28Schema =
   z.strictObject({
     path: rWorkflowsPrepareEnterpriseWorkflowChangeSchema24Schema,
     departmentId: rWorkflowsPrepareEnterpriseWorkflowChangeSchema23Schema,
-    provider: z.enum(["lecai", "meituan"]),
   });
 
 export const rWorkflowsPrepareEnterpriseWorkflowChangeSchema27Schema = z
@@ -8150,7 +8142,6 @@ export const rWorkflowsSaveEnterpriseWorkflowSchema12Schema = z
 export const rWorkflowsSaveEnterpriseWorkflowSchema19Schema = z.strictObject({
   path: rWorkflowsSaveEnterpriseWorkflowSchema15Schema,
   departmentId: rWorkflowsSaveEnterpriseWorkflowSchema14Schema,
-  provider: z.enum(["lecai", "meituan"]),
 });
 
 export const rWorkflowsSaveEnterpriseWorkflowSchema18Schema = z

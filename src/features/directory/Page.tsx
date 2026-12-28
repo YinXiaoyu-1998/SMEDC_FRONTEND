@@ -591,8 +591,8 @@ export function DirectoryPage() {
       {suggestedDepartment && (
         <p>
           {L([
-            `乐才来源映射建议选择「${suggestedDepartment.name}」。保存后才计入该部门。`,
-            `The Lecai mapping suggests ${suggestedDepartment.name}. Choose and save a department to assign the hours.`,
+            `根据乐才考勤，建议选择「${suggestedDepartment.name}」。请核对员工的实际归属后保存。`,
+            `Lecai attendance suggests ${suggestedDepartment.name}. Confirm where the employee belongs before saving.`,
           ])}
         </p>
       )}

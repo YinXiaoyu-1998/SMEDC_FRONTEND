@@ -188,6 +188,10 @@ export const workforceMessages = {
     "Hours without a known time",
   ],
   "workforce.efficiency.unassignedSales": ["待归属销售额", "Unassigned sales"],
+  "workforce.efficiency.unassignedSalesHelp": [
+    "请先核对菜品库读取权限和菜品匹配，再到企业智脑菜品库核对或补全对应菜品的部门。",
+    "Check catalog access and item matches, then verify or complete the matched items’ departments in the SMEDC dish catalog.",
+  ],
   "workforce.efficiency.missingTimeOrders": [
     "缺下单时间的订单",
     "Orders with no known time",

@@ -126,27 +126,24 @@ export function validateLecai(
   )
     return "lecaiReadAgain";
 
-  const departmentKeys = new Set<string>();
+  const pathsWithSuggestions = new Set<string>();
   for (const mapping of draft.departments) {
-    const key = JSON.stringify([mapping.provider, mapping.path]);
     if (
-      !mapping.path.trim() ||
+      !mapping.path ||
       !mapping.departmentId ||
-      departmentKeys.has(key)
+      pathsWithSuggestions.has(mapping.path)
     ) {
       return "lecaiDepartmentScopeInvalid";
     }
     if (
-      mapping.provider === "lecai" &&
       !discoveredDepartments.has(mapping.path) &&
       !previous?.departments.some(
         (row) =>
-          row.provider === mapping.provider &&
           row.path === mapping.path &&
           row.departmentId === mapping.departmentId,
       )
     )
       return "lecaiReadAgain";
-    departmentKeys.add(key);
+    pathsWithSuggestions.add(mapping.path);
   }
 }

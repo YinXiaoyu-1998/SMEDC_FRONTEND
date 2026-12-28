@@ -100,10 +100,9 @@ export function LecaiScopeDetails({
         <details className={styles.statusDetails}>
           <summary>{w("lecaiDepartmentMappings")}</summary>
           <ul className={styles.summaryList}>
-            {value.departments.map(({ provider, path, departmentId }) => (
-              <li key={JSON.stringify([provider, path])}>
-                {w(provider)} ·{" "}
-                {provider === "meituan" || names.has(path)
+            {value.departments.map(({ path, departmentId }) => (
+              <li key={path}>
+                {names.has(path)
                   ? lecaiPathLabel(path)
                   : w("lecaiSavedDepartment")}
                 {" → "}
@@ -247,9 +246,7 @@ function DepartmentMappings({
   loading: boolean;
 }) {
   const { w } = useWorkflowText();
-  const [keys, setKeys] = useState(() =>
-    value.map(({ provider, path }) => JSON.stringify([provider, path])),
-  );
+  const [keys, setKeys] = useState(() => value.map(({ path }) => path));
   const update = (index: number, patch: Partial<LecaiDepartmentMapping>) =>
     onChange(
       value.map((row, position) =>
@@ -263,22 +260,22 @@ function DepartmentMappings({
         <h4 className={styles.subheading}>{w("lecaiDepartmentMappings")}</h4>
         <Button
           variant="secondary"
-          disabled={!departments.some(({ status }) => status === "active")}
+          disabled={
+            !departmentPaths.length ||
+            !departments.some(({ status }) => status === "active")
+          }
           onClick={() => {
             setKeys((keys) => [...keys, crypto.randomUUID()]);
-            onChange([
-              ...value,
-              {
-                provider: departmentPaths.length ? "lecai" : "meituan",
-                path: "",
-                departmentId: "",
-              },
-            ]);
+            onChange([...value, { path: "", departmentId: "" }]);
           }}
         >
           {w("lecaiAddDepartment")}
         </Button>
       </div>
+      <p className={styles.hint}>{w("lecaiDepartmentSuggestionsHelp")}</p>
+      {!departmentPaths.length && (
+        <p className={styles.hint}>{w("lecaiSuggestionDirectoryNeeded")}</p>
+      )}
       {error && (
         <div className={records.heading}>
           <p role="alert">{w("lecaiDepartmentsUnavailable")}</p>
@@ -330,38 +327,14 @@ function DepartmentMappings({
               {w("lecaiDepartmentMapping")} {index + 1}
             </legend>
             <SelectField
-              label={w("lecaiProvider")}
-              value={mapping.provider}
-              options={[
-                { value: "lecai", label: w("lecai") },
-                { value: "meituan", label: w("meituan") },
-              ]}
-              onChange={(provider) =>
-                update(index, {
-                  provider: provider === "meituan" ? "meituan" : "lecai",
-                  path: "",
-                })
-              }
+              label={w("lecaiSourceDepartment")}
+              value={mapping.path}
+              options={sources}
+              required
+              disabled={!departmentPaths.length}
+              placeholder={w("choose")}
+              onChange={(path) => update(index, { path })}
             />
-            {mapping.provider === "lecai" ? (
-              <SelectField
-                label={w("lecaiSourceDepartment")}
-                value={mapping.path}
-                options={sources}
-                required
-                disabled={departmentPaths.length === 0}
-                placeholder={w("choose")}
-                onChange={(path) => update(index, { path })}
-              />
-            ) : (
-              <TextField
-                label={w("lecaiMeituanDepartment")}
-                value={mapping.path}
-                maxLength={1024}
-                required
-                onChange={(path) => update(index, { path })}
-              />
-            )}
             <SelectField
               label={w("lecaiStandardDepartment")}
               placeholder={w("choose")}

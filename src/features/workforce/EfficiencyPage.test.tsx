@@ -21,7 +21,7 @@ const result: WorkforceResult<"labor_efficiency"> = {
       bucket: "11:00–12:00",
       source: "lecai",
       coverage: "partial",
-      warnings: ["incomplete_punches"],
+      warnings: ["incomplete_punches", "unassigned_sales"],
       version: "v3",
       sales: 0,
       orders: null,
@@ -33,7 +33,7 @@ const result: WorkforceResult<"labor_efficiency"> = {
       completePeople: 1,
       unassignedSeconds: 0,
       unlocatedSeconds: 1800,
-      unassignedSales: null,
+      unassignedSales: 27,
       salesDifference: null,
       orderDifference: null,
       missingTimeOrders: 0,
@@ -56,7 +56,7 @@ const result: WorkforceResult<"labor_efficiency"> = {
     storeDays: 1,
     availableStoreDays: 1,
   },
-  warnings: ["incomplete_punches"],
+  warnings: ["incomplete_punches", "unassigned_sales"],
   nextCursor: "1." + "a".repeat(64),
 };
 
@@ -123,6 +123,12 @@ it("queries department and hour together, keeps source metrics, and removes them
   const row = within(table.getByRole("row", { name: /一号店/ }));
   expect(row.getByRole("cell", { name: "0" })).toBeVisible();
   expect(row.getAllByRole("cell", { name: "—" }).length).toBeGreaterThan(0);
+  const catalogTip = screen.getByText(/请先核对菜品库读取权限和菜品匹配/);
+  expect(catalogTip).toHaveTextContent("企业智脑菜品库");
+  expect(within(catalogTip).queryByRole("link")).toBeNull();
+  fireEvent.click(row.getByText("核对依据"));
+  expect(row.getByText("待归属销售额")).toBeVisible();
+  expect(row.getByText("27")).toBeVisible();
   expect(
     screen.getByRole("region", { name: "查询范围合计" }),
   ).toHaveTextContent("600");
