@@ -13,6 +13,7 @@ export const appPaths = {
   workforceSchedule: "/workforce/schedule",
   workforceAttendance: "/workforce/attendance",
   workforceApprovals: "/workforce/approvals",
+  workforceEfficiency: "/workforce/efficiency",
   workforceMonthly: "/workforce/monthly",
   workforceSelf: "/workforce/self",
 
@@ -39,7 +40,7 @@ const knownPathPatterns: readonly RegExp[] = [
   /^\/inspections$/,
   /^\/inspections\/templates$/,
   /^\/store-profiles$/,
-  /^\/workforce\/(?:schedule|attendance|approvals|monthly|self)$/,
+  /^\/workforce\/(?:schedule|attendance|approvals|monthly|efficiency|self)$/,
   /^\/admin\/[^/]+\/permissions$/,
   /^\/admin\/[^/]+\/accounts$/,
   /^\/admin\/[^/]+\/directory$/,
@@ -131,7 +132,7 @@ export function isOperationsSectionPath(pathname: string): boolean {
   return (
     isInspectionSectionPath(pathname) ||
     normalizePath(pathname) === appPaths.storeProfiles ||
-    /^\/workforce\/(?:schedule|attendance|approvals|monthly|self)$/.test(
+    /^\/workforce\/(?:schedule|attendance|approvals|monthly|efficiency|self)$/.test(
       normalizePath(pathname),
     )
   );

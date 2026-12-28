@@ -130,6 +130,7 @@ export function createWorkflowSubmit({
       };
 
       if (
+        edit.requireImpactReview ||
         preview.impact?.affectedWorkflows.length ||
         preview.wecomDeliveryImpact !== undefined
       ) {

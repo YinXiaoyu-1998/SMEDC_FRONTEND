@@ -3,6 +3,9 @@ import {
   webApiRoutes,
   directoryListDirectoryResponseSchema,
   directoryListEmployeesResponseSchema,
+  directoryGetEmployeeResponseSchema,
+  directoryListIdentityIssuesResponseSchema,
+  directoryResolveIdentityResponseSchema,
   directoryCreateEmployeeResponseSchema,
   directoryUpdateEmployeeResponseSchema,
   directoryManageStoreResponseSchema,
@@ -12,6 +15,9 @@ import {
 import type {
   DirectoryListDirectoryBody,
   DirectoryListEmployeesBody,
+  DirectoryGetEmployeeBody,
+  DirectoryListIdentityIssuesBody,
+  DirectoryResolveIdentityBody,
   DirectoryCreateEmployeeBody,
   DirectoryUpdateEmployeeBody,
   DirectoryManageStoreBody,
@@ -26,6 +32,7 @@ function post<T>(
   body: unknown,
   schema: import("zod").ZodType<T>,
   signal?: AbortSignal,
+  handleForbiddenLocally = false,
 ) {
   return requestWebApi(
     {
@@ -33,6 +40,7 @@ function post<T>(
       path: route.path,
       params: { orgId: client.orgId },
       csrfToken: client.csrfToken,
+      handleForbiddenLocally,
       body,
       ...(signal ? { signal } : {}),
     },
@@ -63,6 +71,42 @@ export const directoryApi = {
       b,
       directoryListDirectoryResponseSchema,
       signal,
+      b.management !== true,
+    ),
+  identityIssues: (
+    c: DirectoryApiClient,
+    b: DirectoryListIdentityIssuesBody,
+    signal?: AbortSignal,
+  ) =>
+    post(
+      c,
+      webApiRoutes["directory.listIdentityIssues"],
+      b,
+      directoryListIdentityIssuesResponseSchema,
+      signal,
+      true,
+    ),
+  resolveIdentity: (c: DirectoryApiClient, b: DirectoryResolveIdentityBody) =>
+    post(
+      c,
+      webApiRoutes["directory.resolveIdentity"],
+      b,
+      directoryResolveIdentityResponseSchema,
+      undefined,
+      true,
+    ),
+  employee: (
+    c: DirectoryApiClient,
+    b: DirectoryGetEmployeeBody,
+    signal: AbortSignal,
+  ) =>
+    post(
+      c,
+      webApiRoutes["directory.getEmployee"],
+      b,
+      directoryGetEmployeeResponseSchema,
+      signal,
+      true,
     ),
   employees: (
     c: DirectoryApiClient,

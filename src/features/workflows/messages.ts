@@ -3,6 +3,111 @@ import type { TextDictionary } from "@/i18n/text";
 // 自动任务页的文案字典：键名与旧网页 workflow-copy.ts 保持一致，便于逐条对照。
 // 业务名称（企业名、门店名、账号名）不使用这里的词条，原样展示。
 export const workflowMessages = {
+  lecai: ["乐才考勤", "Lecai attendance"],
+  lecaiPreview: ["预览影响", "Preview impact"],
+  lecaiSourceState: ["同步状态", "Sync status"],
+  lecaiVersions: [
+    "乐才考勤需要启动器 0.40.0 起、工作流技能 1.4.0 起，并通过指定电脑的来源检查。",
+    "Lecai attendance requires launcher 0.40.0+, workflow package 1.4.0+ and a successful source check on the assigned computer.",
+  ],
+  lecaiSettingsHelp: [
+    "指定电脑每天复查截至昨日的七个营业日。",
+    "The assigned computer rechecks the seven business dates through yesterday.",
+  ],
+  lecaiCompany: ["乐才来源企业引用", "Lecai company reference"],
+  lecaiCompanyHelp: [
+    "使用已核对的稳定企业引用。更换账号或电脑时沿用。",
+    "Use the verified stable company reference and retain it when the account or computer changes.",
+  ],
+  lecaiAccount: ["乐才账号引用", "Lecai account reference"],
+  lecaiAccountHelp: [
+    "此处只填账号引用。请在指定电脑上完成乐才登录。",
+    "Enter the account reference here. Sign in to Lecai on the assigned computer.",
+  ],
+  lecaiStoreMappings: ["同步门店", "Stores to sync"],
+  lecaiChooseStores: [
+    "选择需要采集乐才考勤的正式门店",
+    "Select the official stores whose Lecai attendance should be collected",
+  ],
+  lecaiPaths: ["乐才门店组织路径", "Lecai store hierarchy paths"],
+  lecaiPathHelp: [
+    "每行填一个完整路径，层级以斜线分隔。所填节点包含其下级。",
+    "Enter one full path per line with slash-separated levels. Each path includes its descendants.",
+  ],
+  lecaiFromDay: ["生效营业日", "First effective business date"],
+  lecaiUntilDay: ["最后生效营业日", "Last effective business date"],
+  lecaiNoEndDay: ["无截止日", "No end date"],
+  lecaiStopHelp: [
+    "取消勾选立即停采。若要指定停采日期，请填写最后生效营业日。",
+    "Clear a store to stop collection immediately. To schedule the stop, enter its last effective business date.",
+  ],
+  lecaiDepartmentMappings: ["标准部门映射", "Standard department mappings"],
+  lecaiDepartmentMapping: ["部门映射", "Department mapping"],
+  lecaiProvider: ["来源平台", "Source platform"],
+  lecaiDepartmentPath: ["来源部门", "Source department"],
+  lecaiDepartmentPathHelp: [
+    "填写乐才组织的完整部门路径。",
+    "Enter the full department path in Lecai.",
+  ],
+  lecaiMeituanPathHelp: [
+    "填写美团品项记录里的部门或分类。",
+    "Enter the department or category shown in the Meituan item data.",
+  ],
+  lecaiStandardDepartment: ["SMEDC 标准部门", "SMEDC standard department"],
+  lecaiDepartmentsUnavailable: [
+    "无法读取标准部门。",
+    "Unable to load standard departments.",
+  ],
+  lecaiRefsRequired: [
+    "请填写来源企业和账号引用。",
+    "Enter the source company and account references.",
+  ],
+  lecaiStoreScopeInvalid: [
+    "每家同步门店都需要有效日期和完整路径。路径不能重复或互为上下级。",
+    "Each selected store requires a valid date range and full paths. Paths must be unique and cannot overlap as parents and children.",
+  ],
+  lecaiDepartmentScopeInvalid: [
+    "请填写来源部门并选择标准部门；同一来源部门只映射一次。",
+    "Enter the source department and select a standard department. Map each source department once.",
+  ],
+  lecaiAddDepartment: ["添加映射", "Add mapping"],
+  lecaiRemoveDepartment: ["移除映射", "Remove mapping"],
+  lecaiInstallationVersion: [
+    "乐才考勤需要工作流技能 1.4.0 及以上、启动器 0.40.0 及以上。",
+    "Lecai attendance requires workflow skill 1.4.0 or later and launcher 0.40.0 or later.",
+  ],
+  lecaiNotChecked: [
+    "请在指定电脑执行乐才准备检查。",
+    "Run the Lecai preparation check on the assigned computer.",
+  ],
+  dailySourceResults: ["数据来源结果", "Data source results"],
+  dailySourceLoading: ["正在读取各来源回执", "Loading source receipts"],
+  dailySourceNoReceipts: [
+    "本轮暂无来源回执。",
+    "There are no source receipts for this run yet.",
+  ],
+  lecaiRunWindow: ["乐才复查窗口", "Lecai recheck window"],
+  lecaiAccepted: ["已入库", "Committed"],
+  lecaiRunUnchanged: ["无变化", "Unchanged"],
+  lecaiRunNoResult: ["本轮无已确认数据", "No confirmed data this run"],
+  lecaiPendingCount: ["待核身份", "Identities to review"],
+  lecaiCreatedCount: ["新建档案", "New employee records"],
+  lecaiLinkedCount: ["已关联档案", "Linked employee records"],
+  lecaiRunViewIssues: ["查看门店身份核对", "Review store identities"],
+  lecaiResultVersion: ["数据版本", "Data version"],
+  lecaiResultRows: ["行数", "Rows"],
+  lecaiAttendDate: ["考勤日", "Attendance date"],
+  lecaiActionFailed: [
+    "本轮未完成同步，可在指定电脑查看任务并接续。",
+    "Sync did not finish in this run. Check and resume the task on the assigned computer.",
+  ],
+  lecaiActionUnknown: [
+    "结果待确认。请先刷新回执再接续。",
+    "The result is unconfirmed. Refresh the receipt before resuming.",
+  ],
+  lecaiRefreshResults: ["刷新回执", "Refresh receipts"],
+  lecaiDownloadConfirmed: ["下载已确认", "Download confirmed"],
+  lecaiUploadConfirmed: ["入库已确认", "Ingestion confirmed"],
   impact: ["变更影响", "Change impact"],
   affectedWorkflows: ["受影响任务", "Affected tasks"],
   workflowType: ["任务类型", "Task type"],

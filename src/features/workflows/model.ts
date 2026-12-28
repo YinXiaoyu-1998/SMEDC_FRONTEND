@@ -21,6 +21,9 @@ export type DailyIngestionConfiguration = Extract<
   WorkflowConfiguration,
   { type: "meituan-daily-ingestion" }
 >;
+export type LecaiConfiguration = NonNullable<
+  DailyIngestionConfiguration["lecai"]
+>;
 export type ReviewOperationsConfiguration = Extract<
   WorkflowConfiguration,
   { type: "meituan-review-operations" }
@@ -116,6 +119,7 @@ export function wecomDeliveryAvailable(
 }
 
 export type WorkflowStore = {
+  readonly storeId?: string;
   readonly name: string;
   readonly retired: boolean;
 };

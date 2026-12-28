@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { directoryApi } from "@/features/directory/api";
 import type { ReactNode } from "react";
 
 import { ActionButton } from "@/ui/ActionButton";
@@ -23,6 +25,7 @@ import {
   type SourceAccount,
   type WeeklyReportConfiguration,
   type DailyIngestionConfiguration,
+  type LecaiConfiguration,
   type WeComDiscovery,
   type WorkflowConfiguration,
   type WorkflowStore,
@@ -55,6 +58,9 @@ import {
   WorkflowEditError,
   type SubmitWorkflowEdit,
 } from "@/features/workflows/recordEdits";
+import { LecaiFields, LecaiScopeDetails } from "./LecaiFields";
+import { normalizeLecai, validateLecai } from "./lecaiConfiguration";
+import type { WorkflowClient } from "./api";
 import { useWorkflowText } from "@/features/workflows/text";
 
 import styles from "@/features/workflows/Page.module.css";
@@ -73,6 +79,8 @@ const CHANNELS = ["meituan", "dianping"] as const;
 export interface ConfigurationSectionProps {
   readonly configuration: WorkflowConfiguration;
   readonly configured: boolean;
+  readonly lecaiContext?:
+    { client: WorkflowClient; enterpriseKey: string } | undefined;
   readonly accounts: readonly SourceAccount[];
   readonly erpAccounts: readonly SourceAccount[];
   readonly menuDatasetsSupported: boolean;
@@ -133,6 +141,7 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   detail,
   fields,
   validateDraft,
+  requireImpactReview,
 }: {
   readonly title: string;
   readonly description?: string | undefined;
@@ -142,6 +151,7 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
   readonly submitEdit: SubmitWorkflowEdit;
   readonly read: (configuration: C) => T;
   readonly update: (configuration: C, value: T) => C;
+  readonly requireImpactReview?: true;
   readonly validateDraft?: (value: T, previous: T) => string | undefined;
   readonly detail: (value: T) => ReactNode;
   readonly fields: (value: T, onChange: (value: T) => void) => ReactNode;
@@ -191,14 +201,16 @@ function SettingsCard<C extends WorkflowConfiguration, T>({
         <WorkflowEditDialog
           title={`${w("recordEdit")} · ${title}`}
           description={description}
-          actionLabel={w("recordSave")}
+          actionLabel={w(requireImpactReview ? "lecaiPreview" : "recordSave")}
           disabled={invalid !== null || draftError !== undefined || unchanged}
           onClose={() => setDraft(null)}
           trigger={draft.trigger}
           onSubmit={() =>
             submitEdit({
               before: draft.before,
-              after: draft.value,
+              after:
+                requireImpactReview && next !== null ? read(next) : draft.value,
+              ...(requireImpactReview ? { requireImpactReview } : {}),
               current: (bundle) =>
                 read(configurationFor(bundle.views, configuration.type) as C),
               change: (bundle) => {
@@ -491,9 +503,81 @@ function DailyScopeSettings({
   );
 }
 
+const blankLecai: LecaiConfiguration = {
+  companyRef: "",
+  accountRef: "",
+  stores: [],
+  departments: [],
+};
+
+function LecaiSettings({
+  configuration,
+  stores,
+  client,
+  enterpriseKey,
+  disabled,
+  blockedReason,
+  submitEdit,
+}: {
+  configuration: DailyIngestionConfiguration;
+  stores: readonly WorkflowStore[];
+  client: WorkflowClient;
+  enterpriseKey: string;
+  disabled: boolean;
+  blockedReason: string | undefined;
+  submitEdit: SubmitWorkflowEdit;
+}) {
+  const { w } = useWorkflowText();
+  const directory = useQuery({
+    queryKey: ["workflows", "lecai-departments", client.orgId, enterpriseKey],
+    enabled: blockedReason === undefined,
+    queryFn: ({ signal }) =>
+      directoryApi.directory(
+        client,
+        { enterpriseKey, management: true },
+        signal,
+      ),
+    retry: false,
+    gcTime: 0,
+  });
+  const departments = directory.isError
+    ? []
+    : (directory.data?.departments ?? []);
+
+  return (
+    <SettingsCard
+      title={w("lecai")}
+      description={w("lecaiSettingsHelp")}
+      configuration={configuration}
+      disabled={disabled}
+      blockedReason={blockedReason}
+      submitEdit={submitEdit}
+      requireImpactReview
+      read={(config) => config.lecai ?? blankLecai}
+      update={(config, draft) => ({ ...config, lecai: normalizeLecai(draft) })}
+      validateDraft={validateLecai}
+      detail={(value) => (
+        <LecaiScopeDetails value={value} departments={departments} />
+      )}
+      fields={(value, onChange) => (
+        <LecaiFields
+          value={value}
+          onChange={onChange}
+          stores={stores}
+          departments={departments}
+          departmentError={directory.isError}
+          retryDepartments={() => void directory.refetch()}
+          loadingDepartments={directory.isFetching}
+        />
+      )}
+    />
+  );
+}
+
 export function ConfigurationSection({
   configuration,
   configured,
+  lecaiContext,
   accounts,
   erpAccounts,
   menuDatasetsSupported,
@@ -521,6 +605,17 @@ export function ConfigurationSection({
             submitEdit={submitEdit}
             menuDatasetsSupported={menuDatasetsSupported}
           />
+          {lecaiContext && (
+            <LecaiSettings
+              configuration={configuration}
+              stores={stores}
+              client={lecaiContext.client}
+              enterpriseKey={lecaiContext.enterpriseKey}
+              disabled={disabled}
+              blockedReason={blockedReason}
+              submitEdit={submitEdit}
+            />
+          )}
           {menuDatasetsSupported ? null : (
             <p className={styles.notice}>{w("menuDatasetsUnsupported")}</p>
           )}

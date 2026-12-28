@@ -12,10 +12,12 @@ import {
   type WorkflowClient,
 } from "@/features/workflows/api";
 import type { WorkflowStatus, WorkflowView } from "@/features/workflows/model";
+import { DailySourceResults } from "./DailySourceResults";
 import { WeeklyDeliveryResults } from "@/features/workflows/WeeklyDeliveryResults";
 import { WeeklyUpdates } from "@/features/workflows/WeeklyUpdates";
 import {
   supportsMenuInstallation,
+  versionAtLeast,
   usesMenuDatasets,
 } from "@/features/workflows/menuDatasets";
 import { useWorkflowText } from "@/features/workflows/text";
@@ -147,6 +149,17 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
   );
 
   const latestRun = runs[0];
+  const lecai =
+    status?.configuration?.type === "meituan-daily-ingestion" &&
+    status.configuration.lecai;
+  const hasLecai =
+    lecai &&
+    lecai.stores.some(({ untilDay }) => {
+      const today = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Shanghai",
+      }).format(new Date());
+      return untilDay === undefined || untilDay >= today;
+    });
   const weeklyUpdates = status?.weeklyUpdates ?? [];
   const setupIssues = designated?.readinessChecks?.filter(
     (check) =>
@@ -191,6 +204,29 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               {w("versionIncompatible")} {w("menuVersions")}
             </p>
           ) : null}
+          {designated &&
+          hasLecai &&
+          (!versionAtLeast(designated.workflowPackageVersion, 1, 4, 0) ||
+            !versionAtLeast(designated.launcherVersion, 0, 40, 0)) ? (
+            <p className={styles.notice}>{w("lecaiInstallationVersion")}</p>
+          ) : null}
+          {designated &&
+          hasLecai &&
+          !designated.readinessChecks?.some(
+            (check) => check.capability === "lecai",
+          ) ? (
+            <p className={styles.hint}>{w("lecaiNotChecked")}</p>
+          ) : null}
+          {view.workflowType === "meituan-daily-ingestion" &&
+            latestRun?.snapshot.lecaiWindow && (
+              <DailySourceResults
+                key={latestRun.id}
+                client={client}
+                workflowId={workflowId}
+                run={latestRun}
+                enterpriseKey={view.enterpriseKey}
+              />
+            )}
           {weeklyUpdates.length > 0 ? (
             <WeeklyUpdates
               updates={weeklyUpdates}
@@ -280,6 +316,15 @@ export function StatusSection({ client, view, revision }: StatusSectionProps) {
               {runs.slice(1).map((run) => (
                 <div className={styles.runRow} key={run.id}>
                   <RunSummary run={run} />
+                  {view.workflowType === "meituan-daily-ingestion" &&
+                    run.snapshot.lecaiWindow && (
+                      <DailySourceResults
+                        client={client}
+                        workflowId={workflowId}
+                        run={run}
+                        enterpriseKey={view.enterpriseKey}
+                      />
+                    )}
                   {view.workflowType === "weekly-business-report" ? (
                     <WeeklyDeliveryResults
                       client={client}

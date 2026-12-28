@@ -112,6 +112,10 @@ export const routes: RouteObject[] = [
         path: appPaths.workforceMonthly,
         element: <WorkforcePage tab="monthly" />,
       },
+      {
+        path: appPaths.workforceEfficiency,
+        element: <WorkforcePage tab="efficiency" />,
+      },
       { path: appPaths.workforceSelf, element: <WorkforcePage tab="self" /> },
       { path: "ledger", element: <LedgerPage /> },
       { path: "shelf-life", element: <ShelfLifePage /> },

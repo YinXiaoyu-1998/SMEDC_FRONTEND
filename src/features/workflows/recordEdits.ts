@@ -12,6 +12,7 @@ export type RecordOperation<T> =
 export interface WorkflowEdit {
   readonly before: unknown;
   readonly after: unknown;
+  readonly requireImpactReview?: true;
   readonly current: (bundle: WorkflowBundle) => unknown;
   readonly change: (bundle: WorkflowBundle) => WorkflowChange;
 }

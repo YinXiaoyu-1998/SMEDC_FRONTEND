@@ -1,5 +1,7 @@
+import { useSearchParams } from "react-router";
 import { useSession } from "@/api/session";
 import { AttendanceIdentity } from "./AttendanceIdentity";
+import { ExternalIdentityReview } from "./ExternalIdentityReview";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WebApiError } from "@/api/client";
@@ -45,7 +47,7 @@ const blank: Draft = {
 function employeeDraft(e: Employee): Draft {
   return {
     name: e.name,
-    departmentId: e.departmentId,
+    departmentId: e.departmentId ?? "",
     ownership: e.scope.ownership,
     storeId: e.scope.storeId ?? "",
     status: e.status,
@@ -58,7 +60,7 @@ type Review = {
   destructive: boolean;
   submit: () => Promise<void>;
 };
-type Tab = "employees" | "stores" | "departments";
+type Tab = "employees" | "identity" | "stores" | "departments";
 type DepartmentNameIssue = "empty" | "whitespace" | "tooLong" | "duplicate";
 
 type DepartmentNameConflict = {
@@ -135,23 +137,31 @@ export function DirectoryPage() {
   const { orgId } = client;
   const workforceClient = useSession().data;
   const [identityBusy, setIdentityBusy] = useState(false);
+  const [identityDirty, setIdentityDirty] = useState(false);
   const { choice, remember } = useEnterpriseChoice();
   const { locale } = useText();
   const queryClient = useQueryClient();
   const L = ([zh, en]: readonly [string, string]) =>
     locale === "en" ? en : zh;
+  const [params] = useSearchParams();
   const [selected, setSelected] = useState("");
+  const initialLink =
+    params.get("tab") === "identity" ? params.get("enterprise") : null;
   const initial =
-    options.length === 1 || !choice ? options[0]?.enterpriseKey : choice;
+    initialLink ??
+    (options.length === 1 || !choice ? options[0]?.enterpriseKey : choice);
   const currentEnterprise = options.find(
     (item) => item.enterpriseKey === (selected || initial),
   );
   const enterprise = currentEnterprise?.enterpriseKey ?? "";
   if (!selected && enterprise) setSelected(enterprise);
   const enterpriseName = currentEnterprise?.enterpriseName;
-  const [tab, setTab] = useState<Tab>("employees");
+  const [tab, setTab] = useState<Tab>(() =>
+    params.get("tab") === "identity" ? "identity" : "employees",
+  );
   const [status, setStatus] = useState<"active" | "departed">("active");
   const [search, setSearch] = useState("");
+  const [incompleteOnly, setIncompleteOnly] = useState(false);
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
   const [pageCursors, setPageCursors] = useState<string[]>([]);
@@ -219,22 +229,66 @@ export function DirectoryPage() {
       status,
       search,
       departmentFilter,
+      incompleteOnly,
       storeFilter,
       cursor,
     ],
-    queryFn: () =>
-      directoryApi.employees(client, {
-        enterpriseKey: enterprise,
-        status,
-        ...(search ? { search } : {}),
-        ...(departmentFilter ? { departmentId: departmentFilter } : {}),
-        ...(storeFilter ? { storeId: storeFilter } : {}),
-        ...(cursor ? { cursor } : {}),
-        limit: 10,
-      }),
+    queryFn: ({ signal }) =>
+      directoryApi.employees(
+        client,
+        {
+          enterpriseKey: enterprise,
+          status,
+          includeIncomplete: true,
+          ...(incompleteOnly ? { incompleteOnly: true } : {}),
+          ...(search ? { search } : {}),
+          ...(departmentFilter ? { departmentId: departmentFilter } : {}),
+          ...(storeFilter ? { storeId: storeFilter } : {}),
+          ...(cursor ? { cursor } : {}),
+          limit: 10,
+        },
+        signal,
+      ),
     enabled: !!enterprise && tab === "employees",
     retry: false,
   });
+  const employeeRecords = employees.isError
+    ? []
+    : (employees.data?.employees ?? []);
+  const incompleteOnPage = employeeRecords.filter(
+    (employee) => employee.incomplete,
+  ).length;
+  const listedCurrent =
+    editing &&
+    employeeRecords.find(
+      ({ employeeUid, version }) =>
+        employeeUid === editing.employeeUid && version !== editing.version,
+    );
+  const latest = useQuery({
+    queryKey: [
+      "directory-employee-conflict",
+      orgId,
+      enterprise,
+      editing?.employeeUid,
+      editing?.version,
+    ],
+    enabled: !!editing && conflict && !listedCurrent,
+    queryFn: ({ signal }) =>
+      directoryApi.employee(
+        client,
+        {
+          enterpriseKey: enterprise,
+          employeeUid: editing!.employeeUid,
+          includeIncomplete: true,
+        },
+        signal,
+      ),
+    gcTime: 0,
+    retry: false,
+  });
+  const current = latest.isError
+    ? listedCurrent
+    : (latest.data?.employee ?? listedCurrent);
   const nextEmployeeCursor = employees.data?.nextCursor;
   const createInputIssue = departmentNameInputIssue(departmentNameDraft);
   const createNameCheck = useDepartmentNameCheck(
@@ -276,6 +330,7 @@ export function DirectoryPage() {
   const exit = useDrawerExit({
     dirty:
       employeeDirty ||
+      identityDirty ||
       (!!rename && rename.name !== rename.original) ||
       storeNameDraft !== "" ||
       departmentNameDraft !== "",
@@ -382,7 +437,7 @@ export function DirectoryPage() {
     editing &&
     draft &&
     draft.status === "departed" &&
-    (draft.departmentId !== editing.departmentId ||
+    (draft.departmentId !== (editing.departmentId ?? "") ||
       draft.ownership !== editing.scope.ownership ||
       draft.storeId !== (editing.scope.storeId ?? ""))
   );
@@ -484,11 +539,6 @@ export function DirectoryPage() {
       );
     }
   };
-  const current =
-    editing &&
-    employees.data?.employees.find(
-      (e) => e.employeeUid === editing.employeeUid,
-    );
   const unavailableStore =
     draft?.ownership === "store" &&
     !!draft.storeId &&
@@ -508,6 +558,13 @@ export function DirectoryPage() {
     !!draft.ownership &&
     (draft.ownership !== "store" || !!draft.storeId) &&
     (!editing || employeeDirty);
+  const suggestedDepartment = editing?.incomplete
+    ? directory.data?.departments.find(
+        (d) =>
+          d.status === "active" &&
+          d.departmentId === editing.suggestedDepartmentId,
+      )
+    : undefined;
   const employeeFields = draft && (
     <>
       <Field required label={L(["姓名", "Name"])}>
@@ -531,6 +588,14 @@ export function DirectoryPage() {
             ))}
         </select>
       </Field>
+      {suggestedDepartment && (
+        <p>
+          {L([
+            `乐才来源映射建议选择「${suggestedDepartment.name}」。保存后才计入该部门。`,
+            `The Lecai mapping suggests ${suggestedDepartment.name}. Choose and save a department to assign the hours.`,
+          ])}
+        </p>
+      )}
       <Field required label={L(["归属", "Assignment"])}>
         <select
           value={draft.ownership}
@@ -547,6 +612,23 @@ export function DirectoryPage() {
           <option value="store">{L(["门店", "Store"])}</option>
         </select>
       </Field>
+      {editing &&
+        Object.keys(editing.thirdPartyEmployeeIds ?? {}).length > 0 && (
+          <dl className={styles.externalIds}>
+            {Object.entries(editing.thirdPartyEmployeeIds ?? {}).map(
+              ([provider, externalId]) => (
+                <div key={provider}>
+                  <dt>
+                    {provider === "lecai"
+                      ? L(["乐才工号", "Lecai employee number"])
+                      : provider}
+                  </dt>
+                  <dd>{externalId}</dd>
+                </div>
+              ),
+            )}
+          </dl>
+        )}
       {draft.ownership === "store" && (
         <Field required label={L(["门店", "Store"])}>
           <select
@@ -605,8 +687,8 @@ export function DirectoryPage() {
               : L(["无法在当前范围读取", "Not visible in current scope"])}
           </p>
           {current && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => {
                 setEditing(current);
                 setConflict(false);
@@ -616,7 +698,7 @@ export function DirectoryPage() {
                 "已比较，使用最新版本继续",
                 "Compared; continue with latest version",
               ])}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -795,6 +877,7 @@ export function DirectoryPage() {
                 remember(next);
                 setPageCursors([]);
                 setSearch("");
+                setIncompleteOnly(false);
                 setDepartmentFilter("");
                 setStoreFilter("");
                 setStatus("active");
@@ -832,32 +915,35 @@ export function DirectoryPage() {
           role="group"
           aria-label={L(["企业资料", "Enterprise directory"])}
         >
-          {(["employees", "stores", "departments"] as const).map((key, i) => (
-            <button
-              type="button"
-              className={styles.tab}
-              key={key}
-              ref={tab === key ? activeTab : undefined}
-              disabled={busy && tab !== key}
-              aria-pressed={tab === key}
-              onClick={() => {
-                if (key !== tab)
-                  exit.requestClose(() => {
-                    setTab(key);
-                    setSuccess("");
-                    setCreatedUid("");
-                  });
-              }}
-            >
-              {
-                [
-                  L(["员工档案", "Employees"]),
-                  L(["门店目录", "Stores"]),
-                  L(["部门目录", "Departments"]),
-                ][i]
-              }
-            </button>
-          ))}
+          {(["employees", "identity", "stores", "departments"] as const).map(
+            (key, i) => (
+              <button
+                type="button"
+                className={styles.tab}
+                key={key}
+                ref={tab === key ? activeTab : undefined}
+                disabled={busy && tab !== key}
+                aria-pressed={tab === key}
+                onClick={() => {
+                  if (key !== tab)
+                    exit.requestClose(() => {
+                      setTab(key);
+                      setSuccess("");
+                      setCreatedUid("");
+                    });
+                }}
+              >
+                {
+                  [
+                    L(["员工档案", "Employees"]),
+                    L(["身份核对", "Identity review"]),
+                    L(["门店目录", "Stores"]),
+                    L(["部门目录", "Departments"]),
+                  ][i]
+                }
+              </button>
+            ),
+          )}
         </div>
         {(!editorOpen || directory.isError) && editorError}
         {enterprise && success && <p role="status">{success}</p>}
@@ -977,6 +1063,25 @@ export function DirectoryPage() {
               </FormDrawer>
             );
           })()}
+        {enterprise && tab === "identity" && (
+          <ExternalIdentityReview
+            key={enterprise}
+            client={client}
+            enterpriseKey={enterprise}
+            stores={directory.isError ? [] : (directory.data?.stores ?? [])}
+            initialStore={
+              enterprise === initialLink ? params.get("store") : null
+            }
+            onResolved={async () => {
+              await queryClient.invalidateQueries({
+                queryKey: employeeQueryScope,
+              });
+            }}
+            onBusyChange={setIdentityBusy}
+            onDraftChange={setIdentityDirty}
+            requestClose={exit.requestClose}
+          />
+        )}
         {enterprise && tab === "employees" && (
           <div className={styles.catalog}>
             {employees.data?.access === "none" && (
@@ -1046,7 +1151,26 @@ export function DirectoryPage() {
                     ))}
                   </select>
                 </label>
+                <label className={styles.completionFilter}>
+                  <input
+                    type="checkbox"
+                    checked={incompleteOnly}
+                    onChange={(event) => {
+                      setIncompleteOnly(event.currentTarget.checked);
+                      setPageCursors([]);
+                    }}
+                  />
+                  {L(["仅待补全", "Needs completion only"])}
+                </label>
               </div>
+            )}
+            {incompleteOnPage > 0 && (
+              <p className={styles.scopeHint} role="status">
+                {L([
+                  `本页 ${incompleteOnPage} 人待补全`,
+                  `${incompleteOnPage} on this page need completion`,
+                ])}
+              </p>
             )}
             {employees.isPending && (
               <p role="status" className={styles.scopeHint}>
@@ -1076,18 +1200,28 @@ export function DirectoryPage() {
                 onSubmit={save}
               >
                 {employeeFields}
-                {workforceClient && editing.status === "active" && (
-                  <AttendanceIdentity
-                    key={enterprise + "/" + editing.employeeUid}
-                    client={workforceClient}
-                    enterpriseKey={enterprise}
-                    employeeUid={editing.employeeUid}
-                    name={editing.name}
-                    hasStore={!!editing.scope.storeId}
-                    disabled={busy}
-                    onBusyChange={setIdentityBusy}
-                  />
+                {editing.incomplete && (
+                  <p role="status">
+                    {L([
+                      "请先补全部门并保存，再设置本人打卡身份。",
+                      "Save a department before setting up this employee’s punch identity.",
+                    ])}
+                  </p>
                 )}
+                {workforceClient &&
+                  !editing.incomplete &&
+                  editing.status === "active" && (
+                    <AttendanceIdentity
+                      key={enterprise + "/" + editing.employeeUid}
+                      client={workforceClient}
+                      enterpriseKey={enterprise}
+                      employeeUid={editing.employeeUid}
+                      name={editing.name}
+                      hasStore={!!editing.scope.storeId}
+                      disabled={busy}
+                      onBusyChange={setIdentityBusy}
+                    />
+                  )}
                 {editorError}
               </FormDrawer>
             )}
@@ -1104,50 +1238,58 @@ export function DirectoryPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {employees.data?.employees.map((e) => (
-                      <tr key={e.employeeUid}>
-                        <td>
-                          <span className={styles.employeeName}>
-                            <span className={styles.employeeIcon}>
-                              <AdminIcon name="person" />
+                    {!employees.isError &&
+                      employees.data?.employees.map((e) => (
+                        <tr key={e.employeeUid}>
+                          <td>
+                            <span className={styles.employeeName}>
+                              <span className={styles.employeeIcon}>
+                                <AdminIcon name="person" />
+                              </span>
+                              {e.name}
                             </span>
-                            {e.name}
-                          </span>
-                        </td>
-                        <td>{e.scope.storeName ?? L(["集团直属", "Group"])}</td>
-                        <td>{e.departmentName}</td>
-                        <td>
-                          <span
-                            className={
-                              e.status === "active"
-                                ? styles.activeBadge
-                                : styles.inactiveBadge
-                            }
-                          >
-                            {e.status === "active"
-                              ? L(["在职", "Active"])
-                              : L(["离职", "Departed"])}
-                          </span>
-                        </td>
-                        <td>
-                          <Button
-                            variant="ghost"
-                            className={styles.rowAction}
-                            disabled={
-                              busy || employees.isFetching || employees.isError
-                            }
-                            onClick={(event) => {
-                              editTrigger.current = event.currentTarget;
-                              startEdit(e);
-                            }}
-                          >
-                            <AdminIcon name="edit" />
-                            {L(["编辑", "Edit"])}
-                          </Button>
-                          <CopyEmployeeId uid={e.employeeUid} />
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td>
+                            {e.scope.storeName ?? L(["集团直属", "Group"])}
+                          </td>
+                          <td>
+                            {e.departmentName ??
+                              L(["待补全", "Needs completion"])}
+                          </td>
+                          <td>
+                            <span
+                              className={
+                                e.status === "active"
+                                  ? styles.activeBadge
+                                  : styles.inactiveBadge
+                              }
+                            >
+                              {e.status === "active"
+                                ? L(["在职", "Active"])
+                                : L(["离职", "Departed"])}
+                            </span>
+                          </td>
+                          <td>
+                            <Button
+                              variant="ghost"
+                              className={styles.rowAction}
+                              disabled={
+                                busy ||
+                                employees.isFetching ||
+                                employees.isError
+                              }
+                              onClick={(event) => {
+                                editTrigger.current = event.currentTarget;
+                                startEdit(e);
+                              }}
+                            >
+                              <AdminIcon name="edit" />
+                              {L(["编辑", "Edit"])}
+                            </Button>
+                            <CopyEmployeeId uid={e.employeeUid} />
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
