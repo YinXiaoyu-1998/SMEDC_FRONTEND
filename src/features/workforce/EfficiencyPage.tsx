@@ -25,7 +25,7 @@ type EfficiencyQuery = Extract<
 >;
 type EfficiencyRow = WorkforceResult<"labor_efficiency">["rows"][number];
 
-const grains = ["day", "half_hour", "hour", "meal"] as const;
+const grains = ["day", "half_hour", "hour"] as const;
 const maxDays = 31;
 const maxStoreDays = 93;
 
@@ -325,12 +325,7 @@ function EfficiencyResults({
   const { t, locale } = useText();
   const cursor = cursors.at(-1);
   const rows = query.data?.rows ?? [];
-  const hasUnassignedSales =
-    query.data?.warnings.includes("unassigned_sales") ||
-    rows.some(
-      ({ unassignedSales }) =>
-        unassignedSales !== null && unassignedSales !== 0,
-    );
+  const warnings = warningTexts(t, query.data?.warnings ?? []);
   const columns = efficiencyColumns(
     t,
     new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
@@ -357,17 +352,12 @@ function EfficiencyResults({
             )}
           />
         )}
-        {!!query.data?.warnings.length && (
+        {!!warnings.length && (
           <ul className={styles.efficiencyWarnings}>
-            {query.data.warnings.map((warning) => (
-              <li key={warning}>{warningText(t, warning)}</li>
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
             ))}
           </ul>
-        )}
-        {hasUnassignedSales && (
-          <p className={styles.muted}>
-            {t("workforce.efficiency.unassignedSalesHelp")}
-          </p>
         )}
         <DataTable
           label={t("workforce.efficiency.results")}
@@ -409,14 +399,8 @@ function EfficiencyTotals({
   const { t, locale } = useText();
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const metrics = [
-    ["sales", totals.sales],
-    ["orders", totals.orders],
     ["hours", totals.seconds === null ? null : totals.seconds / 3600],
     ["personDays", totals.people],
-    ["salesPerHour", totals.salesPerHour],
-    ["ordersPerHour", totals.ordersPerHour],
-    ["salesPerPerson", totals.salesPerPerson],
-    ["ordersPerPerson", totals.ordersPerPerson],
   ] as const;
   return (
     <section
@@ -445,8 +429,7 @@ function EfficiencyTotals({
                 t,
                 value,
                 format,
-                (missingAttendance || totals.unknownPeople > 0) &&
-                  (key === "hours" || key === "personDays"),
+                missingAttendance || totals.unknownPeople > 0,
               )}
             </dd>
           </div>
@@ -475,10 +458,35 @@ function efficiencyValue(
     : number;
 }
 
-function warningText(t: TextContextValue["t"], warning: string) {
-  const key = "workforce.efficiency.warning." + warning;
-  const known = t(key);
-  return known === key ? t("workforce.efficiency.warning.unknown") : known;
+// 旧服务仍可能返回经营或餐段警告，考勤工时页面不展示这些内容。
+const hiddenWarnings = new Set([
+  "missing_business",
+  "missing_items",
+  "unassigned_sales",
+  "unknown_meal_period",
+  "overlapping_meals",
+  "unknown_order",
+  "unmatched_delivery",
+  "unverified_order",
+  "missing_amount",
+  "sales_mismatch",
+  "missing_order_time",
+  "order_heads_unavailable",
+  "unknown_channel",
+  "period_uncertain",
+]);
+
+function warningTexts(t: TextContextValue["t"], warnings: readonly string[]) {
+  const texts = new Set<string>();
+  for (const warning of warnings) {
+    if (hiddenWarnings.has(warning)) continue;
+    const key = "workforce.efficiency.warning." + warning;
+    const known = t(key);
+    texts.add(
+      known === key ? t("workforce.efficiency.warning.unknown") : known,
+    );
+  }
+  return [...texts];
 }
 
 function efficiencyColumns(
@@ -519,18 +527,6 @@ function efficiencyColumns(
       ),
     },
     {
-      id: "sales",
-      header: label("sales"),
-      cell: (row) => number(row.sales),
-      align: "end",
-    },
-    {
-      id: "orders",
-      header: label("orders"),
-      cell: (row) => number(row.orders),
-      align: "end",
-    },
-    {
       id: "hours",
       header: label("hours"),
       cell: (row) => hours(row.seconds, row.unknownPeople > 0),
@@ -543,107 +539,80 @@ function efficiencyColumns(
       align: "end",
     },
     {
-      id: "salesPerHour",
-      header: label("salesPerHour"),
-      cell: (row) => number(row.salesPerHour),
-      align: "end",
-    },
-    {
-      id: "ordersPerHour",
-      header: label("ordersPerHour"),
-      cell: (row) => number(row.ordersPerHour),
-      align: "end",
-    },
-    {
-      id: "salesPerPerson",
-      header: label("salesPerPerson"),
-      cell: (row) => number(row.salesPerPerson),
-      align: "end",
-    },
-    {
-      id: "ordersPerPerson",
-      header: label("ordersPerPerson"),
-      cell: (row) => number(row.ordersPerPerson),
-      align: "end",
-    },
-    {
       id: "evidence",
       header: label("coverage"),
-      cell: (row) => (
-        <div className={styles.efficiencyCell}>
-          <span>
-            {label("source." + row.source)} ·{" "}
-            {label("coverage." + row.coverage)}
-          </span>
-          {row.unknownPeople > 0 && (
+      cell: (row) => {
+        const warnings = warningTexts(t, row.warnings);
+        return (
+          <div className={styles.efficiencyCell}>
             <span>
-              {formatMessage(label("unknownPeople"), {
-                count: formatter.format(row.unknownPeople),
-              })}
+              {label("source." + row.source)} ·{" "}
+              {label("coverage." + row.coverage)}
             </span>
-          )}
-          <details>
-            <summary>{label("details")}</summary>
-            <dl className={styles.summary}>
-              <div>
-                <dt>{label("planned")}</dt>
-                <dd>
-                  {hours(missingAttendance(row) ? null : row.plannedSeconds)}
-                </dd>
-              </div>
-              <div>
-                <dt>{label("completePeople")}</dt>
-                <dd>
-                  {number(missingAttendance(row) ? null : row.completePeople)}
-                </dd>
-              </div>
-              <div>
-                <dt>{label("due")}</dt>
-                <dd>{hours(row.dueSeconds)}</dd>
-              </div>
-              <div>
-                <dt>{label("locatedHours")}</dt>
-                <dd>{hours(row.locatedSeconds)}</dd>
-              </div>
-              <div>
-                <dt>{label("unassignedHours")}</dt>
-                <dd>{hours(row.unassignedSeconds)}</dd>
-              </div>
-              <div>
-                <dt>{label("unlocatedHours")}</dt>
-                <dd>{hours(row.unlocatedSeconds)}</dd>
-              </div>
-              <div>
-                <dt>{label("unassignedSales")}</dt>
-                <dd>{number(row.unassignedSales)}</dd>
-              </div>
-              <div>
-                <dt>{label("missingTimeOrders")}</dt>
-                <dd>{number(row.missingTimeOrders)}</dd>
-              </div>
-              <div>
-                <dt>{label("salesDifference")}</dt>
-                <dd>{number(row.salesDifference)}</dd>
-              </div>
-              <div>
-                <dt>{label("orderDifference")}</dt>
-                <dd>{number(row.orderDifference)}</dd>
-              </div>
-              <div>
-                <dt>{label("version")}</dt>
-                <dd className={styles.efficiencyVersion}>{row.version}</dd>
-              </div>
-            </dl>
-            {row.warnings.length > 0 && (
-              <ul className={styles.efficiencyWarnings}>
-                {row.warnings.map((warning) => (
-                  <li key={warning}>{warningText(t, warning)}</li>
-                ))}
-              </ul>
+            {row.unknownPeople > 0 && (
+              <span>
+                {formatMessage(label("unknownPeople"), {
+                  count: formatter.format(row.unknownPeople),
+                })}
+              </span>
             )}
-          </details>
-        </div>
-      ),
+            <details>
+              <summary>{label("details")}</summary>
+              <dl className={styles.summary}>
+                <div>
+                  <dt>{label("planned")}</dt>
+                  <dd>
+                    {hours(missingAttendance(row) ? null : row.plannedSeconds)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("completePeople")}</dt>
+                  <dd>
+                    {number(missingAttendance(row) ? null : row.completePeople)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("due")}</dt>
+                  <dd>{hours(row.dueSeconds)}</dd>
+                </div>
+                <div>
+                  <dt>{label("locatedHours")}</dt>
+                  <dd>
+                    {hours(missingAttendance(row) ? null : row.locatedSeconds)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("unassignedHours")}</dt>
+                  <dd>
+                    {hours(
+                      missingAttendance(row) ? null : row.unassignedSeconds,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("unlocatedHours")}</dt>
+                  <dd>
+                    {hours(
+                      missingAttendance(row) ? null : row.unlocatedSeconds,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("version")}</dt>
+                  <dd className={styles.efficiencyVersion}>{row.version}</dd>
+                </div>
+              </dl>
+              {warnings.length > 0 && (
+                <ul className={styles.efficiencyWarnings}>
+                  {warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          </div>
+        );
+      },
     },
   ];
 }
