@@ -51,10 +51,7 @@ export const storeProfileMessages = {
   "storeProfile.enterprise": ["业务企业", "Business"],
   "storeProfile.enterprisePlaceholder": ["请选择业务企业", "Choose a business"],
   "storeProfile.search": ["搜索门店", "Search stores"],
-  "storeProfile.searchPlaceholder": [
-    "按门店名称或 UUID 搜索",
-    "Search by store name or UUID",
-  ],
+  "storeProfile.searchPlaceholder": ["店名或 UUID", "Name or UUID"],
   "storeProfile.scope": [
     "可读 {readable} · 可修改 {writable}",
     "{readable} readable · {writable} editable",

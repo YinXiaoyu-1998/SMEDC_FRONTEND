@@ -1,12 +1,17 @@
 .workspace {
   display: grid;
-  gap: var(--space-5);
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   min-width: 0;
 }
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(
+      11rem,
+      1fr
+    );
   align-items: end;
   gap: var(--space-4);
   padding-bottom: var(--space-4);
@@ -17,7 +22,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
 }
 
 .summaryValue {
@@ -58,7 +63,7 @@
 .locationCell {
   display: grid;
   gap: var(--space-1);
-  min-width: 12rem;
+  min-width: 0;
 }
 
 .numeric {
@@ -66,10 +71,8 @@
   white-space: nowrap;
 }
 
-.rentCell {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: end;
+.rentCell .subText {
+  margin-top: var(--space-1);
 }
 
 .rentValue {
@@ -77,23 +80,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.badge {
-  composes: badge from "../../ui/Surface.module.css";
+.storeAction {
+  color: var(--color-accent-strong);
+  white-space: nowrap;
 }
 
-.unfilledBadge {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
+.rentCell .subText,
+.rentCell .rentValue {
+  display: block;
+  white-space: nowrap;
 }
 
-.readBadge {
-  background: var(--color-info-soft);
-  color: var(--color-info);
-}
+@container (max-width: 34rem) {
+  .rentCell .rentValue,
+  .numeric {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 
-.writeBadge {
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  .storeAction {
+    padding-inline: var(--space-2);
+  }
 }
 
 .rowActions {
@@ -297,15 +304,31 @@
   color: var(--color-danger);
 }
 
+@container (max-width: 47rem) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .filters input[type="date"] {
+    padding-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 21rem) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 48rem) {
-  .filters,
   .fields,
   .readOnlyGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .summary {
-    padding-bottom: 0;
+  .workspace {
+    gap: var(--space-3);
   }
 }
 

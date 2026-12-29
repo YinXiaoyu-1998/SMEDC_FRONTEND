@@ -310,6 +310,9 @@ progress::-webkit-progress-value {
   min-height: 28px;
   margin-bottom: 19px;
 }
+.panel > .hint {
+  margin-bottom: var(--space-3);
+}
 .panelHeading h2 {
   font-size: 18px;
   line-height: 1.5;
@@ -696,7 +699,7 @@ input:read-only {
 }
 input:disabled {
   color: var(--muted);
-  opacity: 0.7;
+  opacity: 1;
 }
 input[aria-invalid="true"] {
   border-color: var(--color-danger);

@@ -26,6 +26,10 @@ const messages = {
   templates: ["适用模板", "Applicable templates"],
   sheets: ["有效巡检卷", "Active inspection sheets"],
   noTemplates: ["此门店暂无适用模板。", "No templates apply to this store."],
+  existingSheets: [
+    "已有巡检卷仍可查看。",
+    "Open an existing sheet under Active inspection sheets.",
+  ],
   noSheets: [
     "该日暂无有效巡检卷。",
     "There are no active sheets for this date.",

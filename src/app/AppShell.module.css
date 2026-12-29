@@ -1,5 +1,7 @@
 .shell {
   display: flex;
+  --sidebar-width: 13rem;
+  --gutter: var(--space-6);
   min-height: 100vh;
   flex-direction: column;
   background: var(--color-bg);
@@ -29,7 +31,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: 0 var(--space-5);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -37,14 +39,17 @@
 .brand {
   font-size: var(--font-size-lg);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.025em;
+  display: flex;
+  align-items: center;
+  min-height: 4rem;
   color: var(--color-text);
   text-decoration: none;
 }
 
 .menuButton {
   display: none;
-  min-height: 2.25rem;
+  min-height: var(--control-height);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -60,29 +65,32 @@
 .navList {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-5);
 }
 
 .navLink {
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
+  min-height: 4rem;
+  padding-block: 2px 0;
+  border-bottom: 2px solid transparent;
   color: var(--color-text-muted);
   text-decoration: none;
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .navLink:hover {
-  background: var(--color-surface-muted);
   color: var(--color-text);
 }
 
 .navLinkActive {
-  background: var(--color-accent-soft);
+  border-bottom-color: var(--color-accent);
   color: var(--color-accent-strong);
+}
+
+.navLink:focus-visible {
+  outline-offset: -2px;
 }
 
 .meta {
@@ -91,12 +99,27 @@
   align-items: center;
   gap: var(--space-3);
   margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding-block: var(--space-2);
+  font-size: var(--font-size-sm);
 }
 
 .identity {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  min-width: 0;
+  line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
+}
+
+.logout {
+  flex: none;
+  padding-inline: var(--space-3);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.logout:hover {
+  color: var(--color-text);
 }
 
 .logoutError {
@@ -121,6 +144,12 @@
 @media (max-width: 48rem) {
   .header {
     position: relative;
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-1);
+  }
+  .brand {
+    min-height: 0;
+    font-size: var(--font-size-md);
   }
   .menuButton {
     margin-left: auto;
@@ -178,12 +207,20 @@
   .navLink {
     min-height: 44px;
     width: 100%;
+    padding: 0 var(--space-3);
+    border-bottom: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .navLinkActive {
+    background: var(--color-accent-soft);
   }
 
   .meta {
     width: 100%;
     margin-left: 0;
-    order: 4;
+    flex-wrap: nowrap;
+    padding: 0;
     gap: var(--space-2);
     justify-content: space-between;
   }
@@ -191,27 +228,44 @@
   .identity {
     flex: 1;
     min-width: 0;
-    text-align: end;
+    text-align: center;
+    text-wrap: balance;
   }
 }
 
-@media (max-width: 30rem) {
-  .identity {
-    flex-basis: 100%;
-    order: 1;
-    text-align: start;
+@media (max-width: 25rem) {
+  .meta {
+    gap: var(--space-1);
+  }
+  .logout {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (pointer: coarse) {
+  .menuButton,
+  .logout {
+    min-height: 2.75rem;
+  }
+}
+
+@media (min-width: 72rem) {
+  .brand {
+    min-width: calc(
+      var(--sidebar-width) + var(--gutter) - var(--space-5) - var(--space-3)
+    );
   }
 }
 
 .consoleShell {
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
 .consoleShell > .main {
   max-width: 1340px;
   min-width: 0;
-  padding: var(--space-6) clamp(24px, 3vw, 42px) var(--space-8);
+  padding: var(--space-5) var(--gutter) var(--space-8);
 }
 
 .consoleSidebar {
@@ -224,16 +278,21 @@
   top: 0;
   max-height: 100dvh;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-5) var(--space-3);
 }
 
 @media (max-width: 68rem) {
-  .consoleShell {
-    grid-template-columns: 185px minmax(0, 1fr);
+  .shell {
+    --sidebar-width: 11.5rem;
+    --gutter: var(--space-5);
   }
 
-  .consoleShell > .main {
-    padding: 30px 24px 45px;
+  .navList {
+    column-gap: var(--space-3);
+  }
+
+  .header {
+    padding-inline: var(--space-4);
   }
 }
 
@@ -250,11 +309,11 @@
   .consoleSidebar > nav {
     position: static;
     max-height: none;
-    padding: 11px 14px;
+    padding: var(--space-1) var(--space-3);
   }
 
   .consoleShell > .main {
-    padding: 20px 14px 36px;
+    padding: var(--space-4) var(--space-4) var(--space-7);
   }
 }
 

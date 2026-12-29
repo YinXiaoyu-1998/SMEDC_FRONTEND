@@ -38,8 +38,8 @@ export interface DataTableProps<Row> {
   readonly loading?: boolean;
   readonly loadingLabel?: string;
   readonly emptyLabel?: string;
-  /** 无多选的目录列表在狭窄容器内将列标题放在字段旁。 */
-  readonly stackWhenNarrow?: boolean;
+  /** 无多选时按容器宽度重排。wide 用于含长文本和操作的多列目录。 */
+  readonly stackWhenNarrow?: boolean | "wide";
   readonly selection?: DataTableSelection<Row>;
   readonly pagination?: DataTablePagination;
   readonly className?: string | undefined;
@@ -123,7 +123,7 @@ export function DataTable<Row>({
     <div className={wrapperClasses}>
       <div
         className={styles.tableWrapper}
-        data-stack={(stackWhenNarrow && !selection) || undefined}
+        data-stack={selection ? undefined : stackWhenNarrow || undefined}
       >
         <table className={styles.table} aria-label={label} aria-busy={loading}>
           <thead>

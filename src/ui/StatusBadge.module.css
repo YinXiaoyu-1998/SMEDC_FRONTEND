@@ -1,0 +1,35 @@
+.badge {
+  composes: badge from "./Surface.module.css";
+}
+
+/* 宽目录转为记录后，长状态允许在单词之间换行。 */
+.badge[data-tone] {
+  max-width: 100%;
+  width: fit-content;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+  text-wrap: pretty;
+  line-height: 1.5;
+}
+
+.badge[data-tone="neutral"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+.badge[data-tone="info"] {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+.badge[data-tone="success"] {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.badge[data-tone="warning"] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.badge[data-tone="danger"] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}

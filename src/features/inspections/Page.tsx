@@ -441,7 +441,10 @@ function InspectionDay({
               <p className={styles.muted}>{t("historical")}</p>
             )}
             {!dayList.hasNextPage && templates.length === 0 && (
-              <p>{t("noTemplates")}</p>
+              <p>
+                {t("noTemplates")}
+                {sheets.length > 0 && <> {t("existingSheets")}</>}
+              </p>
             )}
             <ul className={styles.cards}>
               {templates.map((template) => {
@@ -500,13 +503,12 @@ function InspectionDay({
             )}
             <ul className={styles.cards}>
               {sheets.map((sheet) => (
-                <li className={styles.card} key={sheet.sheetId}>
-                  <h3>{sheet.templateTitle}</h3>
+                <li className={styles.sheetCard} key={sheet.sheetId}>
+                  <div className={styles.sheetHeading}>
+                    <h3>{sheet.templateTitle}</h3>
+                    <Summary data={sheet} />
+                  </div>
                   <SheetTarget sheet={sheet} />
-                  <Summary data={sheet} />
-                  <p className={styles.identifier}>
-                    {t("sheetId")} <code>{sheet.sheetId}</code>
-                  </p>
                   <ActionButton
                     label={`${t("view")} ${sheet.templateTitle}`}
                     aria-label={
@@ -518,6 +520,9 @@ function InspectionDay({
                     disabled={creating !== undefined}
                     onRun={() => select(sheet.sheetId)}
                   />
+                  <p className={styles.identifier}>
+                    {t("sheetId")} <code>{sheet.sheetId}</code>
+                  </p>
                 </li>
               ))}
             </ul>

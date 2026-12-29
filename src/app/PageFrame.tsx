@@ -10,7 +10,7 @@ interface PageFrameProps {
   readonly subtitle?: string;
   readonly actions?: ReactNode;
   readonly navigation?: ReactNode;
-  readonly icon?: "building" | "tasks" | "person" | "grid";
+  readonly icon?: "building" | "tasks" | "person" | "grid" | "shield";
   readonly children?: ReactNode;
 }
 

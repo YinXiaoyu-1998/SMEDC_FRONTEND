@@ -1,8 +1,22 @@
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 import { DataTable, type DataTableColumn } from "@/ui/DataTable";
 import type { Account } from "./api";
 import type { AccountText } from "./messages";
 import styles from "./Page.module.css";
+
+const setupTones = {
+  set: "success",
+  pending: "warning",
+  missing: "warning",
+  disabled: "neutral",
+} as const;
+
+const deliveryTones = {
+  submitted: "info",
+  unknown: "warning",
+  failed: "danger",
+} as const;
 
 export function AccountList({
   accounts,
@@ -28,7 +42,7 @@ export function AccountList({
       id: "displayName",
       header: text("displayName"),
       cell: (account) => (
-        <span className={styles.breakable}>{account.displayName}</span>
+        <strong className={styles.breakable}>{account.displayName}</strong>
       ),
     },
     {
@@ -47,18 +61,32 @@ export function AccountList({
     {
       id: "status",
       header: text("accountStatus"),
-      cell: (account) => text(account.disabled ? "inactive" : "active"),
+      cell: (account) => (
+        <StatusBadge tone={account.disabled ? "neutral" : "success"}>
+          {text(account.disabled ? "inactive" : "active")}
+        </StatusBadge>
+      ),
     },
     {
       id: "setup",
       header: text("setupStatus"),
-      cell: (account) => text(account.setupStatus),
+      cell: (account) => (
+        <StatusBadge tone={setupTones[account.setupStatus]}>
+          {text(account.setupStatus)}
+        </StatusBadge>
+      ),
     },
     {
       id: "delivery",
       header: text("deliveryStatus"),
       cell: (account) =>
-        account.deliveryStatus ? text(account.deliveryStatus) : "—",
+        account.deliveryStatus ? (
+          <StatusBadge tone={deliveryTones[account.deliveryStatus]}>
+            {text(account.deliveryStatus)}
+          </StatusBadge>
+        ) : (
+          "—"
+        ),
     },
   ];
 
@@ -66,6 +94,7 @@ export function AccountList({
     columns.push({
       id: "actions",
       header: text("actions"),
+      align: "end",
       cell: (account) =>
         account.canResend ? (
           <ActionButton
@@ -84,7 +113,7 @@ export function AccountList({
 
   return (
     <DataTable
-      stackWhenNarrow
+      stackWhenNarrow="wide"
       columns={columns}
       rows={accounts}
       getRowId={(account) => account.userAccountId}

@@ -1,3 +1,5 @@
+import { AccountList } from "@/features/account-management/AccountList";
+import { accountMessages } from "@/features/account-management/messages";
 import { useLabel } from "./useLabel";
 import { useState } from "react";
 import {
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { Panel as EditorPanel } from "@/features/permissions/panel";
 import { PasswordInput } from "@/ui/PasswordInput";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 import { Button } from "@/ui/Button";
 import { DataTable } from "@/ui/DataTable";
@@ -185,6 +188,21 @@ export function Actions() {
         </EditorPanel>
       </Panel>
       <Panel title={t("状态与通知", "Feedback")}>
+        <div className="row wrap">
+          <StatusBadge tone="neutral">{t("已停用", "Disabled")}</StatusBadge>
+          <StatusBadge tone="info">
+            {t("已提交发送", "Submitted for delivery")}
+          </StatusBadge>
+          <StatusBadge tone="success">
+            {t("已设密", "Password set")}
+          </StatusBadge>
+          <StatusBadge tone="warning">
+            {t("发送结果待确认", "Delivery outcome unknown")}
+          </StatusBadge>
+          <StatusBadge tone="danger">
+            {t("发送失败", "Delivery failed")}
+          </StatusBadge>
+        </div>
         <div className="notice success">
           <CheckCircle2 />
           {t(
@@ -385,6 +403,15 @@ const rows = stores.map((name, i) => ({
   status: i % 3,
 }));
 export function Tables() {
+  return (
+    <>
+      <StoreTasks />
+      <InvitationPreview />
+    </>
+  );
+}
+
+function StoreTasks() {
   const t = useLabel(),
     [scope, filter] = useState(0),
     [search, set] = useState(""),
@@ -399,10 +426,10 @@ export function Tables() {
   );
   if (desc) list.reverse();
   const statuses = [
-    t("已完成", "Complete"),
-    t("待核对", "Check"),
-    t("失败", "Failed"),
-  ];
+    { label: t("已完成", "Complete"), tone: "success" },
+    { label: t("待核对", "Check"), tone: "warning" },
+    { label: t("失败", "Failed"), tone: "danger" },
+  ] as const;
   return (
     <Panel
       title={t("门店任务", "Store tasks")}
@@ -423,7 +450,7 @@ export function Tables() {
         <Choice
           label={t("任务范围", "Status")}
           value={scope}
-          options={[t("全部", "All"), ...statuses]}
+          options={[t("全部", "All"), ...statuses.map(({ label }) => label)]}
           onChoose={(v) => {
             filter(v);
             go(0);
@@ -480,14 +507,11 @@ export function Tables() {
               {
                 id: "status",
                 header: t("状态", "Status"),
+                width: "5.5rem",
                 cell: (r) => (
-                  <span
-                    className={
-                      "status " + ["success", "warning", "danger"][r.status]
-                    }
-                  >
-                    {statuses[r.status]}
-                  </span>
+                  <StatusBadge tone={statuses[r.status]!.tone}>
+                    {statuses[r.status]!.label}
+                  </StatusBadge>
                 ),
               },
             ]}
@@ -509,6 +533,61 @@ export function Tables() {
           />
         </>
       )}
+    </Panel>
+  );
+}
+
+function InvitationPreview() {
+  const t = useLabel();
+  const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const title = t("账号邀请", "Account invitations");
+  return (
+    <Panel
+      title={title}
+      extra={
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() => setSubmitted(false)}
+        >
+          {t("重置示例", "Reset example")}
+        </Button>
+      }
+    >
+      <p className="hint">
+        {t(
+          "本地模拟。缩窄窗口查看字段排布，重发只更新本页状态。",
+          "Local demo. Narrow the window to check the layout. Resending only changes this preview.",
+        )}
+      </p>
+      <AccountList
+        accounts={[
+          {
+            userAccountId: "sample",
+            displayName: t("林晓", "Alex Lin"),
+            email: "store-operations.south@example.test",
+            role: "employee",
+            clearance: 1,
+            disabled: false,
+            setupStatus: "pending",
+            deliveryStatus: submitted ? "submitted" : "failed",
+            canResend: true,
+          },
+        ]}
+        label={title}
+        text={(key) => t(...accountMessages[key])}
+        loading={false}
+        resendEnabled
+        resendDisabled={busy}
+        resendingId={busy ? "sample" : undefined}
+        onResend={async () => {
+          setBusy(true);
+          await delay();
+          setSubmitted(true);
+          setBusy(false);
+        }}
+      />
     </Panel>
   );
 }
