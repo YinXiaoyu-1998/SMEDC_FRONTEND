@@ -8,6 +8,7 @@ import { canReadStoreProfiles } from "@/app/paths";
 import { singleEnterpriseKey } from "@/features/singleEnterpriseKey";
 import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { DataTable } from "@/ui/DataTable";
@@ -356,7 +357,7 @@ function StoreProfileWorkspace({
           ) : null}
           {!items.isError || visible.length > 0 ? (
             <DataTable<StoreProfileItem>
-              stackWhenNarrow
+              stackWhenNarrow="wide"
               columns={[
                 {
                   id: "store",
@@ -367,16 +368,14 @@ function StoreProfileWorkspace({
                         {item.officialName}
                       </span>
                       {item.historical && (
-                        <span className={styles.subText}>
+                        <StatusBadge tone="neutral">
                           {t("storeProfile.status.historical")}
-                        </span>
+                        </StatusBadge>
                       )}
                       {item.profile === null ? (
-                        <span
-                          className={`${styles.badge} ${styles.unfilledBadge}`}
-                        >
+                        <StatusBadge tone="warning">
                           {t("storeProfile.unfilled")}
-                        </span>
+                        </StatusBadge>
                       ) : null}
                     </div>
                   ),
@@ -506,6 +505,7 @@ function StoreProfileWorkspace({
                       <ActionButton
                         label={rowAction(item)}
                         variant="ghost"
+                        className={styles.storeAction}
                         aria-label={`${rowAction(item)} ${item.officialName}`}
                         onPointerDown={(event) => {
                           opener.current = event.currentTarget;

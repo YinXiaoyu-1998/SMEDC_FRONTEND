@@ -256,7 +256,12 @@ export function AppShell({
             <span className="visually-hidden">{t("session.identity")}</span>
             {session.identity.organizationName} · {session.identity.displayName}
           </span>
-          <Button variant="secondary" onClick={onLogout} busy={logoutPending}>
+          <Button
+            variant="ghost"
+            className={styles.logout}
+            onClick={onLogout}
+            busy={logoutPending}
+          >
             {t("nav.logout")}
           </Button>
         </div>

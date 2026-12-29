@@ -31,9 +31,9 @@
 .picker > button {
   width: 100%;
   min-width: 0;
-  height: 2.5rem;
+  min-height: var(--control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
@@ -87,6 +87,11 @@
   border-bottom: 0;
 }
 
+.table tbody tr:focus-within,
+.table tbody tr:hover {
+  background: var(--color-hover);
+}
+
 .table tbody tr[aria-selected="true"] {
   background: var(--color-accent-soft);
 }
@@ -96,7 +101,7 @@
   white-space: nowrap;
 }
 
-.statusCell {
+.table .statusCell {
   padding: var(--space-5) var(--space-3);
   color: var(--color-text-muted);
   text-align: center;
@@ -112,30 +117,6 @@
 
 .pagination .muted {
   margin-right: auto;
-}
-
-.badge {
-  composes: badge from "../../ui/Surface.module.css";
-}
-
-.ready {
-  background: var(--color-success-soft);
-  color: var(--color-success);
-}
-
-.pending {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.stale {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.missing {
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
 }
 
 .rowActions {
@@ -266,6 +247,26 @@
 
 @media (max-width: 36rem) {
   .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .picker {
+    grid-column: 1 / -1;
+  }
+  .filters input[type="date"] {
+    padding-inline: var(--space-1);
+  }
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+  .table thead th {
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+}
+
+@media (max-width: 24rem) {
+  .filters {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -277,6 +278,7 @@
   gap: var(--space-1);
 }
 .picker > label {
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 .picker > button {

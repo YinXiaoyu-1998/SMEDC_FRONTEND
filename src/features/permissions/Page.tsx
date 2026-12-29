@@ -32,6 +32,7 @@ import { StoresSection } from "./Stores";
 import { usePermissionsWrites } from "./writes";
 
 export function PermissionsPage() {
+  const { t } = useText();
   const params = useParams<"orgId">();
   const session = useSession().data;
   const orgId = params.orgId ?? session?.identity.orgId ?? "";
@@ -41,7 +42,7 @@ export function PermissionsPage() {
   }
 
   return (
-    <PageFrame>
+    <PageFrame title={t("pages.permissions.title")} icon="shield">
       <PermissionsContent orgId={orgId} csrfToken={session.csrfToken} />
       {session.identity.orgId === orgId && (
         <WorkforcePermissionCard session={session} />
@@ -69,20 +70,6 @@ function WorkforcePermissionCard({ session }: { session: Session }) {
         ))}
       </ul>
     </PageSection>
-  );
-}
-
-function PageHeader() {
-  const { t } = useText();
-  return (
-    <header className={styles.titlebar}>
-      <div className={styles.pageHeading}>
-        <span className={styles.pageIcon}>
-          <AdminIcon name="shield" />
-        </span>
-        <h1 className={styles.pageTitle}>{t("pages.permissions.title")}</h1>
-      </div>
-    </header>
   );
 }
 
@@ -120,34 +107,28 @@ function PermissionsContent({
 
   if (query.isPending) {
     return (
-      <>
-        <PageHeader />
-        <PageSection title={t("permissions.tabs.categories")}>
-          <LoadingStatus>{t("permissions.loading")}</LoadingStatus>
-        </PageSection>
-      </>
+      <PageSection title={t("permissions.tabs.categories")}>
+        <LoadingStatus>{t("permissions.loading")}</LoadingStatus>
+      </PageSection>
     );
   }
 
   if (query.data === undefined) {
     return (
-      <>
-        <PageHeader />
-        <PageSection title={t("permissions.reload")}>
-          <p role="alert" className={styles.error}>
-            {t(permissionsErrorKey(query.error))}
-          </p>
-          <div className={styles.actions}>
-            <ActionButton
-              label={t("permissions.reload")}
-              busy={query.isFetching}
-              onRun={() => {
-                void refetch();
-              }}
-            />
-          </div>
-        </PageSection>
-      </>
+      <PageSection title={t("permissions.reload")}>
+        <p role="alert" className={styles.error}>
+          {t(permissionsErrorKey(query.error))}
+        </p>
+        <div className={styles.actions}>
+          <ActionButton
+            label={t("permissions.reload")}
+            busy={query.isFetching}
+            onRun={() => {
+              void refetch();
+            }}
+          />
+        </div>
+      </PageSection>
     );
   }
 
@@ -299,7 +280,6 @@ function PermissionsReady({
 
   return (
     <PermissionsScopeContext.Provider value={scopeValue}>
-      <PageHeader />
       {bundle.me.mode === "enabled" ? null : (
         <section
           className={styles.banner}

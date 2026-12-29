@@ -8,14 +8,14 @@
 .link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   text-decoration: none;
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .link:hover {
@@ -26,7 +26,7 @@
 .active {
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .link:focus-visible {
@@ -42,9 +42,10 @@
   }
 
   .link {
-    min-height: 36px;
-    gap: var(--space-2);
+    min-height: var(--control-height);
+    gap: var(--space-1);
     padding-inline: var(--space-2);
+    overflow-wrap: anywhere;
   }
 }
 

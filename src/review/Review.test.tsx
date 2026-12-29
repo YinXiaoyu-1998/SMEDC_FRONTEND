@@ -47,6 +47,22 @@ describe("design review, isolated from business actions", () => {
     expect(screen.getByLabelText("员工姓名")).toHaveValue("林晓");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("previews invitation delivery without sending a request", async () => {
+    window.history.replaceState(null, "", "#tables");
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    render(<Review />);
+    const table = within(screen.getByRole("table", { name: "账号邀请" }));
+    expect(table.getByText("发送失败")).toBeVisible();
+    const resend = table.getByRole("button", { name: "重发邮件" });
+    fireEvent.click(resend);
+    expect(resend).toHaveAttribute("aria-busy", "true");
+    expect(
+      await table.findByText("已提交发送", {}, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("detects paint or legend changes but ignores the surrounding panel", () => {
     const area = document.createElement("section");
     area.innerHTML =

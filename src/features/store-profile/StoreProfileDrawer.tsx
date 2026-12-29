@@ -4,6 +4,7 @@ import { Panel } from "@/features/permissions/panel";
 import { formatMessage } from "@/i18n/text";
 import { useText } from "@/i18n/useText";
 import { Button } from "@/ui/Button";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { ConflictPanel } from "@/ui/ConflictPanel";
@@ -250,15 +251,9 @@ function StoreHeader({
     <div className={styles.section}>
       {" "}
       <div className={styles.idRow}>
-        <span
-          className={
-            canWrite
-              ? `${styles.badge} ${styles.writeBadge}`
-              : `${styles.badge} ${styles.readBadge}`
-          }
-        >
+        <StatusBadge tone={canWrite ? "success" : "info"}>
           {t(canWrite ? "storeProfile.writable" : "storeProfile.readOnly")}
-        </span>
+        </StatusBadge>
         <span className={styles.readOnlyLabel}>
           {t("storeProfile.storeId")}
         </span>

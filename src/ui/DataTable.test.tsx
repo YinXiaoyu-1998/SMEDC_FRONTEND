@@ -46,6 +46,28 @@ function SelectionHarness() {
 }
 
 describe("DataTable", () => {
+  it("宽目录沿用本地化列标题，保留操作列和原表头", () => {
+    renderWithText(
+      <DataTable
+        stackWhenNarrow="wide"
+        label="订单"
+        rows={rows}
+        getRowId={(row) => row.id}
+        columns={[
+          ...columns,
+          { id: "actions", header: "操作", cell: () => "查看" },
+        ]}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "订单" });
+    expect(table.parentElement).toHaveAttribute("data-stack", "wide");
+    expect(
+      within(table).getByRole("columnheader", { name: "金额" }),
+    ).toBeVisible();
+    expect(screen.getByText("¥10")).toHaveAttribute("data-field", "金额");
+    expect(screen.getAllByText("查看")[0]).toHaveAttribute("data-action");
+  });
+
   it("单选与全选同步 aria-selected 和复选框状态", () => {
     renderWithText(<SelectionHarness />);
     const table = screen.getByRole("table", { name: "订单列表" });
@@ -93,6 +115,7 @@ describe("DataTable", () => {
         columns={columns}
         rows={rows.slice(0, 2)}
         getRowId={(row) => row.id}
+        stackWhenNarrow="wide"
         selection={{
           selectedIds: new Set(["o-3"]),
           onChange,
@@ -101,6 +124,9 @@ describe("DataTable", () => {
       />,
     );
 
+    expect(screen.getByRole("table").parentElement).not.toHaveAttribute(
+      "data-stack",
+    );
     fireEvent.click(screen.getByRole("checkbox", { name: "全选当前页" }));
 
     const next = onChange.mock.calls[0]?.[0] as ReadonlySet<string>;

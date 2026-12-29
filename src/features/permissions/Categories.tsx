@@ -8,6 +8,7 @@ import type {
 } from "@/api/permissions";
 import { useText } from "@/i18n/useText";
 import { AdminIcon } from "@/ui/AdminIcon";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { DataTable } from "@/ui/DataTable";
@@ -323,7 +324,8 @@ export function CategoriesSection() {
             {fixed.some(
               (category) => category.confidentialityLevel === null,
             ) ? (
-              <p className={styles.sectionNote}>
+              <p className={styles.levelNote}>
+                <AdminIcon name="status" />
                 {t("permissions.fixedLevelMissing")}
               </p>
             ) : null}
@@ -353,9 +355,15 @@ export function CategoriesSection() {
                   id: "level",
                   header: t("permissions.level"),
                   cell: (category) => (
-                    <span className={styles.levelBadge}>
+                    <StatusBadge
+                      tone={
+                        category.confidentialityLevel === null
+                          ? "warning"
+                          : "neutral"
+                      }
+                    >
                       {levelLabel(t, category.confidentialityLevel)}
-                    </span>
+                    </StatusBadge>
                   ),
                 },
                 {
@@ -372,13 +380,11 @@ export function CategoriesSection() {
                   id: "status",
                   header: t("permissions.statusLabel"),
                   cell: (category) => (
-                    <span
-                      className={
-                        category.retired ? styles.chip : styles.activeStatus
-                      }
+                    <StatusBadge
+                      tone={category.retired ? "neutral" : "success"}
                     >
                       {statusText(t, category.retired)}
-                    </span>
+                    </StatusBadge>
                   ),
                 },
                 {
@@ -469,9 +475,9 @@ export function CategoriesSection() {
                   id: "status",
                   header: t("permissions.statusLabel"),
                   cell: () => (
-                    <span className={styles.activeStatus}>
+                    <StatusBadge tone="success">
                       {t("permissions.status.active")}
-                    </span>
+                    </StatusBadge>
                   ),
                 },
                 {

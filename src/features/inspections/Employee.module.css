@@ -124,16 +124,37 @@
   margin: 0;
 }
 
-.flags,
-.pill {
+.flags {
   font-size: var(--font-size-xs);
 }
 
-.pill {
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-  padding: var(--space-1) var(--space-2);
+.sheetHeading {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sheetCard {
+  composes: card;
+  gap: var(--space-2);
+}
+
+.sheetCard .identifier {
+  border-top: 1px solid var(--color-border);
+  width: 100%;
+  padding-top: var(--space-2);
+}
+
+.sheetCard code {
+  font-family: var(--font-family-mono);
+}
+
+.columns > section > p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .sop {

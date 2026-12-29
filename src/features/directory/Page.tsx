@@ -15,6 +15,8 @@ import { useText } from "@/i18n/useText";
 import { ActionButton } from "@/ui/ActionButton";
 import { AdminIcon } from "@/ui/AdminIcon";
 import { Button } from "@/ui/Button";
+import { DataTable } from "@/ui/DataTable";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { InlineError } from "@/ui/InlineError";
 import { directoryApi, type DirectoryApiClient } from "./api";
 import { FormDrawer } from "@/features/admin/FormDrawer";
@@ -1225,75 +1227,76 @@ export function DirectoryPage() {
                 {editorError}
               </FormDrawer>
             )}
-            {employees.data?.access !== "none" && (
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{L(["姓名", "Name"])}</th>
-                      <th>{L(["归属", "Assignment"])}</th>
-                      <th>{L(["部门", "Department"])}</th>
-                      <th>{L(["状态", "Status"])}</th>
-                      <th>{L(["操作", "Actions"])}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {!employees.isError &&
-                      employees.data?.employees.map((e) => (
-                        <tr key={e.employeeUid}>
-                          <td>
-                            <span className={styles.employeeName}>
-                              <span className={styles.employeeIcon}>
-                                <AdminIcon name="person" />
-                              </span>
-                              {e.name}
-                            </span>
-                          </td>
-                          <td>
-                            {e.scope.storeName ?? L(["集团直属", "Group"])}
-                          </td>
-                          <td>
-                            {e.departmentName ??
-                              L(["待补全", "Needs completion"])}
-                          </td>
-                          <td>
-                            <span
-                              className={
-                                e.status === "active"
-                                  ? styles.activeBadge
-                                  : styles.inactiveBadge
-                              }
-                            >
-                              {e.status === "active"
-                                ? L(["在职", "Active"])
-                                : L(["离职", "Departed"])}
-                            </span>
-                          </td>
-                          <td>
-                            <Button
-                              variant="ghost"
-                              className={styles.rowAction}
-                              disabled={
-                                busy ||
-                                employees.isFetching ||
-                                employees.isError
-                              }
-                              onClick={(event) => {
-                                editTrigger.current = event.currentTarget;
-                                startEdit(e);
-                              }}
-                            >
-                              <AdminIcon name="edit" />
-                              {L(["编辑", "Edit"])}
-                            </Button>
-                            <CopyEmployeeId uid={e.employeeUid} />
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            {employees.data?.access !== "none" &&
+              employeeRecords.length > 0 && (
+                <DataTable<Employee>
+                  label={L(["员工档案", "Employees"])}
+                  stackWhenNarrow
+                  rows={employeeRecords}
+                  getRowId={(e) => e.employeeUid}
+                  columns={[
+                    {
+                      id: "name",
+                      header: L(["姓名", "Name"]),
+                      cell: (e) => (
+                        <span className={styles.employeeName}>
+                          <AdminIcon name="person" />
+                          {e.name}
+                        </span>
+                      ),
+                    },
+                    {
+                      id: "assignment",
+                      header: L(["归属", "Assignment"]),
+                      cell: (e) =>
+                        e.scope.storeName ?? L(["集团直属", "Group"]),
+                    },
+                    {
+                      id: "department",
+                      header: L(["部门", "Department"]),
+                      cell: (e) =>
+                        e.departmentName ?? L(["待补全", "Needs completion"]),
+                    },
+                    {
+                      id: "status",
+                      header: L(["状态", "Status"]),
+                      cell: (e) => (
+                        <StatusBadge
+                          tone={e.status === "active" ? "success" : "neutral"}
+                        >
+                          {e.status === "active"
+                            ? L(["在职", "Active"])
+                            : L(["离职", "Departed"])}
+                        </StatusBadge>
+                      ),
+                    },
+                    {
+                      id: "actions",
+                      header: L(["操作", "Actions"]),
+                      align: "end",
+                      cell: (e) => (
+                        <>
+                          <Button
+                            variant="ghost"
+                            className={styles.rowAction}
+                            disabled={
+                              busy || employees.isFetching || employees.isError
+                            }
+                            onClick={(event) => {
+                              editTrigger.current = event.currentTarget;
+                              startEdit(e);
+                            }}
+                          >
+                            <AdminIcon name="edit" />
+                            {L(["编辑", "Edit"])}
+                          </Button>
+                          <CopyEmployeeId uid={e.employeeUid} />
+                        </>
+                      ),
+                    },
+                  ]}
+                />
+              )}
             <div className={styles.listFooter}>
               {(cursor || nextEmployeeCursor) && (
                 <nav
@@ -1550,9 +1553,13 @@ export function DirectoryPage() {
                     <tr key={d.departmentId}>
                       <td>{d.name}</td>
                       <td>
-                        {d.status === "active"
-                          ? L(["有效", "Active"])
-                          : L(["已停用", "Retired"])}
+                        <StatusBadge
+                          tone={d.status === "active" ? "success" : "neutral"}
+                        >
+                          {d.status === "active"
+                            ? L(["有效", "Active"])
+                            : L(["已停用", "Retired"])}
+                        </StatusBadge>
                       </td>
                       <td className={styles.catalogActions}>
                         <button

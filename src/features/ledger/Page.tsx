@@ -30,6 +30,7 @@ import { ConflictPanel } from "@/ui/ConflictPanel";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Field } from "@/ui/Field";
 import { PageSection } from "@/ui/PageSection";
+import { StatusBadge } from "@/ui/StatusBadge";
 
 import { LedgerNotifications } from "./LedgerNotifications";
 import { StorePicker } from "./StorePicker";
@@ -576,6 +577,13 @@ function LedgerWorkspaceView({
   );
 }
 
+const ledgerTones = {
+  ready: "success",
+  pending: "warning",
+  stale: "danger",
+  missing: "neutral",
+} as const;
+
 interface LedgerRowProps {
   readonly row: LedgerPartition;
   readonly selected: boolean;
@@ -617,9 +625,9 @@ function LedgerRow({
       <td>{row.storeName}</td>
       <td>{row.purchaseDate}</td>
       <td>
-        <span className={`${styles.badge} ${styles[row.status]}`}>
+        <StatusBadge tone={ledgerTones[row.status]}>
           {t(`ledger.status.${row.status}`)}
-        </span>
+        </StatusBadge>
       </td>
       <td
         {...(row.byteSize === null

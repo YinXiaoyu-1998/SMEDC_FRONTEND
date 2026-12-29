@@ -10,6 +10,7 @@ import {
 
 import { WebApiError } from "@/api/client";
 import { useDrawerExit } from "@/ui/useDrawerExit";
+import { StatusBadge } from "@/ui/StatusBadge";
 import { ActionButton } from "@/ui/ActionButton";
 
 import {
@@ -57,7 +58,9 @@ export function Summary({
   const score = data.scoreSummary;
   return (
     <div className={styles.row}>
-      <span className={styles.pill}>{t(data.progress)}</span>
+      <StatusBadge tone={data.progress === "complete" ? "success" : "warning"}>
+        {t(data.progress)}
+      </StatusBadge>
       {score && (
         <span className={styles.muted}>
           {t("subtotal")} {points(score.earnedTenths)} /{" "}
@@ -414,7 +417,7 @@ export function SheetEditor({
           disabled={busy || uploading !== undefined || (actionBusy && !blocked)}
           onRun={() => exit.requestClose(onClose)}
         />
-        {!canFill && <span className={styles.pill}>{t("readOnly")}</span>}
+        {!canFill && <StatusBadge tone="info">{t("readOnly")}</StatusBadge>}
       </div>
       {blocked ? (
         <p role="alert">{t("blocked")}</p>
