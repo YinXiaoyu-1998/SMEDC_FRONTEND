@@ -10592,7 +10592,7 @@
               "maxItems": 100,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/b_salesAttributions_confirm___schema16"
+                "$ref": "#/$defs/b_salesAttributions_confirm___schema19"
               }
             },
             "requestId": {
@@ -10639,8 +10639,17 @@
                 "reason": {
                   "$ref": "#/$defs/b_salesAttributions_confirm___schema14"
                 },
-                "expectedVersion": {
+                "sourceVersion": {
                   "$ref": "#/$defs/b_salesAttributions_confirm___schema15"
+                },
+                "sourcePeriod": {
+                  "$ref": "#/$defs/b_salesAttributions_confirm___schema16"
+                },
+                "clearAll": {
+                  "$ref": "#/$defs/b_salesAttributions_confirm___schema17"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_salesAttributions_confirm___schema18"
                 }
               },
               "required": [
@@ -10892,11 +10901,55 @@
               "maxLength": 512
             },
             "b_salesAttributions_confirm___schema15": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "b_salesAttributions_confirm___schema16": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "effectiveFrom": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "effectiveTo": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["version", "effectiveFrom", "effectiveTo"],
+              "additionalProperties": false
+            },
+            "b_salesAttributions_confirm___schema17": {
+              "type": "boolean",
+              "const": true
+            },
+            "b_salesAttributions_confirm___schema18": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
             },
-            "b_salesAttributions_confirm___schema16": {
+            "b_salesAttributions_confirm___schema19": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
@@ -11023,8 +11076,17 @@
                 "reason": {
                   "$ref": "#/$defs/b_salesAttributions_preview___schema14"
                 },
-                "expectedVersion": {
+                "sourceVersion": {
                   "$ref": "#/$defs/b_salesAttributions_preview___schema15"
+                },
+                "sourcePeriod": {
+                  "$ref": "#/$defs/b_salesAttributions_preview___schema16"
+                },
+                "clearAll": {
+                  "$ref": "#/$defs/b_salesAttributions_preview___schema17"
+                },
+                "expectedVersion": {
+                  "$ref": "#/$defs/b_salesAttributions_preview___schema18"
                 }
               },
               "required": [
@@ -11276,6 +11338,50 @@
               "maxLength": 512
             },
             "b_salesAttributions_preview___schema15": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "b_salesAttributions_preview___schema16": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "effectiveFrom": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "effectiveTo": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["version", "effectiveFrom", "effectiveTo"],
+              "additionalProperties": false
+            },
+            "b_salesAttributions_preview___schema17": {
+              "type": "boolean",
+              "const": true
+            },
+            "b_salesAttributions_preview___schema18": {
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
@@ -11315,23 +11421,82 @@
             "items": {
               "type": "object",
               "properties": {
+                "sourceVersion": {
+                  "type": "string"
+                },
+                "unit": {
+                  "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                },
+                "spec": {
+                  "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "segments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "effectiveFrom": {
+                        "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                      },
+                      "effectiveTo": {
+                        "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                      },
+                      "before": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "after": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "effectiveFrom",
+                      "effectiveTo",
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "directAmount": {
+                  "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                },
+                "inheritedAmount": {
+                  "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                },
                 "subject": {
                   "oneOf": [
                     {
                       "type": "object",
                       "properties": {
                         "source": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema6"
                         },
                         "code": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "kind": {
                           "type": "string",
                           "const": "standard"
                         },
                         "sku": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "entryId": {
                           "type": "string",
@@ -11346,16 +11511,16 @@
                       "type": "object",
                       "properties": {
                         "source": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema6"
                         },
                         "code": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "storeId": {
                           "$ref": "#/$defs/r_salesAttributions_preview___schema3"
                         },
                         "spec": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema7"
                         },
                         "kind": {
                           "type": "string",
@@ -11379,29 +11544,29 @@
                       "type": "object",
                       "properties": {
                         "source": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema6"
                         },
                         "code": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "storeId": {
                           "$ref": "#/$defs/r_salesAttributions_preview___schema3"
                         },
                         "spec": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema7"
                         },
                         "kind": {
                           "type": "string",
                           "const": "takeaway"
                         },
                         "channel": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema5"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema8"
                         },
                         "shopId": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "variantId": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         }
                       },
                       "required": [
@@ -11417,10 +11582,10 @@
                       "type": "object",
                       "properties": {
                         "source": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema1"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema6"
                         },
                         "code": {
-                          "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                          "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                         },
                         "kind": {
                           "type": "string",
@@ -11436,7 +11601,7 @@
                               "const": "店内销售"
                             },
                             {
-                              "$ref": "#/$defs/r_salesAttributions_preview___schema5"
+                              "$ref": "#/$defs/r_salesAttributions_preview___schema8"
                             }
                           ]
                         }
@@ -11463,7 +11628,7 @@
                 "before": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_salesAttributions_preview___schema6"
+                      "$ref": "#/$defs/r_salesAttributions_preview___schema2"
                     },
                     {
                       "type": "null"
@@ -11473,7 +11638,7 @@
                 "after": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_salesAttributions_preview___schema6"
+                      "$ref": "#/$defs/r_salesAttributions_preview___schema2"
                     },
                     {
                       "type": "null"
@@ -11481,7 +11646,7 @@
                   ]
                 },
                 "amount": {
-                  "type": ["string", "null"]
+                  "$ref": "#/$defs/r_salesAttributions_preview___schema1"
                 }
               },
               "required": [
@@ -11514,27 +11679,9 @@
             "maximum": 9007199254740991
           },
           "r_salesAttributions_preview___schema1": {
-            "type": "string",
-            "const": "meituan"
+            "type": ["string", "null"]
           },
           "r_salesAttributions_preview___schema2": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "r_salesAttributions_preview___schema3": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "r_salesAttributions_preview___schema4": {
-            "$ref": "#/$defs/r_salesAttributions_preview___schema2"
-          },
-          "r_salesAttributions_preview___schema5": {
-            "type": "string",
-            "enum": ["美团外卖", "京东秒送", "淘宝闪购"]
-          },
-          "r_salesAttributions_preview___schema6": {
             "oneOf": [
               {
                 "type": "object",
@@ -11573,13 +11720,13 @@
                     "enum": ["store", "enterprise"]
                   },
                   "sku": {
-                    "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                    "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                   },
                   "spu": {
-                    "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                    "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                   },
                   "spec": {
-                    "$ref": "#/$defs/r_salesAttributions_preview___schema2"
+                    "$ref": "#/$defs/r_salesAttributions_preview___schema4"
                   },
                   "entryId": {
                     "type": "string",
@@ -11590,10 +11737,10 @@
                     "type": "object",
                     "properties": {
                       "numerator": {
-                        "$ref": "#/$defs/r_salesAttributions_preview___schema7"
+                        "$ref": "#/$defs/r_salesAttributions_preview___schema5"
                       },
                       "denominator": {
-                        "$ref": "#/$defs/r_salesAttributions_preview___schema7"
+                        "$ref": "#/$defs/r_salesAttributions_preview___schema5"
                       }
                     },
                     "required": ["numerator", "denominator"],
@@ -11605,10 +11752,31 @@
               }
             ]
           },
-          "r_salesAttributions_preview___schema7": {
+          "r_salesAttributions_preview___schema3": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "r_salesAttributions_preview___schema4": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "r_salesAttributions_preview___schema5": {
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 1000000
+          },
+          "r_salesAttributions_preview___schema6": {
+            "type": "string",
+            "const": "meituan"
+          },
+          "r_salesAttributions_preview___schema7": {
+            "$ref": "#/$defs/r_salesAttributions_preview___schema4"
+          },
+          "r_salesAttributions_preview___schema8": {
+            "type": "string",
+            "enum": ["美团外卖", "京东秒送", "淘宝闪购"]
           }
         }
       },
@@ -11858,11 +12026,45 @@
             "items": {
               "type": "object",
               "properties": {
-                "departmentPeriod": {
+                "sourceVersion": {
+                  "type": "string"
+                },
+                "unit": {
                   "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
-                "skuPeriod": {
+                "spec": {
                   "$ref": "#/$defs/r_salesAttributions_query___schema0"
+                },
+                "assignedAmount": {
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
+                },
+                "pendingPeriods": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "basis": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["day", "basis", "amount"],
+                    "additionalProperties": false
+                  }
+                },
+                "supersedesVersion": {
+                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                },
+                "departmentPeriod": {
+                  "$ref": "#/$defs/r_salesAttributions_query___schema2"
+                },
+                "skuPeriod": {
+                  "$ref": "#/$defs/r_salesAttributions_query___schema2"
                 },
                 "subject": {
                   "anyOf": [
@@ -11872,17 +12074,17 @@
                           "type": "object",
                           "properties": {
                             "source": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema6"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
                             },
                             "code": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "kind": {
                               "type": "string",
                               "const": "standard"
                             },
                             "sku": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "entryId": {
                               "type": "string",
@@ -11903,16 +12105,16 @@
                           "type": "object",
                           "properties": {
                             "source": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema6"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
                             },
                             "code": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "storeId": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema3"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
                             },
                             "spec": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema8"
                             },
                             "kind": {
                               "type": "string",
@@ -11936,29 +12138,29 @@
                           "type": "object",
                           "properties": {
                             "source": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema6"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
                             },
                             "code": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "storeId": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema3"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
                             },
                             "spec": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema8"
                             },
                             "kind": {
                               "type": "string",
                               "const": "takeaway"
                             },
                             "channel": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema8"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema9"
                             },
                             "shopId": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "variantId": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             }
                           },
                           "required": [
@@ -11974,17 +12176,17 @@
                           "type": "object",
                           "properties": {
                             "source": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema6"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema7"
                             },
                             "code": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema5"
                             },
                             "kind": {
                               "type": "string",
                               "const": "kitchen"
                             },
                             "storeId": {
-                              "$ref": "#/$defs/r_salesAttributions_query___schema3"
+                              "$ref": "#/$defs/r_salesAttributions_query___schema4"
                             },
                             "channel": {
                               "anyOf": [
@@ -11993,7 +12195,7 @@
                                   "const": "店内销售"
                                 },
                                 {
-                                  "$ref": "#/$defs/r_salesAttributions_query___schema8"
+                                  "$ref": "#/$defs/r_salesAttributions_query___schema9"
                                 }
                               ]
                             }
@@ -12018,12 +12220,12 @@
                   "type": "string"
                 },
                 "storeName": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "target": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_salesAttributions_query___schema2"
+                      "$ref": "#/$defs/r_salesAttributions_query___schema3"
                     },
                     {
                       "type": "null"
@@ -12031,12 +12233,12 @@
                   ]
                 },
                 "version": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema9"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
                 },
                 "skuTarget": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_salesAttributions_query___schema2"
+                      "$ref": "#/$defs/r_salesAttributions_query___schema3"
                     },
                     {
                       "type": "null"
@@ -12044,42 +12246,42 @@
                   ]
                 },
                 "skuVersion": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema9"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
                 },
                 "departmentId": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "basis": {
                   "type": "string"
                 },
                 "amount": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "effectiveFrom": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "effectiveTo": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "source": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "kitchen": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "reason": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "confirmedAt": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "actorId": {
-                  "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                  "$ref": "#/$defs/r_salesAttributions_query___schema0"
                 },
                 "previousTarget": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/r_salesAttributions_query___schema2"
+                      "$ref": "#/$defs/r_salesAttributions_query___schema3"
                     },
                     {
                       "type": "null"
@@ -12100,10 +12302,10 @@
                     "type": "object",
                     "properties": {
                       "departmentId": {
-                        "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                        "$ref": "#/$defs/r_salesAttributions_query___schema0"
                       },
                       "products": {
-                        "$ref": "#/$defs/r_salesAttributions_query___schema9"
+                        "$ref": "#/$defs/r_salesAttributions_query___schema1"
                       },
                       "amount": {
                         "type": "string"
@@ -12140,7 +12342,7 @@
             "type": "boolean"
           },
           "nextCursor": {
-            "$ref": "#/$defs/r_salesAttributions_query___schema1"
+            "$ref": "#/$defs/r_salesAttributions_query___schema0"
           },
           "receipt": {
             "anyOf": [
@@ -12154,10 +12356,10 @@
                     "type": "string"
                   },
                   "applied": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema9"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema1"
                   },
                   "skipped": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema9"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema1"
                   },
                   "confirmedAt": {
                     "type": "string"
@@ -12182,13 +12384,24 @@
         "additionalProperties": false,
         "$defs": {
           "r_salesAttributions_query___schema0": {
+            "type": ["string", "null"]
+          },
+          "r_salesAttributions_query___schema1": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "r_salesAttributions_query___schema2": {
             "type": "object",
             "properties": {
-              "effectiveFrom": {
+              "version": {
                 "$ref": "#/$defs/r_salesAttributions_query___schema1"
               },
+              "effectiveFrom": {
+                "$ref": "#/$defs/r_salesAttributions_query___schema0"
+              },
               "effectiveTo": {
-                "$ref": "#/$defs/r_salesAttributions_query___schema1"
+                "$ref": "#/$defs/r_salesAttributions_query___schema0"
               },
               "scheduled": {
                 "type": "boolean"
@@ -12196,7 +12409,7 @@
               "target": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema2"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema3"
                   },
                   {
                     "type": "null"
@@ -12207,10 +12420,7 @@
             "required": ["effectiveFrom", "effectiveTo", "scheduled", "target"],
             "additionalProperties": false
           },
-          "r_salesAttributions_query___schema1": {
-            "type": ["string", "null"]
-          },
-          "r_salesAttributions_query___schema2": {
+          "r_salesAttributions_query___schema3": {
             "oneOf": [
               {
                 "type": "object",
@@ -12220,7 +12430,7 @@
                     "const": "department"
                   },
                   "departmentId": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema3"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema4"
                   }
                 },
                 "required": ["kind", "departmentId"],
@@ -12249,13 +12459,13 @@
                     "enum": ["store", "enterprise"]
                   },
                   "sku": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema5"
                   },
                   "spu": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema5"
                   },
                   "spec": {
-                    "$ref": "#/$defs/r_salesAttributions_query___schema4"
+                    "$ref": "#/$defs/r_salesAttributions_query___schema5"
                   },
                   "entryId": {
                     "type": "string",
@@ -12266,10 +12476,10 @@
                     "type": "object",
                     "properties": {
                       "numerator": {
-                        "$ref": "#/$defs/r_salesAttributions_query___schema5"
+                        "$ref": "#/$defs/r_salesAttributions_query___schema6"
                       },
                       "denominator": {
-                        "$ref": "#/$defs/r_salesAttributions_query___schema5"
+                        "$ref": "#/$defs/r_salesAttributions_query___schema6"
                       }
                     },
                     "required": ["numerator", "denominator"],
@@ -12281,36 +12491,31 @@
               }
             ]
           },
-          "r_salesAttributions_query___schema3": {
+          "r_salesAttributions_query___schema4": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "r_salesAttributions_query___schema4": {
+          "r_salesAttributions_query___schema5": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
           },
-          "r_salesAttributions_query___schema5": {
+          "r_salesAttributions_query___schema6": {
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 1000000
           },
-          "r_salesAttributions_query___schema6": {
+          "r_salesAttributions_query___schema7": {
             "type": "string",
             "const": "meituan"
           },
-          "r_salesAttributions_query___schema7": {
-            "$ref": "#/$defs/r_salesAttributions_query___schema4"
-          },
           "r_salesAttributions_query___schema8": {
-            "type": "string",
-            "enum": ["美团外卖", "京东秒送", "淘宝闪购"]
+            "$ref": "#/$defs/r_salesAttributions_query___schema5"
           },
           "r_salesAttributions_query___schema9": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "type": "string",
+            "enum": ["美团外卖", "京东秒送", "淘宝闪购"]
           }
         }
       },

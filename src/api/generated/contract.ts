@@ -1543,6 +1543,36 @@ export const bSalesAttributionsConfirmSchema14Schema = z
   .max(512);
 
 export const bSalesAttributionsConfirmSchema15Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsConfirmSchema16Schema = z.strictObject({
+  version: z.number().int().max(9007199254740991).gt(0),
+  effectiveFrom: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  effectiveTo: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+});
+
+export const bSalesAttributionsConfirmSchema17Schema = z.literal(true);
+
+export const bSalesAttributionsConfirmSchema18Schema = z
   .number()
   .int()
   .min(0)
@@ -1556,10 +1586,13 @@ export const bSalesAttributionsConfirmSchema1Schema = z.strictObject({
   effectiveFrom: bSalesAttributionsConfirmSchema12Schema.optional(),
   effectiveTo: bSalesAttributionsConfirmSchema13Schema.optional(),
   reason: bSalesAttributionsConfirmSchema14Schema,
-  expectedVersion: bSalesAttributionsConfirmSchema15Schema,
+  sourceVersion: bSalesAttributionsConfirmSchema15Schema.optional(),
+  sourcePeriod: bSalesAttributionsConfirmSchema16Schema.optional(),
+  clearAll: bSalesAttributionsConfirmSchema17Schema.optional(),
+  expectedVersion: bSalesAttributionsConfirmSchema18Schema,
 });
 
-export const bSalesAttributionsConfirmSchema16Schema = z
+export const bSalesAttributionsConfirmSchema19Schema = z
   .number()
   .int()
   .min(0)
@@ -1704,6 +1737,36 @@ export const bSalesAttributionsPreviewSchema14Schema = z
   .max(512);
 
 export const bSalesAttributionsPreviewSchema15Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsPreviewSchema16Schema = z.strictObject({
+  version: z.number().int().max(9007199254740991).gt(0),
+  effectiveFrom: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  effectiveTo: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+});
+
+export const bSalesAttributionsPreviewSchema17Schema = z.literal(true);
+
+export const bSalesAttributionsPreviewSchema18Schema = z
   .number()
   .int()
   .min(0)
@@ -1717,7 +1780,10 @@ export const bSalesAttributionsPreviewSchema1Schema = z.strictObject({
   effectiveFrom: bSalesAttributionsPreviewSchema12Schema.optional(),
   effectiveTo: bSalesAttributionsPreviewSchema13Schema.optional(),
   reason: bSalesAttributionsPreviewSchema14Schema,
-  expectedVersion: bSalesAttributionsPreviewSchema15Schema,
+  sourceVersion: bSalesAttributionsPreviewSchema15Schema.optional(),
+  sourcePeriod: bSalesAttributionsPreviewSchema16Schema.optional(),
+  clearAll: bSalesAttributionsPreviewSchema17Schema.optional(),
+  expectedVersion: bSalesAttributionsPreviewSchema18Schema,
 });
 
 export const rSalesAttributionsPreviewSchema0Schema = z
@@ -1726,12 +1792,10 @@ export const rSalesAttributionsPreviewSchema0Schema = z
   .min(0)
   .max(9007199254740991);
 
-export const rSalesAttributionsPreviewSchema1Schema = z.literal("meituan");
-
-export const rSalesAttributionsPreviewSchema2Schema = z
-  .string()
-  .min(1)
-  .max(255);
+export const rSalesAttributionsPreviewSchema1Schema = z.union([
+  z.string(),
+  z.null(),
+]);
 
 export const rSalesAttributionsPreviewSchema3Schema = z
   .string()
@@ -1741,22 +1805,18 @@ export const rSalesAttributionsPreviewSchema3Schema = z
     ),
   );
 
-export const rSalesAttributionsPreviewSchema4Schema =
-  rSalesAttributionsPreviewSchema2Schema;
+export const rSalesAttributionsPreviewSchema4Schema = z
+  .string()
+  .min(1)
+  .max(255);
 
-export const rSalesAttributionsPreviewSchema5Schema = z.enum([
-  "美团外卖",
-  "京东秒送",
-  "淘宝闪购",
-]);
-
-export const rSalesAttributionsPreviewSchema7Schema = z
+export const rSalesAttributionsPreviewSchema5Schema = z
   .number()
   .int()
   .max(1000000)
   .gt(0);
 
-export const rSalesAttributionsPreviewSchema6Schema = z.union([
+export const rSalesAttributionsPreviewSchema2Schema = z.union([
   z.strictObject({
     kind: z.literal("department"),
     departmentId: rSalesAttributionsPreviewSchema3Schema,
@@ -1767,17 +1827,28 @@ export const rSalesAttributionsPreviewSchema6Schema = z.union([
   z.strictObject({
     kind: z.literal("sku"),
     scope: z.enum(["store", "enterprise"]),
-    sku: rSalesAttributionsPreviewSchema2Schema,
-    spu: rSalesAttributionsPreviewSchema2Schema,
-    spec: rSalesAttributionsPreviewSchema2Schema.optional(),
+    sku: rSalesAttributionsPreviewSchema4Schema,
+    spu: rSalesAttributionsPreviewSchema4Schema,
+    spec: rSalesAttributionsPreviewSchema4Schema.optional(),
     entryId: z.string().min(1).max(32).optional(),
     conversion: z
       .strictObject({
-        numerator: rSalesAttributionsPreviewSchema7Schema,
-        denominator: rSalesAttributionsPreviewSchema7Schema,
+        numerator: rSalesAttributionsPreviewSchema5Schema,
+        denominator: rSalesAttributionsPreviewSchema5Schema,
       })
       .optional(),
   }),
+]);
+
+export const rSalesAttributionsPreviewSchema6Schema = z.literal("meituan");
+
+export const rSalesAttributionsPreviewSchema7Schema =
+  rSalesAttributionsPreviewSchema4Schema;
+
+export const rSalesAttributionsPreviewSchema8Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
 ]);
 
 export const bSalesAttributionsQuerySchema0Schema = z
@@ -1847,12 +1918,18 @@ export const bSalesAttributionsQuerySchema1Schema = z.union([
   }),
 ]);
 
-export const rSalesAttributionsQuerySchema1Schema = z.union([
+export const rSalesAttributionsQuerySchema0Schema = z.union([
   z.string(),
   z.null(),
 ]);
 
-export const rSalesAttributionsQuerySchema3Schema = z
+export const rSalesAttributionsQuerySchema1Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rSalesAttributionsQuerySchema4Schema = z
   .string()
   .regex(
     new RegExp(
@@ -1860,18 +1937,18 @@ export const rSalesAttributionsQuerySchema3Schema = z
     ),
   );
 
-export const rSalesAttributionsQuerySchema4Schema = z.string().min(1).max(255);
+export const rSalesAttributionsQuerySchema5Schema = z.string().min(1).max(255);
 
-export const rSalesAttributionsQuerySchema5Schema = z
+export const rSalesAttributionsQuerySchema6Schema = z
   .number()
   .int()
   .max(1000000)
   .gt(0);
 
-export const rSalesAttributionsQuerySchema2Schema = z.union([
+export const rSalesAttributionsQuerySchema3Schema = z.union([
   z.strictObject({
     kind: z.literal("department"),
-    departmentId: rSalesAttributionsQuerySchema3Schema,
+    departmentId: rSalesAttributionsQuerySchema4Schema,
   }),
   z.strictObject({
     kind: z.literal("excluded"),
@@ -1879,42 +1956,37 @@ export const rSalesAttributionsQuerySchema2Schema = z.union([
   z.strictObject({
     kind: z.literal("sku"),
     scope: z.enum(["store", "enterprise"]),
-    sku: rSalesAttributionsQuerySchema4Schema,
-    spu: rSalesAttributionsQuerySchema4Schema,
-    spec: rSalesAttributionsQuerySchema4Schema.optional(),
+    sku: rSalesAttributionsQuerySchema5Schema,
+    spu: rSalesAttributionsQuerySchema5Schema,
+    spec: rSalesAttributionsQuerySchema5Schema.optional(),
     entryId: z.string().min(1).max(32).optional(),
     conversion: z
       .strictObject({
-        numerator: rSalesAttributionsQuerySchema5Schema,
-        denominator: rSalesAttributionsQuerySchema5Schema,
+        numerator: rSalesAttributionsQuerySchema6Schema,
+        denominator: rSalesAttributionsQuerySchema6Schema,
       })
       .optional(),
   }),
 ]);
 
-export const rSalesAttributionsQuerySchema0Schema = z.strictObject({
-  effectiveFrom: rSalesAttributionsQuerySchema1Schema,
-  effectiveTo: rSalesAttributionsQuerySchema1Schema,
+export const rSalesAttributionsQuerySchema2Schema = z.strictObject({
+  version: rSalesAttributionsQuerySchema1Schema.optional(),
+  effectiveFrom: rSalesAttributionsQuerySchema0Schema,
+  effectiveTo: rSalesAttributionsQuerySchema0Schema,
   scheduled: z.boolean(),
-  target: z.union([rSalesAttributionsQuerySchema2Schema, z.null()]),
+  target: z.union([rSalesAttributionsQuerySchema3Schema, z.null()]),
 });
 
-export const rSalesAttributionsQuerySchema6Schema = z.literal("meituan");
+export const rSalesAttributionsQuerySchema7Schema = z.literal("meituan");
 
-export const rSalesAttributionsQuerySchema7Schema =
-  rSalesAttributionsQuerySchema4Schema;
+export const rSalesAttributionsQuerySchema8Schema =
+  rSalesAttributionsQuerySchema5Schema;
 
-export const rSalesAttributionsQuerySchema8Schema = z.enum([
+export const rSalesAttributionsQuerySchema9Schema = z.enum([
   "美团外卖",
   "京东秒送",
   "淘宝闪购",
 ]);
-
-export const rSalesAttributionsQuerySchema9Schema = z
-  .number()
-  .int()
-  .min(0)
-  .max(9007199254740991);
 
 export const bShelfLifeSaveSchema1Schema = z.string().min(1).max(255);
 
@@ -12744,7 +12816,7 @@ export const salesAttributionsConfirmBodySchema = z.strictObject({
   changes: z.array(bSalesAttributionsConfirmSchema1Schema).min(1).max(100),
   previewRef: z.string().min(1).max(128),
   expectedVersions: z
-    .array(bSalesAttributionsConfirmSchema16Schema)
+    .array(bSalesAttributionsConfirmSchema19Schema)
     .min(1)
     .max(100),
   requestId: z
@@ -12836,48 +12908,64 @@ export const salesAttributionsPreviewResponseSchema = z.strictObject({
   conflicts: rSalesAttributionsPreviewSchema0Schema,
   rows: z.array(
     z.strictObject({
+      sourceVersion: z.string().optional(),
+      unit: rSalesAttributionsPreviewSchema1Schema.optional(),
+      spec: rSalesAttributionsPreviewSchema1Schema.optional(),
+      name: z.string().optional(),
+      segments: z
+        .array(
+          z.strictObject({
+            effectiveFrom: rSalesAttributionsPreviewSchema1Schema,
+            effectiveTo: rSalesAttributionsPreviewSchema1Schema,
+            before: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+            after: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+          }),
+        )
+        .optional(),
+      directAmount: rSalesAttributionsPreviewSchema1Schema.optional(),
+      inheritedAmount: rSalesAttributionsPreviewSchema1Schema.optional(),
       subject: z.union([
         z.strictObject({
-          source: rSalesAttributionsPreviewSchema1Schema,
-          code: rSalesAttributionsPreviewSchema2Schema,
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
           kind: z.literal("standard"),
-          sku: rSalesAttributionsPreviewSchema2Schema,
+          sku: rSalesAttributionsPreviewSchema4Schema,
           entryId: z.string().min(1).max(32),
         }),
         z.strictObject({
-          source: rSalesAttributionsPreviewSchema1Schema,
-          code: rSalesAttributionsPreviewSchema2Schema,
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
           storeId: rSalesAttributionsPreviewSchema3Schema,
-          spec: rSalesAttributionsPreviewSchema4Schema.optional(),
+          spec: rSalesAttributionsPreviewSchema7Schema.optional(),
           kind: z.literal("store"),
           channel: z.literal("店内销售"),
         }),
         z.strictObject({
-          source: rSalesAttributionsPreviewSchema1Schema,
-          code: rSalesAttributionsPreviewSchema2Schema,
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
           storeId: rSalesAttributionsPreviewSchema3Schema,
-          spec: rSalesAttributionsPreviewSchema4Schema.optional(),
+          spec: rSalesAttributionsPreviewSchema7Schema.optional(),
           kind: z.literal("takeaway"),
-          channel: rSalesAttributionsPreviewSchema5Schema,
-          shopId: rSalesAttributionsPreviewSchema2Schema.optional(),
-          variantId: rSalesAttributionsPreviewSchema2Schema.optional(),
+          channel: rSalesAttributionsPreviewSchema8Schema,
+          shopId: rSalesAttributionsPreviewSchema4Schema.optional(),
+          variantId: rSalesAttributionsPreviewSchema4Schema.optional(),
         }),
         z.strictObject({
-          source: rSalesAttributionsPreviewSchema1Schema,
-          code: rSalesAttributionsPreviewSchema2Schema,
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
           kind: z.literal("kitchen"),
           storeId: rSalesAttributionsPreviewSchema3Schema,
           channel: z.union([
             z.literal("店内销售"),
-            rSalesAttributionsPreviewSchema5Schema,
+            rSalesAttributionsPreviewSchema8Schema,
           ]),
         }),
       ]),
       slot: z.enum(["department", "sku"]),
       status: z.enum(["added", "replaced", "skipped", "conflict"]),
-      before: z.union([rSalesAttributionsPreviewSchema6Schema, z.null()]),
-      after: z.union([rSalesAttributionsPreviewSchema6Schema, z.null()]),
-      amount: z.union([z.string(), z.null()]),
+      before: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+      after: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+      amount: rSalesAttributionsPreviewSchema1Schema,
     }),
   ),
 });
@@ -12959,74 +13047,88 @@ export type SalesAttributionsQueryQuery = z.infer<
 export const salesAttributionsQueryResponseSchema = z.strictObject({
   rows: z.array(
     z.strictObject({
-      departmentPeriod: rSalesAttributionsQuerySchema0Schema.optional(),
-      skuPeriod: rSalesAttributionsQuerySchema0Schema.optional(),
+      sourceVersion: z.string().optional(),
+      unit: rSalesAttributionsQuerySchema0Schema.optional(),
+      spec: rSalesAttributionsQuerySchema0Schema.optional(),
+      assignedAmount: rSalesAttributionsQuerySchema0Schema.optional(),
+      pendingPeriods: z
+        .array(
+          z.strictObject({
+            day: z.string(),
+            basis: z.string(),
+            amount: z.string(),
+          }),
+        )
+        .optional(),
+      supersedesVersion: rSalesAttributionsQuerySchema1Schema.optional(),
+      departmentPeriod: rSalesAttributionsQuerySchema2Schema.optional(),
+      skuPeriod: rSalesAttributionsQuerySchema2Schema.optional(),
       subject: z.union([
         z.union([
           z.strictObject({
-            source: rSalesAttributionsQuerySchema6Schema,
-            code: rSalesAttributionsQuerySchema4Schema,
+            source: rSalesAttributionsQuerySchema7Schema,
+            code: rSalesAttributionsQuerySchema5Schema,
             kind: z.literal("standard"),
-            sku: rSalesAttributionsQuerySchema4Schema,
+            sku: rSalesAttributionsQuerySchema5Schema,
             entryId: z.string().min(1).max(32),
           }),
           z.strictObject({
-            source: rSalesAttributionsQuerySchema6Schema,
-            code: rSalesAttributionsQuerySchema4Schema,
-            storeId: rSalesAttributionsQuerySchema3Schema,
-            spec: rSalesAttributionsQuerySchema7Schema.optional(),
+            source: rSalesAttributionsQuerySchema7Schema,
+            code: rSalesAttributionsQuerySchema5Schema,
+            storeId: rSalesAttributionsQuerySchema4Schema,
+            spec: rSalesAttributionsQuerySchema8Schema.optional(),
             kind: z.literal("store"),
             channel: z.literal("店内销售"),
           }),
           z.strictObject({
-            source: rSalesAttributionsQuerySchema6Schema,
-            code: rSalesAttributionsQuerySchema4Schema,
-            storeId: rSalesAttributionsQuerySchema3Schema,
-            spec: rSalesAttributionsQuerySchema7Schema.optional(),
+            source: rSalesAttributionsQuerySchema7Schema,
+            code: rSalesAttributionsQuerySchema5Schema,
+            storeId: rSalesAttributionsQuerySchema4Schema,
+            spec: rSalesAttributionsQuerySchema8Schema.optional(),
             kind: z.literal("takeaway"),
-            channel: rSalesAttributionsQuerySchema8Schema,
-            shopId: rSalesAttributionsQuerySchema4Schema.optional(),
-            variantId: rSalesAttributionsQuerySchema4Schema.optional(),
+            channel: rSalesAttributionsQuerySchema9Schema,
+            shopId: rSalesAttributionsQuerySchema5Schema.optional(),
+            variantId: rSalesAttributionsQuerySchema5Schema.optional(),
           }),
           z.strictObject({
-            source: rSalesAttributionsQuerySchema6Schema,
-            code: rSalesAttributionsQuerySchema4Schema,
+            source: rSalesAttributionsQuerySchema7Schema,
+            code: rSalesAttributionsQuerySchema5Schema,
             kind: z.literal("kitchen"),
-            storeId: rSalesAttributionsQuerySchema3Schema,
+            storeId: rSalesAttributionsQuerySchema4Schema,
             channel: z.union([
               z.literal("店内销售"),
-              rSalesAttributionsQuerySchema8Schema,
+              rSalesAttributionsQuerySchema9Schema,
             ]),
           }),
         ]),
         z.null(),
       ]),
       name: z.string(),
-      storeName: rSalesAttributionsQuerySchema1Schema,
-      target: z.union([rSalesAttributionsQuerySchema2Schema, z.null()]),
-      version: rSalesAttributionsQuerySchema9Schema,
-      skuTarget: z.union([rSalesAttributionsQuerySchema2Schema, z.null()]),
-      skuVersion: rSalesAttributionsQuerySchema9Schema,
-      departmentId: rSalesAttributionsQuerySchema1Schema,
+      storeName: rSalesAttributionsQuerySchema0Schema,
+      target: z.union([rSalesAttributionsQuerySchema3Schema, z.null()]),
+      version: rSalesAttributionsQuerySchema1Schema,
+      skuTarget: z.union([rSalesAttributionsQuerySchema3Schema, z.null()]),
+      skuVersion: rSalesAttributionsQuerySchema1Schema,
+      departmentId: rSalesAttributionsQuerySchema0Schema,
       basis: z.string(),
-      amount: rSalesAttributionsQuerySchema1Schema,
-      effectiveFrom: rSalesAttributionsQuerySchema1Schema,
-      effectiveTo: rSalesAttributionsQuerySchema1Schema,
-      source: rSalesAttributionsQuerySchema1Schema,
-      kitchen: rSalesAttributionsQuerySchema1Schema,
-      reason: rSalesAttributionsQuerySchema1Schema,
-      confirmedAt: rSalesAttributionsQuerySchema1Schema,
-      actorId: rSalesAttributionsQuerySchema1Schema,
+      amount: rSalesAttributionsQuerySchema0Schema,
+      effectiveFrom: rSalesAttributionsQuerySchema0Schema,
+      effectiveTo: rSalesAttributionsQuerySchema0Schema,
+      source: rSalesAttributionsQuerySchema0Schema,
+      kitchen: rSalesAttributionsQuerySchema0Schema,
+      reason: rSalesAttributionsQuerySchema0Schema,
+      confirmedAt: rSalesAttributionsQuerySchema0Schema,
+      actorId: rSalesAttributionsQuerySchema0Schema,
       previousTarget: z
-        .union([rSalesAttributionsQuerySchema2Schema, z.null()])
+        .union([rSalesAttributionsQuerySchema3Schema, z.null()])
         .optional(),
       slot: z.enum(["department", "sku"]).optional(),
       operation: z.enum(["set", "end", "revoke"]).optional(),
       departments: z
         .array(
           z.strictObject({
-            departmentId: rSalesAttributionsQuerySchema1Schema,
-            products: rSalesAttributionsQuerySchema9Schema,
+            departmentId: rSalesAttributionsQuerySchema0Schema,
+            products: rSalesAttributionsQuerySchema1Schema,
             amount: z.string(),
           }),
         )
@@ -13034,14 +13136,14 @@ export const salesAttributionsQueryResponseSchema = z.strictObject({
     }),
   ),
   canManage: z.boolean(),
-  nextCursor: rSalesAttributionsQuerySchema1Schema,
+  nextCursor: rSalesAttributionsQuerySchema0Schema,
   receipt: z
     .union([
       z.strictObject({
         receiptId: z.string(),
         requestId: z.string(),
-        applied: rSalesAttributionsQuerySchema9Schema,
-        skipped: rSalesAttributionsQuerySchema9Schema,
+        applied: rSalesAttributionsQuerySchema1Schema,
+        skipped: rSalesAttributionsQuerySchema1Schema,
         confirmedAt: z.string(),
       }),
       z.null(),
