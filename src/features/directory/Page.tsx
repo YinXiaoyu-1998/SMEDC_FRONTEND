@@ -18,7 +18,12 @@ import { Button } from "@/ui/Button";
 import { DataTable } from "@/ui/DataTable";
 import { StatusBadge } from "@/ui/StatusBadge";
 import { InlineError } from "@/ui/InlineError";
-import { directoryApi, type DirectoryApiClient } from "./api";
+import { SalesAttribution } from "./SalesAttribution";
+import {
+  directoryApi,
+  salesAttributionQueryKey,
+  type DirectoryApiClient,
+} from "./api";
 import { FormDrawer } from "@/features/admin/FormDrawer";
 import { useDrawerExit } from "@/ui/useDrawerExit";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
@@ -62,7 +67,7 @@ type Review = {
   destructive: boolean;
   submit: () => Promise<void>;
 };
-type Tab = "employees" | "identity" | "stores" | "departments";
+type Tab = "employees" | "identity" | "stores" | "departments" | "attribution";
 type DepartmentNameIssue = "empty" | "whitespace" | "tooLong" | "duplicate";
 
 type DepartmentNameConflict = {
@@ -917,35 +922,42 @@ export function DirectoryPage() {
           role="group"
           aria-label={L(["企业资料", "Enterprise directory"])}
         >
-          {(["employees", "identity", "stores", "departments"] as const).map(
-            (key, i) => (
-              <button
-                type="button"
-                className={styles.tab}
-                key={key}
-                ref={tab === key ? activeTab : undefined}
-                disabled={busy && tab !== key}
-                aria-pressed={tab === key}
-                onClick={() => {
-                  if (key !== tab)
-                    exit.requestClose(() => {
-                      setTab(key);
-                      setSuccess("");
-                      setCreatedUid("");
-                    });
-                }}
-              >
-                {
-                  [
-                    L(["员工档案", "Employees"]),
-                    L(["身份核对", "Identity review"]),
-                    L(["门店目录", "Stores"]),
-                    L(["部门目录", "Departments"]),
-                  ][i]
-                }
-              </button>
-            ),
-          )}
+          {(
+            [
+              "employees",
+              "identity",
+              "stores",
+              "departments",
+              "attribution",
+            ] as const
+          ).map((key, i) => (
+            <button
+              type="button"
+              className={styles.tab}
+              key={key}
+              ref={tab === key ? activeTab : undefined}
+              disabled={busy && tab !== key}
+              aria-pressed={tab === key}
+              onClick={() => {
+                if (key !== tab)
+                  exit.requestClose(() => {
+                    setTab(key);
+                    setSuccess("");
+                    setCreatedUid("");
+                  });
+              }}
+            >
+              {
+                [
+                  L(["员工档案", "Employees"]),
+                  L(["身份核对", "Identity review"]),
+                  L(["门店目录", "Stores"]),
+                  L(["部门目录", "Departments"]),
+                  L(["菜品与出品归属", "Dish & kitchen attribution"]),
+                ][i]
+              }
+            </button>
+          ))}
         </div>
         {(!editorOpen || directory.isError) && editorError}
         {enterprise && success && <p role="status">{success}</p>}
@@ -1536,6 +1548,19 @@ export function DirectoryPage() {
               </FormDrawer>
             )}
           </div>
+        )}
+        {enterprise && tab === "attribution" && (
+          <SalesAttribution
+            key={`${orgId}/${enterprise}`}
+            enterpriseKey={enterprise}
+            canManage={allowed}
+            onChanged={() => {
+              void queryClient.invalidateQueries({
+                queryKey: salesAttributionQueryKey(orgId, enterprise),
+                predicate: (query) => query.queryKey.at(-1) === "",
+              });
+            }}
+          />
         )}
         {enterprise && tab === "departments" && (
           <div className={styles.catalog}>

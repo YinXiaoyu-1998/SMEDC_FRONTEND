@@ -1146,6 +1146,132 @@ it("keeps submission disabled while the database check is unavailable and can re
   expect(calls).toHaveLength(1);
 });
 
+it("adds dish and kitchen attribution beside departments and resets scope when switching enterprises", async () => {
+  const storeId = "33333333-3333-4333-8333-333333333333";
+  const departmentId = "11111111-1111-4111-8111-111111111111";
+  const calls: { url: string; body: Record<string, unknown> }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const body =
+        init.body === undefined
+          ? {}
+          : (JSON.parse(String(init.body)) as Record<string, unknown>);
+      calls.push({ url, body });
+      if (url.includes("/enterprises"))
+        return jsonResponse({
+          authorizationVersion: "1",
+          enterprises: [
+            { enterpriseKey: "enterprise-1", enterpriseName: "示例企业" },
+            { enterpriseKey: "enterprise-2", enterpriseName: "第二企业" },
+          ],
+        });
+      if (url.includes("/list_directory")) {
+        const key = String(body.enterpriseKey ?? "enterprise-1");
+        return jsonResponse({
+          enterpriseKey: key,
+          enterpriseName: key === "enterprise-2" ? "第二企业" : "示例企业",
+          stores: [
+            { storeId, name: "常营店", status: "confirmed", version: "1" },
+          ],
+          departments: [
+            { departmentId, name: "前厅", status: "active", version: "1" },
+          ],
+        });
+      }
+      if (url.includes("/list_employees"))
+        return jsonResponse({
+          employees: [],
+          access: "none",
+          nextCursor: null,
+        });
+      if (url.includes("/sales-attributions/query")) {
+        const key = String(body.enterpriseKey ?? "enterprise-1");
+        return jsonResponse({
+          rows:
+            body.view === "pending"
+              ? [
+                  {
+                    subject: {
+                      source: "meituan",
+                      code: "001",
+                      storeId,
+                      channel: "店内销售",
+                      kind: "store",
+                      spec: "标准",
+                    },
+                    name:
+                      key === "enterprise-2" ? "企业二待归属" : "企业一待归属",
+                    storeName: "常营店",
+                    target: null,
+                    version: 0,
+                    skuTarget: null,
+                    skuVersion: 0,
+                    departmentId: null,
+                    basis: "missing_relation",
+                    amount: "10.00",
+                    effectiveFrom: null,
+                    effectiveTo: null,
+                    source: "item_sales",
+                    kitchen: "面档",
+                    reason: null,
+                    confirmedAt: null,
+                    actorId: null,
+                  },
+                ]
+              : [],
+          canManage: true,
+          nextCursor: null,
+        });
+      }
+      return jsonResponse({});
+    }),
+  );
+  renderApp({
+    session: adminSession,
+    initialEntries: ["/admin/org-1/directory"],
+  });
+  await screen.findByRole("heading", { name: "企业资料" });
+  expect(screen.getByRole("button", { name: "部门目录" })).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "菜品与出品归属" }),
+  );
+  expect(await screen.findByText("企业一待归属")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox", { name: "搜索" }), {
+    target: { value: "面" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() =>
+    expect(
+      calls.some(
+        (call) =>
+          call.url.includes("/sales-attributions/query") &&
+          call.body.enterpriseKey === "enterprise-1" &&
+          call.body.search === "面",
+      ),
+    ).toBe(true),
+  );
+  fireEvent.change(screen.getByRole("combobox", { name: "当前业务企业" }), {
+    target: { value: "enterprise-2" },
+  });
+  expect(await screen.findByText("企业二待归属")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      calls.some(
+        (call) =>
+          call.url.includes("/sales-attributions/query") &&
+          call.body.enterpriseKey === "enterprise-2" &&
+          call.body.search === undefined,
+      ),
+    ).toBe(true),
+  );
+  expect(screen.getByRole("searchbox", { name: "搜索" })).toHaveValue("");
+  expect(screen.getByRole("button", { name: "待归属" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 it("confirms the named department and freezes its version until submission", async () => {
   const department = {
     departmentId: frontDeskId,

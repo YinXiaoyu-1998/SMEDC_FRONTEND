@@ -1410,6 +1410,610 @@ export const rRegistrationSessionSchema1Schema = z.string().min(1).max(320);
 
 export const rRegistrationSessionSchema2Schema = z.string().min(1);
 
+export const bSalesAttributionsConfirmSchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsConfirmSchema3Schema = z.literal("meituan");
+
+export const bSalesAttributionsConfirmSchema4Schema = z
+  .string()
+  .min(1)
+  .max(255);
+
+export const bSalesAttributionsConfirmSchema5Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsConfirmSchema6Schema =
+  bSalesAttributionsConfirmSchema4Schema;
+
+export const bSalesAttributionsConfirmSchema7Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
+]);
+
+export const bSalesAttributionsConfirmSchema2Schema = z.union([
+  z.strictObject({
+    source: bSalesAttributionsConfirmSchema3Schema,
+    code: bSalesAttributionsConfirmSchema4Schema,
+    kind: z.literal("standard"),
+    sku: bSalesAttributionsConfirmSchema4Schema,
+    entryId: z.string().min(1).max(32),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsConfirmSchema3Schema,
+    code: bSalesAttributionsConfirmSchema4Schema,
+    storeId: bSalesAttributionsConfirmSchema5Schema,
+    spec: bSalesAttributionsConfirmSchema6Schema.optional(),
+    kind: z.literal("store"),
+    channel: z.literal("店内销售"),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsConfirmSchema3Schema,
+    code: bSalesAttributionsConfirmSchema4Schema,
+    storeId: bSalesAttributionsConfirmSchema5Schema,
+    spec: bSalesAttributionsConfirmSchema6Schema.optional(),
+    kind: z.literal("takeaway"),
+    channel: bSalesAttributionsConfirmSchema7Schema,
+    shopId: bSalesAttributionsConfirmSchema4Schema.optional(),
+    variantId: bSalesAttributionsConfirmSchema4Schema.optional(),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsConfirmSchema3Schema,
+    code: bSalesAttributionsConfirmSchema4Schema,
+    kind: z.literal("kitchen"),
+    storeId: bSalesAttributionsConfirmSchema5Schema,
+    channel: z.union([
+      z.literal("店内销售"),
+      bSalesAttributionsConfirmSchema7Schema,
+    ]),
+  }),
+]);
+
+export const bSalesAttributionsConfirmSchema8Schema = z.enum([
+  "set",
+  "end",
+  "revoke",
+]);
+
+export const bSalesAttributionsConfirmSchema9Schema = z.enum([
+  "department",
+  "sku",
+]);
+
+export const bSalesAttributionsConfirmSchema11Schema = z
+  .number()
+  .int()
+  .max(1000000)
+  .gt(0);
+
+export const bSalesAttributionsConfirmSchema10Schema = z.union([
+  z.strictObject({
+    kind: z.literal("department"),
+    departmentId: bSalesAttributionsConfirmSchema5Schema,
+  }),
+  z.strictObject({
+    kind: z.literal("excluded"),
+  }),
+  z.strictObject({
+    kind: z.literal("sku"),
+    scope: z.enum(["store", "enterprise"]),
+    sku: bSalesAttributionsConfirmSchema4Schema,
+    spu: bSalesAttributionsConfirmSchema4Schema,
+    spec: bSalesAttributionsConfirmSchema4Schema.optional(),
+    entryId: z.string().min(1).max(32).optional(),
+    conversion: z
+      .strictObject({
+        numerator: bSalesAttributionsConfirmSchema11Schema,
+        denominator: bSalesAttributionsConfirmSchema11Schema,
+      })
+      .optional(),
+  }),
+]);
+
+export const bSalesAttributionsConfirmSchema12Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bSalesAttributionsConfirmSchema13Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bSalesAttributionsConfirmSchema14Schema = z
+  .string()
+  .min(1)
+  .max(512);
+
+export const bSalesAttributionsConfirmSchema15Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsConfirmSchema16Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsConfirmSchema17Schema = z.strictObject({
+  version: z.number().int().max(9007199254740991).gt(0),
+  effectiveFrom: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  effectiveTo: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+});
+
+export const bSalesAttributionsConfirmSchema18Schema = z.literal(true);
+
+export const bSalesAttributionsConfirmSchema19Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const bSalesAttributionsConfirmSchema1Schema = z.strictObject({
+  subject: bSalesAttributionsConfirmSchema2Schema,
+  operation: bSalesAttributionsConfirmSchema8Schema,
+  slot: bSalesAttributionsConfirmSchema9Schema,
+  target: bSalesAttributionsConfirmSchema10Schema.optional(),
+  effectiveFrom: bSalesAttributionsConfirmSchema12Schema.optional(),
+  effectiveTo: bSalesAttributionsConfirmSchema13Schema.optional(),
+  reason: bSalesAttributionsConfirmSchema14Schema,
+  sourceVersion: bSalesAttributionsConfirmSchema15Schema.optional(),
+  targetVersion: bSalesAttributionsConfirmSchema16Schema.optional(),
+  sourcePeriod: bSalesAttributionsConfirmSchema17Schema.optional(),
+  clearAll: bSalesAttributionsConfirmSchema18Schema.optional(),
+  expectedVersion: bSalesAttributionsConfirmSchema19Schema,
+});
+
+export const bSalesAttributionsConfirmSchema20Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rSalesAttributionsConfirmSchema0Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const bSalesAttributionsPreviewSchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsPreviewSchema3Schema = z.literal("meituan");
+
+export const bSalesAttributionsPreviewSchema4Schema = z
+  .string()
+  .min(1)
+  .max(255);
+
+export const bSalesAttributionsPreviewSchema5Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsPreviewSchema6Schema =
+  bSalesAttributionsPreviewSchema4Schema;
+
+export const bSalesAttributionsPreviewSchema7Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
+]);
+
+export const bSalesAttributionsPreviewSchema2Schema = z.union([
+  z.strictObject({
+    source: bSalesAttributionsPreviewSchema3Schema,
+    code: bSalesAttributionsPreviewSchema4Schema,
+    kind: z.literal("standard"),
+    sku: bSalesAttributionsPreviewSchema4Schema,
+    entryId: z.string().min(1).max(32),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsPreviewSchema3Schema,
+    code: bSalesAttributionsPreviewSchema4Schema,
+    storeId: bSalesAttributionsPreviewSchema5Schema,
+    spec: bSalesAttributionsPreviewSchema6Schema.optional(),
+    kind: z.literal("store"),
+    channel: z.literal("店内销售"),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsPreviewSchema3Schema,
+    code: bSalesAttributionsPreviewSchema4Schema,
+    storeId: bSalesAttributionsPreviewSchema5Schema,
+    spec: bSalesAttributionsPreviewSchema6Schema.optional(),
+    kind: z.literal("takeaway"),
+    channel: bSalesAttributionsPreviewSchema7Schema,
+    shopId: bSalesAttributionsPreviewSchema4Schema.optional(),
+    variantId: bSalesAttributionsPreviewSchema4Schema.optional(),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsPreviewSchema3Schema,
+    code: bSalesAttributionsPreviewSchema4Schema,
+    kind: z.literal("kitchen"),
+    storeId: bSalesAttributionsPreviewSchema5Schema,
+    channel: z.union([
+      z.literal("店内销售"),
+      bSalesAttributionsPreviewSchema7Schema,
+    ]),
+  }),
+]);
+
+export const bSalesAttributionsPreviewSchema8Schema = z.enum([
+  "set",
+  "end",
+  "revoke",
+]);
+
+export const bSalesAttributionsPreviewSchema9Schema = z.enum([
+  "department",
+  "sku",
+]);
+
+export const bSalesAttributionsPreviewSchema11Schema = z
+  .number()
+  .int()
+  .max(1000000)
+  .gt(0);
+
+export const bSalesAttributionsPreviewSchema10Schema = z.union([
+  z.strictObject({
+    kind: z.literal("department"),
+    departmentId: bSalesAttributionsPreviewSchema5Schema,
+  }),
+  z.strictObject({
+    kind: z.literal("excluded"),
+  }),
+  z.strictObject({
+    kind: z.literal("sku"),
+    scope: z.enum(["store", "enterprise"]),
+    sku: bSalesAttributionsPreviewSchema4Schema,
+    spu: bSalesAttributionsPreviewSchema4Schema,
+    spec: bSalesAttributionsPreviewSchema4Schema.optional(),
+    entryId: z.string().min(1).max(32).optional(),
+    conversion: z
+      .strictObject({
+        numerator: bSalesAttributionsPreviewSchema11Schema,
+        denominator: bSalesAttributionsPreviewSchema11Schema,
+      })
+      .optional(),
+  }),
+]);
+
+export const bSalesAttributionsPreviewSchema12Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bSalesAttributionsPreviewSchema13Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+    ),
+  );
+
+export const bSalesAttributionsPreviewSchema14Schema = z
+  .string()
+  .min(1)
+  .max(512);
+
+export const bSalesAttributionsPreviewSchema15Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsPreviewSchema16Schema = z
+  .string()
+  .regex(new RegExp("^[a-f0-9]{64}$"));
+
+export const bSalesAttributionsPreviewSchema17Schema = z.strictObject({
+  version: z.number().int().max(9007199254740991).gt(0),
+  effectiveFrom: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+  effectiveTo: z.union([
+    z
+      .string()
+      .regex(
+        new RegExp(
+          "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        ),
+      ),
+    z.null(),
+  ]),
+});
+
+export const bSalesAttributionsPreviewSchema18Schema = z.literal(true);
+
+export const bSalesAttributionsPreviewSchema19Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const bSalesAttributionsPreviewSchema1Schema = z.strictObject({
+  subject: bSalesAttributionsPreviewSchema2Schema,
+  operation: bSalesAttributionsPreviewSchema8Schema,
+  slot: bSalesAttributionsPreviewSchema9Schema,
+  target: bSalesAttributionsPreviewSchema10Schema.optional(),
+  effectiveFrom: bSalesAttributionsPreviewSchema12Schema.optional(),
+  effectiveTo: bSalesAttributionsPreviewSchema13Schema.optional(),
+  reason: bSalesAttributionsPreviewSchema14Schema,
+  sourceVersion: bSalesAttributionsPreviewSchema15Schema.optional(),
+  targetVersion: bSalesAttributionsPreviewSchema16Schema.optional(),
+  sourcePeriod: bSalesAttributionsPreviewSchema17Schema.optional(),
+  clearAll: bSalesAttributionsPreviewSchema18Schema.optional(),
+  expectedVersion: bSalesAttributionsPreviewSchema19Schema,
+});
+
+export const rSalesAttributionsPreviewSchema0Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rSalesAttributionsPreviewSchema1Schema = z.union([
+  z.string(),
+  z.null(),
+]);
+
+export const rSalesAttributionsPreviewSchema3Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const rSalesAttributionsPreviewSchema4Schema = z
+  .string()
+  .min(1)
+  .max(255);
+
+export const rSalesAttributionsPreviewSchema5Schema = z
+  .number()
+  .int()
+  .max(1000000)
+  .gt(0);
+
+export const rSalesAttributionsPreviewSchema2Schema = z.union([
+  z.strictObject({
+    kind: z.literal("department"),
+    departmentId: rSalesAttributionsPreviewSchema3Schema,
+  }),
+  z.strictObject({
+    kind: z.literal("excluded"),
+  }),
+  z.strictObject({
+    kind: z.literal("sku"),
+    scope: z.enum(["store", "enterprise"]),
+    sku: rSalesAttributionsPreviewSchema4Schema,
+    spu: rSalesAttributionsPreviewSchema4Schema,
+    spec: rSalesAttributionsPreviewSchema4Schema.optional(),
+    entryId: z.string().min(1).max(32).optional(),
+    conversion: z
+      .strictObject({
+        numerator: rSalesAttributionsPreviewSchema5Schema,
+        denominator: rSalesAttributionsPreviewSchema5Schema,
+      })
+      .optional(),
+  }),
+]);
+
+export const rSalesAttributionsPreviewSchema6Schema = z.literal("meituan");
+
+export const rSalesAttributionsPreviewSchema7Schema =
+  rSalesAttributionsPreviewSchema4Schema;
+
+export const rSalesAttributionsPreviewSchema8Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
+]);
+
+export const bSalesAttributionsQuerySchema0Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsQuerySchema2Schema = z.literal("meituan");
+
+export const bSalesAttributionsQuerySchema3Schema = z.string().min(1).max(255);
+
+export const bSalesAttributionsQuerySchema4Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const bSalesAttributionsQuerySchema5Schema =
+  bSalesAttributionsQuerySchema3Schema;
+
+export const bSalesAttributionsQuerySchema6Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
+]);
+
+export const bSalesAttributionsQuerySchema1Schema = z.union([
+  z.strictObject({
+    source: bSalesAttributionsQuerySchema2Schema,
+    code: bSalesAttributionsQuerySchema3Schema,
+    kind: z.literal("standard"),
+    sku: bSalesAttributionsQuerySchema3Schema,
+    entryId: z.string().min(1).max(32),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsQuerySchema2Schema,
+    code: bSalesAttributionsQuerySchema3Schema,
+    storeId: bSalesAttributionsQuerySchema4Schema,
+    spec: bSalesAttributionsQuerySchema5Schema.optional(),
+    kind: z.literal("store"),
+    channel: z.literal("店内销售"),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsQuerySchema2Schema,
+    code: bSalesAttributionsQuerySchema3Schema,
+    storeId: bSalesAttributionsQuerySchema4Schema,
+    spec: bSalesAttributionsQuerySchema5Schema.optional(),
+    kind: z.literal("takeaway"),
+    channel: bSalesAttributionsQuerySchema6Schema,
+    shopId: bSalesAttributionsQuerySchema3Schema.optional(),
+    variantId: bSalesAttributionsQuerySchema3Schema.optional(),
+  }),
+  z.strictObject({
+    source: bSalesAttributionsQuerySchema2Schema,
+    code: bSalesAttributionsQuerySchema3Schema,
+    kind: z.literal("kitchen"),
+    storeId: bSalesAttributionsQuerySchema4Schema,
+    channel: z.union([
+      z.literal("店内销售"),
+      bSalesAttributionsQuerySchema6Schema,
+    ]),
+  }),
+]);
+
+export const rSalesAttributionsQuerySchema1Schema = z
+  .number()
+  .int()
+  .min(0)
+  .max(9007199254740991);
+
+export const rSalesAttributionsQuerySchema2Schema = z.union([
+  z.string(),
+  z.null(),
+]);
+
+export const rSalesAttributionsQuerySchema3Schema = z.boolean();
+
+export const rSalesAttributionsQuerySchema5Schema = z
+  .string()
+  .regex(
+    new RegExp(
+      "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+    ),
+  );
+
+export const rSalesAttributionsQuerySchema6Schema = z.string().min(1).max(255);
+
+export const rSalesAttributionsQuerySchema7Schema = z
+  .number()
+  .int()
+  .max(1000000)
+  .gt(0);
+
+export const rSalesAttributionsQuerySchema4Schema = z.union([
+  z.strictObject({
+    kind: z.literal("department"),
+    departmentId: rSalesAttributionsQuerySchema5Schema,
+  }),
+  z.strictObject({
+    kind: z.literal("excluded"),
+  }),
+  z.strictObject({
+    kind: z.literal("sku"),
+    scope: z.enum(["store", "enterprise"]),
+    sku: rSalesAttributionsQuerySchema6Schema,
+    spu: rSalesAttributionsQuerySchema6Schema,
+    spec: rSalesAttributionsQuerySchema6Schema.optional(),
+    entryId: z.string().min(1).max(32).optional(),
+    conversion: z
+      .strictObject({
+        numerator: rSalesAttributionsQuerySchema7Schema,
+        denominator: rSalesAttributionsQuerySchema7Schema,
+      })
+      .optional(),
+  }),
+]);
+
+export const rSalesAttributionsQuerySchema0Schema = z.strictObject({
+  version: rSalesAttributionsQuerySchema1Schema,
+  effectiveFrom: rSalesAttributionsQuerySchema2Schema,
+  effectiveTo: rSalesAttributionsQuerySchema2Schema,
+  scheduled: rSalesAttributionsQuerySchema3Schema,
+  target: rSalesAttributionsQuerySchema4Schema,
+  segments: z.array(
+    z.strictObject({
+      effectiveFrom: rSalesAttributionsQuerySchema2Schema,
+      effectiveTo: rSalesAttributionsQuerySchema2Schema,
+    }),
+  ),
+});
+
+export const rSalesAttributionsQuerySchema8Schema = z.strictObject({
+  version: rSalesAttributionsQuerySchema1Schema.optional(),
+  effectiveFrom: rSalesAttributionsQuerySchema2Schema,
+  effectiveTo: rSalesAttributionsQuerySchema2Schema,
+  scheduled: rSalesAttributionsQuerySchema3Schema,
+  target: z.union([rSalesAttributionsQuerySchema4Schema, z.null()]),
+});
+
+export const rSalesAttributionsQuerySchema9Schema = z.literal("meituan");
+
+export const rSalesAttributionsQuerySchema10Schema =
+  rSalesAttributionsQuerySchema6Schema;
+
+export const rSalesAttributionsQuerySchema11Schema = z.enum([
+  "美团外卖",
+  "京东秒送",
+  "淘宝闪购",
+]);
+
 export const bShelfLifeSaveSchema1Schema = z.string().min(1).max(255);
 
 export const bShelfLifeSaveSchema0Schema = z.strictObject({
@@ -12212,6 +12816,389 @@ export type RegistrationVerifyCodeResponse = z.infer<
   typeof registrationVerifyCodeResponseSchema
 >;
 
+export const salesAttributionsConfirmBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeIds: z
+    .array(bSalesAttributionsConfirmSchema0Schema)
+    .min(1)
+    .max(31)
+    .optional(),
+  from: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  to: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  changes: z.array(bSalesAttributionsConfirmSchema1Schema).min(1).max(100),
+  previewRef: z.string().min(1).max(128),
+  expectedVersions: z
+    .array(bSalesAttributionsConfirmSchema20Schema)
+    .min(1)
+    .max(100),
+  requestId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    ),
+});
+
+export type SalesAttributionsConfirmBody = z.infer<
+  typeof salesAttributionsConfirmBodySchema
+>;
+
+export const salesAttributionsConfirmParamsSchema = z.strictObject({});
+
+export type SalesAttributionsConfirmParams = z.infer<
+  typeof salesAttributionsConfirmParamsSchema
+>;
+
+export const salesAttributionsConfirmQuerySchema = z.strictObject({});
+
+export type SalesAttributionsConfirmQuery = z.infer<
+  typeof salesAttributionsConfirmQuerySchema
+>;
+
+export const salesAttributionsConfirmResponseSchema = z.strictObject({
+  receiptId: z.string(),
+  requestId: z.string(),
+  applied: rSalesAttributionsConfirmSchema0Schema,
+  skipped: rSalesAttributionsConfirmSchema0Schema,
+  confirmedAt: z.string(),
+});
+
+export type SalesAttributionsConfirmResponse = z.infer<
+  typeof salesAttributionsConfirmResponseSchema
+>;
+
+export const salesAttributionsPreviewBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeIds: z
+    .array(bSalesAttributionsPreviewSchema0Schema)
+    .min(1)
+    .max(31)
+    .optional(),
+  from: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  to: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  changes: z.array(bSalesAttributionsPreviewSchema1Schema).min(1).max(100),
+});
+
+export type SalesAttributionsPreviewBody = z.infer<
+  typeof salesAttributionsPreviewBodySchema
+>;
+
+export const salesAttributionsPreviewParamsSchema = z.strictObject({});
+
+export type SalesAttributionsPreviewParams = z.infer<
+  typeof salesAttributionsPreviewParamsSchema
+>;
+
+export const salesAttributionsPreviewQuerySchema = z.strictObject({});
+
+export type SalesAttributionsPreviewQuery = z.infer<
+  typeof salesAttributionsPreviewQuerySchema
+>;
+
+export const salesAttributionsPreviewResponseSchema = z.strictObject({
+  previewRef: z.string(),
+  expectedVersions: z.array(rSalesAttributionsPreviewSchema0Schema),
+  expiresAt: z.string(),
+  added: rSalesAttributionsPreviewSchema0Schema,
+  replaced: rSalesAttributionsPreviewSchema0Schema,
+  skipped: rSalesAttributionsPreviewSchema0Schema,
+  conflicts: rSalesAttributionsPreviewSchema0Schema,
+  rows: z.array(
+    z.strictObject({
+      sourceVersion: z.string().optional(),
+      unit: rSalesAttributionsPreviewSchema1Schema.optional(),
+      spec: rSalesAttributionsPreviewSchema1Schema.optional(),
+      name: z.string().optional(),
+      currentTarget: z
+        .union([
+          z.strictObject({
+            target: rSalesAttributionsPreviewSchema2Schema,
+            targetVersion: z.string().regex(new RegExp("^[a-f0-9]{64}$")),
+            name: z.string(),
+            unit: rSalesAttributionsPreviewSchema1Schema,
+            spec: rSalesAttributionsPreviewSchema1Schema,
+          }),
+          z.null(),
+        ])
+        .optional(),
+      segments: z
+        .array(
+          z.strictObject({
+            effectiveFrom: rSalesAttributionsPreviewSchema1Schema,
+            effectiveTo: rSalesAttributionsPreviewSchema1Schema,
+            before: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+            after: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+          }),
+        )
+        .optional(),
+      directAmount: rSalesAttributionsPreviewSchema1Schema.optional(),
+      inheritedAmount: rSalesAttributionsPreviewSchema1Schema.optional(),
+      subject: z.union([
+        z.strictObject({
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
+          kind: z.literal("standard"),
+          sku: rSalesAttributionsPreviewSchema4Schema,
+          entryId: z.string().min(1).max(32),
+        }),
+        z.strictObject({
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
+          storeId: rSalesAttributionsPreviewSchema3Schema,
+          spec: rSalesAttributionsPreviewSchema7Schema.optional(),
+          kind: z.literal("store"),
+          channel: z.literal("店内销售"),
+        }),
+        z.strictObject({
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
+          storeId: rSalesAttributionsPreviewSchema3Schema,
+          spec: rSalesAttributionsPreviewSchema7Schema.optional(),
+          kind: z.literal("takeaway"),
+          channel: rSalesAttributionsPreviewSchema8Schema,
+          shopId: rSalesAttributionsPreviewSchema4Schema.optional(),
+          variantId: rSalesAttributionsPreviewSchema4Schema.optional(),
+        }),
+        z.strictObject({
+          source: rSalesAttributionsPreviewSchema6Schema,
+          code: rSalesAttributionsPreviewSchema4Schema,
+          kind: z.literal("kitchen"),
+          storeId: rSalesAttributionsPreviewSchema3Schema,
+          channel: z.union([
+            z.literal("店内销售"),
+            rSalesAttributionsPreviewSchema8Schema,
+          ]),
+        }),
+      ]),
+      slot: z.enum(["department", "sku"]),
+      status: z.enum(["added", "replaced", "skipped", "conflict"]),
+      before: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+      after: z.union([rSalesAttributionsPreviewSchema2Schema, z.null()]),
+      amount: rSalesAttributionsPreviewSchema1Schema,
+    }),
+  ),
+});
+
+export type SalesAttributionsPreviewResponse = z.infer<
+  typeof salesAttributionsPreviewResponseSchema
+>;
+
+export const salesAttributionsQueryBodySchema = z.strictObject({
+  enterpriseKey: z.string().min(1).max(128),
+  storeIds: z
+    .array(bSalesAttributionsQuerySchema0Schema)
+    .min(1)
+    .max(31)
+    .optional(),
+  from: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  to: z
+    .string()
+    .regex(
+      new RegExp(
+        "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      ),
+    )
+    .optional(),
+  includeDetails: z.boolean().optional(),
+  view: z.enum([
+    "pending",
+    "products",
+    "kitchens",
+    "takeaway",
+    "history",
+    "receipt",
+    "skus",
+  ]),
+  search: z.string().max(255).optional(),
+  minAbsAmount: z
+    .string()
+    .regex(new RegExp("^\\d{1,18}(?:\\.\\d{1,2})?$"))
+    .optional(),
+  subjects: z
+    .array(bSalesAttributionsQuerySchema1Schema)
+    .min(1)
+    .max(100)
+    .optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  cursor: z.string().min(1).max(256).optional(),
+  requestId: z
+    .string()
+    .regex(
+      new RegExp(
+        "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      ),
+    )
+    .optional(),
+});
+
+export type SalesAttributionsQueryBody = z.infer<
+  typeof salesAttributionsQueryBodySchema
+>;
+
+export const salesAttributionsQueryParamsSchema = z.strictObject({});
+
+export type SalesAttributionsQueryParams = z.infer<
+  typeof salesAttributionsQueryParamsSchema
+>;
+
+export const salesAttributionsQueryQuerySchema = z.strictObject({});
+
+export type SalesAttributionsQueryQuery = z.infer<
+  typeof salesAttributionsQueryQuerySchema
+>;
+
+export const salesAttributionsQueryResponseSchema = z.strictObject({
+  rows: z.array(
+    z.strictObject({
+      targetVersion: z.string().regex(new RegExp("^[a-f0-9]{64}$")).optional(),
+      departmentPeriods: z
+        .array(rSalesAttributionsQuerySchema0Schema)
+        .optional(),
+      skuPeriods: z.array(rSalesAttributionsQuerySchema0Schema).optional(),
+      sourceVersion: z.string().optional(),
+      unit: rSalesAttributionsQuerySchema2Schema.optional(),
+      spec: rSalesAttributionsQuerySchema2Schema.optional(),
+      assignedAmount: rSalesAttributionsQuerySchema2Schema.optional(),
+      pendingPeriods: z
+        .array(
+          z.strictObject({
+            day: z.string(),
+            basis: z.string(),
+            amount: z.string(),
+          }),
+        )
+        .optional(),
+      supersedesVersion: rSalesAttributionsQuerySchema1Schema.optional(),
+      departmentPeriod: rSalesAttributionsQuerySchema8Schema.optional(),
+      skuPeriod: rSalesAttributionsQuerySchema8Schema.optional(),
+      subject: z.union([
+        z.union([
+          z.strictObject({
+            source: rSalesAttributionsQuerySchema9Schema,
+            code: rSalesAttributionsQuerySchema6Schema,
+            kind: z.literal("standard"),
+            sku: rSalesAttributionsQuerySchema6Schema,
+            entryId: z.string().min(1).max(32),
+          }),
+          z.strictObject({
+            source: rSalesAttributionsQuerySchema9Schema,
+            code: rSalesAttributionsQuerySchema6Schema,
+            storeId: rSalesAttributionsQuerySchema5Schema,
+            spec: rSalesAttributionsQuerySchema10Schema.optional(),
+            kind: z.literal("store"),
+            channel: z.literal("店内销售"),
+          }),
+          z.strictObject({
+            source: rSalesAttributionsQuerySchema9Schema,
+            code: rSalesAttributionsQuerySchema6Schema,
+            storeId: rSalesAttributionsQuerySchema5Schema,
+            spec: rSalesAttributionsQuerySchema10Schema.optional(),
+            kind: z.literal("takeaway"),
+            channel: rSalesAttributionsQuerySchema11Schema,
+            shopId: rSalesAttributionsQuerySchema6Schema.optional(),
+            variantId: rSalesAttributionsQuerySchema6Schema.optional(),
+          }),
+          z.strictObject({
+            source: rSalesAttributionsQuerySchema9Schema,
+            code: rSalesAttributionsQuerySchema6Schema,
+            kind: z.literal("kitchen"),
+            storeId: rSalesAttributionsQuerySchema5Schema,
+            channel: z.union([
+              z.literal("店内销售"),
+              rSalesAttributionsQuerySchema11Schema,
+            ]),
+          }),
+        ]),
+        z.null(),
+      ]),
+      name: z.string(),
+      storeName: rSalesAttributionsQuerySchema2Schema,
+      target: z.union([rSalesAttributionsQuerySchema4Schema, z.null()]),
+      version: rSalesAttributionsQuerySchema1Schema,
+      skuTarget: z.union([rSalesAttributionsQuerySchema4Schema, z.null()]),
+      skuVersion: rSalesAttributionsQuerySchema1Schema,
+      departmentId: rSalesAttributionsQuerySchema2Schema,
+      basis: z.string(),
+      amount: rSalesAttributionsQuerySchema2Schema,
+      effectiveFrom: rSalesAttributionsQuerySchema2Schema,
+      effectiveTo: rSalesAttributionsQuerySchema2Schema,
+      source: rSalesAttributionsQuerySchema2Schema,
+      kitchen: rSalesAttributionsQuerySchema2Schema,
+      reason: rSalesAttributionsQuerySchema2Schema,
+      confirmedAt: rSalesAttributionsQuerySchema2Schema,
+      actorId: rSalesAttributionsQuerySchema2Schema,
+      previousTarget: z
+        .union([rSalesAttributionsQuerySchema4Schema, z.null()])
+        .optional(),
+      slot: z.enum(["department", "sku"]).optional(),
+      operation: z.enum(["set", "end", "revoke"]).optional(),
+      departments: z
+        .array(
+          z.strictObject({
+            departmentId: rSalesAttributionsQuerySchema2Schema,
+            products: rSalesAttributionsQuerySchema1Schema,
+            amount: z.string(),
+          }),
+        )
+        .optional(),
+    }),
+  ),
+  canManage: z.boolean(),
+  nextCursor: rSalesAttributionsQuerySchema2Schema,
+  receipt: z
+    .union([
+      z.strictObject({
+        receiptId: z.string(),
+        requestId: z.string(),
+        applied: rSalesAttributionsQuerySchema1Schema,
+        skipped: rSalesAttributionsQuerySchema1Schema,
+        confirmedAt: z.string(),
+      }),
+      z.null(),
+    ])
+    .optional(),
+});
+
+export type SalesAttributionsQueryResponse = z.infer<
+  typeof salesAttributionsQueryResponseSchema
+>;
+
 export const sessionLoginBodySchema = z.strictObject({
   email: z.string().min(1).max(320),
   password: z.string().min(1),
@@ -16506,6 +17493,51 @@ export const webApiRoutes = {
       "WEB_API_INVALID_REQUEST",
     ],
     summary: "验证当前注册会话的邮箱验证码，需要注册 CSRF 令牌",
+  },
+  "salesAttributions.confirm": {
+    method: "POST",
+    path: "/api/web/v1/sales-attributions/confirm",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "DIRECTORY_ACCESS_DENIED",
+      "DIRECTORY_CONFLICT",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "确认已预览的归属变更",
+  },
+  "salesAttributions.preview": {
+    method: "POST",
+    path: "/api/web/v1/sales-attributions/preview",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "DIRECTORY_ACCESS_DENIED",
+      "DIRECTORY_CONFLICT",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "预览所选商品与出品部门变更",
+  },
+  "salesAttributions.query": {
+    method: "POST",
+    path: "/api/web/v1/sales-attributions/query",
+    auth: "session-write",
+    errors: [
+      "BROWSER_ACCESS_DENIED",
+      "BROWSER_SECURITY_CHECK_FAILED",
+      "BROWSER_SIGN_IN_REQUIRED",
+      "DIRECTORY_ACCESS_DENIED",
+      "DIRECTORY_CONFLICT",
+      "INTERNAL_ERROR",
+      "WEB_API_INVALID_REQUEST",
+    ],
+    summary: "查看菜品与出品部门归属、待核事项或保存回执",
   },
   "session.login": {
     method: "POST",
