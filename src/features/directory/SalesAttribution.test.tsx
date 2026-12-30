@@ -282,6 +282,16 @@ function renderAttribution(
           />
         ),
       },
+      {
+        path: "/other",
+        element: (
+          <SalesAttribution
+            enterpriseKey="enterprise-2"
+            canManage
+            onChanged={onChanged}
+          />
+        ),
+      },
     ],
   });
 }
@@ -303,11 +313,11 @@ async function openEditor(
 }
 
 it("bulk_scope_and_stale_preview", async () => {
-  const subject = storeSubject(storeA);
+  const subject = storeSubject(storeB);
   const initialRow = makeRow({
     subject,
     name: "卤蛋",
-    storeName: "常营店",
+    storeName: "通州店",
     basis: "missing_department",
     kitchen: "面档",
     amount: "88.00",
@@ -325,7 +335,13 @@ it("bulk_scope_and_stale_preview", async () => {
     query: (body) =>
       jsonResponse({
         rows:
-          body.view === "pending" ? [conflicted ? latestRow : initialRow] : [],
+          body.storeIds && !body.storeIds.includes(storeB)
+            ? []
+            : body.view === "products" && conflicted && body.subjects
+              ? [latestRow]
+              : body.view === "pending" && !conflicted
+                ? [initialRow]
+                : [],
         canManage: true,
         nextCursor: null,
       }),
@@ -600,6 +616,7 @@ it("confirms department and SKU separately with their own versions and conversio
   );
   expect(await screen.findByText("卤蛋")).toBeInTheDocument();
   const skuDialog = await openEditor("卤蛋", "SKU 关联", "编辑 SKU 关联");
+  expect(within(skuDialog).getByLabelText("生效开始日期")).toHaveValue("");
   await waitFor(() =>
     expect(
       calls.query.some(
@@ -688,8 +705,8 @@ it("renders the five views with scoped search, pagination and department summari
     subject: storeSubject(storeA),
     name: "待归属卤蛋",
     storeName: "常营店",
-    basis: "missing_relation",
-    source: "店内销售",
+    basis: "not_configured",
+    source: "web",
     kitchen: "面档",
     amount: "12.00",
   });
@@ -774,7 +791,8 @@ it("renders the five views with scoped search, pagination and department summari
   });
   renderAttribution();
   expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
-  expect(screen.getByText("missing_relation")).toBeInTheDocument();
+  expect(screen.getByText("未设置归属")).toBeInTheDocument();
+  expect(screen.getByText("店内销售")).toBeInTheDocument();
   for (const [tab, expected, script] of [
     ["菜品归属", "商品卤蛋", "products"],
     ["出品部门", "刀削面档口", "kitchens"],
@@ -795,6 +813,7 @@ it("renders the five views with scoped search, pagination and department summari
   expect(await screen.findByText("刀削面档口")).toBeInTheDocument();
   expect(screen.getAllByText("前厅").length).toBeGreaterThan(0);
   expect(screen.getByText(/60\.00/)).toBeInTheDocument();
+  expect(screen.getByText("60.0%")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "待归属" }));
   expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
   const search = screen.getByRole("searchbox", { name: "搜索" });
@@ -962,7 +981,18 @@ it("shows preview conflicts, skips them explicitly and reports partial success",
     subjectC,
   ]);
   expect(await within(dialog).findByText(/冲突 0/)).toBeInTheDocument();
-  const confirm = within(dialog).getByRole("button", { name: "确认保存" });
+  fireEvent.change(within(dialog).getByLabelText("变更原因"), {
+    target: { value: "重新核定" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(3));
+  expect(calls.preview[2]?.changes.map((c) => c.subject)).toEqual([
+    subjectA,
+    subjectC,
+  ]);
+  const confirm = await within(dialog).findByRole("button", {
+    name: "确认保存",
+  });
   await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
   await waitFor(() => expect(calls.confirm).toHaveLength(1));
@@ -1144,7 +1174,7 @@ it("recovers a lost response by querying the receipt with requestId", async () =
     },
   });
   const onChanged = vi.fn();
-  renderAttribution({ onChanged });
+  const { router } = renderAttribution({ onChanged });
   fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
   expect(await screen.findByText("卤蛋")).toBeInTheDocument();
   const dialog = await openEditor("卤蛋");
@@ -1168,7 +1198,20 @@ it("recovers a lost response by querying the receipt with requestId", async () =
   expect(
     within(dialog).getByRole("button", { name: "确认保存" }),
   ).toBeDisabled();
-  fireEvent.click(within(dialog).getByRole("button", { name: "查询回执" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  fireEvent.click(await screen.findByRole("button", { name: "放弃修改" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await act(async () => {
+    await router.navigate("/other");
+  });
+  expect(screen.queryByText(new RegExp(confirmRequestId!))).toBeNull();
+  await act(async () => {
+    await router.navigate("/");
+  });
+  expect(
+    await screen.findByText(new RegExp(confirmRequestId!)),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "查询回执" }));
   await waitFor(() =>
     expect(
       calls.query.some(
@@ -1450,7 +1493,7 @@ it("validates the 31 store-day window and required drawer fields", async () => {
     subject: storeSubject(storeA),
     name: "卤蛋",
     storeName: "常营店",
-    basis: "missing_relation",
+    basis: "not_configured",
     kitchen: "面档",
     amount: "88.00",
   });
@@ -1497,4 +1540,135 @@ it("validates the 31 store-day window and required drawer fields", async () => {
   ).toBeGreaterThan(0);
   expect(await within(dialog).findByText("请填写变更原因")).toBeInTheDocument();
   expect(calls.preview).toHaveLength(0);
+});
+
+it("revokes only the scheduled SKU interval without reusing the department period", async () => {
+  const row = makeRow({
+    subject: takeawaySubject(),
+    target: deptTarget(deptKitchen),
+    effectiveFrom: "2026-03-01",
+    departmentPeriod: {
+      scheduled: false,
+      effectiveFrom: "2026-03-01",
+      effectiveTo: null,
+      target: deptTarget(deptKitchen),
+    },
+    skuVersion: 5,
+    skuPeriod: {
+      scheduled: true,
+      effectiveFrom: "2027-03-01",
+      effectiveTo: "2027-03-31",
+      target: storeSkuTarget(),
+    },
+  });
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "takeaway" ? [row] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "外卖商品" }));
+  await screen.findByText("卤蛋");
+  const dialog = within(await openEditor("卤蛋", "SKU 关联", "编辑 SKU 关联"));
+  expect(dialog.getByLabelText("生效开始日期")).toHaveValue("2027-03-01");
+  fireEvent.change(dialog.getByLabelText("操作"), {
+    target: { value: "revoke" },
+  });
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "计划有误" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  expect(calls.preview[0]?.changes).toEqual([
+    {
+      subject: row.subject,
+      operation: "revoke",
+      slot: "sku",
+      expectedVersion: 5,
+      reason: "计划有误",
+      effectiveFrom: "2027-03-01",
+      effectiveTo: "2027-03-31",
+    },
+  ]);
+});
+
+it("drops the editor and preview when read access is revoked", async () => {
+  let denied = false;
+  const calls = stubSalesFetch({
+    query: () =>
+      denied
+        ? jsonResponse(
+            { error: { code: "DIRECTORY_ACCESS_DENIED", message: "denied" } },
+            403,
+          )
+        : jsonResponse({
+            rows: [makeRow({ subject: storeSubject() })],
+            canManage: true,
+            nextCursor: null,
+          }),
+  });
+  const { queryClient } = renderAttribution();
+  await screen.findByText("卤蛋");
+  const dialog = within(await openEditor("卤蛋"));
+  fireEvent.change(dialog.getByLabelText("目标部门"), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "有权时编辑" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  await dialog.findByRole("button", { name: "确认保存" });
+  denied = true;
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: ["sales-attributions"] });
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByText("卤蛋")).toBeNull();
+  expect(calls.confirm).toHaveLength(0);
+});
+
+it("filters before paging and restarts from page one after a write", async () => {
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: [
+          makeRow({
+            subject: storeSubject(),
+            name: body.cursor ? "第二页菜" : "第一页菜",
+          }),
+        ],
+        canManage: true,
+        nextCursor: body.cursor ? null : "next",
+      }),
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  await screen.findByText("第一页菜");
+  fireEvent.change(screen.getByLabelText(/最低影响金额/), {
+    target: { value: "17.30" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await screen.findByText("第一页菜");
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await screen.findByText("第二页菜");
+  expect(calls.query.at(-1)).toMatchObject({
+    cursor: "next",
+    minAbsAmount: "17.30",
+  });
+  const dialog = within(await openEditor("第二页菜"));
+  fireEvent.change(dialog.getByLabelText("目标部门"), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "核对通过" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  fireEvent.click(await dialog.findByRole("button", { name: "确认保存" }));
+  await screen.findByText("第一页菜");
+  expect(calls.query.at(-1)?.cursor).toBeUndefined();
+  expect(calls.query.at(-1)?.minAbsAmount).toBe("17.30");
+  expect(onChanged).toHaveBeenCalledTimes(1);
 });

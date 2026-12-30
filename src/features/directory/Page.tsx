@@ -1557,6 +1557,7 @@ export function DirectoryPage() {
             onChanged={() => {
               void queryClient.invalidateQueries({
                 queryKey: salesAttributionQueryKey(orgId, enterprise),
+                predicate: (query) => query.queryKey.at(-1) === "",
               });
             }}
           />

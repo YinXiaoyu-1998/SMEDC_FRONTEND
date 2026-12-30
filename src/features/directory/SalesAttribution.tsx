@@ -1,7 +1,30 @@
+import {
+  type Row,
+  type Subject,
+  type Target,
+  type View,
+  type Slot,
+  type Operation,
+  type AttributionChange,
+  type Translator,
+  type EditorEntry,
+  type EditorState,
+  EXCLUDED_CHOICE,
+  subjectKey,
+  targetKey,
+  rowIdentity,
+  inclusiveDays,
+  isIsoDate,
+  editorEntryFor,
+  fieldSnapshot,
+  changesFor,
+  validateEditor,
+} from "./salesAttributionModel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isUnconfirmedWrite, WebApiError } from "@/api/client";
+import { formatShanghai } from "@/features/workforce/text";
 import { useSession } from "@/api/session";
 import type {
   DirectoryListDirectoryResponse,
@@ -10,7 +33,6 @@ import type {
   SalesAttributionsPreviewBody,
   SalesAttributionsPreviewResponse,
   SalesAttributionsQueryBody,
-  SalesAttributionsQueryResponse,
 } from "@/api/generated/contract";
 import { FormDrawer } from "@/features/admin/FormDrawer";
 import { useText } from "@/i18n/useText";
@@ -37,22 +59,13 @@ export interface SalesAttributionProps {
   readonly onChanged: () => void;
 }
 
-type Row = SalesAttributionsQueryResponse["rows"][number];
-type Subject = NonNullable<Row["subject"]>;
-type Target = NonNullable<Row["target"]>;
 type Receipt = SalesAttributionsConfirmResponse;
-type View = "pending" | "products" | "kitchens" | "takeaway" | "history";
-type Slot = "department" | "sku";
-type Operation = "set" | "end" | "revoke";
-type AttributionChange = SalesAttributionsPreviewBody["changes"][number];
 type DirectoryStore = DirectoryListDirectoryResponse["stores"][number];
 type Scope = {
   readonly storeIds?: string[];
   readonly from?: string;
   readonly to?: string;
 };
-type Translator = (pair: readonly [string, string]) => string;
-
 const VIEWS: readonly View[] = [
   "pending",
   "products",
@@ -62,109 +75,8 @@ const VIEWS: readonly View[] = [
 ];
 const PAGE_SIZE = 20;
 const MAX_STORE_DAYS = 31;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const EXCLUDED_CHOICE = "__excluded__";
-
-function subjectKey(subject: Subject): string {
-  const scope =
-    subject.kind === "standard"
-      ? [subject.sku, subject.entryId]
-      : [
-          subject.storeId,
-          subject.channel,
-          subject.kind === "kitchen" ? null : (subject.spec ?? null),
-          subject.kind === "takeaway" ? (subject.shopId ?? null) : null,
-          subject.kind === "takeaway" ? (subject.variantId ?? null) : null,
-        ];
-  return JSON.stringify([subject.source, subject.kind, subject.code, ...scope]);
-}
-
-function targetKey(target: Target): string {
-  if (target.kind === "department")
-    return JSON.stringify(["department", target.departmentId]);
-  if (target.kind === "excluded") return JSON.stringify(["excluded"]);
-  return JSON.stringify([
-    "sku",
-    target.scope,
-    target.sku,
-    target.spu,
-    target.spec ?? null,
-    target.entryId ?? null,
-  ]);
-}
-
-function fallbackRowKey(row: Row): string {
-  return JSON.stringify([
-    row.name,
-    row.storeName,
-    row.departmentId,
-    row.basis,
-    row.source,
-    row.kitchen,
-    row.version,
-    row.skuVersion,
-  ]);
-}
-
-function rowIdentity(row: Row, view: View): string {
-  const base = row.subject ? subjectKey(row.subject) : fallbackRowKey(row);
-  if (view !== "history") return base;
-  return JSON.stringify([
-    base,
-    row.slot ?? null,
-    row.operation ?? null,
-    row.confirmedAt,
-    row.actorId,
-    row.version,
-    row.skuVersion,
-    row.reason,
-  ]);
-}
-
-function inclusiveDays(from: string, to: string): number | null {
-  if (!DATE_PATTERN.test(from) || !DATE_PATTERN.test(to)) return null;
-  const fromMs = Date.UTC(
-    Number(from.slice(0, 4)),
-    Number(from.slice(5, 7)) - 1,
-    Number(from.slice(8, 10)),
-  );
-  const toMs = Date.UTC(
-    Number(to.slice(0, 4)),
-    Number(to.slice(5, 7)) - 1,
-    Number(to.slice(8, 10)),
-  );
-  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return null;
-  return Math.round((toMs - fromMs) / 86_400_000) + 1;
-}
-
-function isIsoDate(value: string): boolean {
-  return DATE_PATTERN.test(value) && inclusiveDays(value, value) === 1;
-}
-
-function parsePositiveInteger(value: string): number | null {
-  if (!/^[1-9]\d*$/.test(value)) return null;
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed > 1_000_000) return null;
-  return parsed;
-}
-
-function makeRequestId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (cryptoApi && typeof cryptoApi.randomUUID === "function")
-    return cryptoApi.randomUUID();
-  const bytes = new Uint8Array(16);
-  if (cryptoApi && typeof cryptoApi.getRandomValues === "function")
-    cryptoApi.getRandomValues(bytes);
-  else {
-    for (let index = 0; index < bytes.length; index += 1)
-      bytes[index] = Math.floor(Math.random() * 256);
-  }
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+function hasExpired(expiresAt: string) {
+  return !(Date.parse(expiresAt) > Date.now());
 }
 
 function operationLabel(operation: Operation, L: Translator): string {
@@ -186,34 +98,6 @@ function isAccessDenied(error: unknown): boolean {
   );
 }
 
-interface EditorEntry {
-  readonly row: Row;
-  readonly subject: Subject;
-  readonly name: string;
-  readonly version: number;
-  readonly currentTarget: Target | null;
-}
-
-interface EditorState {
-  readonly mode: "single" | "batch";
-  readonly slot: Slot;
-  readonly title: string;
-  readonly entries: EditorEntry[];
-  readonly operation: Operation;
-  readonly targetChoice: string;
-  readonly effectiveFrom: string;
-  readonly effectiveTo: string;
-  readonly reason: string;
-  readonly selectedSku: Target | null;
-  readonly selectedSkuKey: string;
-  readonly conversionNumerator: string;
-  readonly conversionDenominator: string;
-  readonly skuSearchInput: string;
-  readonly skuSearch: string;
-  readonly attempted: boolean;
-  readonly baseline: string;
-}
-
 interface PreparedState {
   readonly preview: SalesAttributionsPreviewResponse;
   readonly changes: AttributionChange[];
@@ -224,7 +108,6 @@ interface PreparedState {
 interface ConflictState {
   readonly latestRows: Row[];
   readonly fields: ConflictField[];
-  readonly error?: unknown;
 }
 
 interface ReceiptCheck {
@@ -235,19 +118,6 @@ interface ReceiptCheck {
 
 type PendingKind = "preview" | "confirm" | "receipt" | null;
 
-function fieldSnapshot(editor: EditorState): string {
-  return JSON.stringify({
-    operation: editor.operation,
-    targetChoice: editor.targetChoice,
-    effectiveFrom: editor.effectiveFrom,
-    effectiveTo: editor.effectiveTo,
-    reason: editor.reason,
-    selectedSku: editor.selectedSku,
-    conversionNumerator: editor.conversionNumerator,
-    conversionDenominator: editor.conversionDenominator,
-  });
-}
-
 function previewRowTone(
   status: "added" | "replaced" | "skipped" | "conflict",
 ): StatusTone {
@@ -257,7 +127,21 @@ function previewRowTone(
   return "danger";
 }
 
-export function SalesAttribution({
+export function SalesAttribution(props: SalesAttributionProps) {
+  const account = useSession().data?.identity;
+  return (
+    <AttributionWorkspace
+      key={JSON.stringify([
+        account?.orgId,
+        account?.userAccountId,
+        props.enterpriseKey,
+      ])}
+      {...props}
+    />
+  );
+}
+
+function AttributionWorkspace({
   enterpriseKey,
   canManage,
   onChanged,
@@ -274,6 +158,8 @@ export function SalesAttribution({
   const [view, setView] = useState<View>("pending");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [amountInput, setAmountInput] = useState("");
+  const [minimum, setMinimum] = useState("");
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -285,7 +171,22 @@ export function SalesAttribution({
   const [prepared, setPrepared] = useState<PreparedState | null>(null);
   const [previewExpired, setPreviewExpired] = useState(false);
   const [conflict, setConflict] = useState<ConflictState | null>(null);
-  const [receiptCheck, setReceiptCheck] = useState<ReceiptCheck | null>(null);
+  // Only the unresolved request number survives a tab or enterprise switch.
+  const receiptKey = [
+    "sales-attribution-request",
+    orgId,
+    session?.identity.userAccountId,
+    enterpriseKey,
+  ] as const;
+  const { data: unresolvedId } = useQuery<string | null>({
+    queryKey: receiptKey,
+    queryFn: skipToken,
+    gcTime: Infinity,
+  });
+  const [check, setReceiptCheck] = useState<ReceiptCheck | null>(null);
+  const receiptCheck: ReceiptCheck | null =
+    check ??
+    (unresolvedId ? { requestId: unresolvedId, status: "idle" } : null);
   const [pendingKind, setPendingKind] = useState<PendingKind>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [formMessage, setFormMessage] = useState<string | null>(null);
@@ -297,43 +198,12 @@ export function SalesAttribution({
   const activeRef = useRef(true);
   const operationSeq = useRef(0);
   const busyRef = useRef(false);
-  const previousEnterprise = useRef(enterpriseKey);
-  const latestOnChanged = useRef(onChanged);
-
-  useEffect(() => {
-    latestOnChanged.current = onChanged;
-  }, [onChanged]);
-
   useEffect(() => {
     activeRef.current = true;
     return () => {
       activeRef.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (previousEnterprise.current === enterpriseKey) return;
-    previousEnterprise.current = enterpriseKey;
-    operationSeq.current += 1;
-    busyRef.current = false;
-    setView("pending");
-    setSearchInput("");
-    setSearch("");
-    setStoreIds([]);
-    setFromDate("");
-    setToDate("");
-    setCursors([]);
-    setSelectedIds(new Set());
-    setEditor(null);
-    setPrepared(null);
-    setPreviewExpired(false);
-    setConflict(null);
-    setReceiptCheck(null);
-    setPendingKind(null);
-    setActionError(null);
-    setFormMessage(null);
-    setSuccessReceipt(null);
-  }, [enterpriseKey]);
 
   const directoryQuery = useQuery({
     queryKey: ["directory", orgId, enterpriseKey],
@@ -364,7 +234,15 @@ export function SalesAttribution({
   let scopeError: string | null = null;
   let scopePending = false;
   let windowDays: number | null = null;
-  if (hasFrom !== hasTo) {
+  if (
+    activeStoreIds.length !== storeIds.length ||
+    storeIds.length > MAX_STORE_DAYS
+  ) {
+    scopeError = L([
+      "请重新选择门店，每次最多 31 家。",
+      "Select up to 31 available stores.",
+    ]);
+  } else if (hasFrom !== hasTo) {
     scopeError = L([
       "请同时选择开始日期和结束日期。",
       "Choose both a start date and an end date.",
@@ -403,14 +281,17 @@ export function SalesAttribution({
     view,
     ...scope,
     ...(search !== "" ? { search } : {}),
+    ...(minimum ? { minAbsAmount: minimum } : {}),
     limit: PAGE_SIZE,
     ...(cursor ? { cursor } : {}),
   };
   const listQuery = useQuery({
     queryKey: [
       ...salesAttributionQueryKey(orgId, enterpriseKey),
+      session?.identity.userAccountId,
       view,
       search,
+      minimum,
       activeStoreIds.join(","),
       hasFrom && hasTo && !scopeBlocked ? `${fromDate}/${toDate}` : "",
       cursor ?? "",
@@ -423,13 +304,28 @@ export function SalesAttribution({
   });
   const rows = listQuery.isError ? [] : (listQuery.data?.rows ?? []);
   const serverCanManage = listQuery.data?.canManage === true;
-  const canEdit = canManage && serverCanManage;
+  const accessLost =
+    !canManage ||
+    (listQuery.isSuccess && !serverCanManage) ||
+    isAccessDenied(listQuery.error) ||
+    isAccessDenied(directoryQuery.error);
+  const canEdit =
+    !accessLost && serverCanManage && listQuery.isSuccess && !scopeBlocked;
+  if (
+    accessLost &&
+    (editor || prepared || conflict || selectedIds.size || successReceipt)
+  ) {
+    setEditor(null);
+    setPrepared(null);
+    setConflict(null);
+    setSelectedIds(new Set());
+    setSuccessReceipt(null);
+  }
   const showReadOnly = !canManage || (listQuery.isSuccess && !serverCanManage);
   const busy = pendingKind !== null;
-  const fieldsDisabled =
-    busy ||
-    conflict !== null ||
-    (receiptCheck !== null && receiptCheck.status !== "not-found");
+  const receiptBlocks =
+    receiptCheck !== null && receiptCheck.status !== "not-found";
+  const fieldsDisabled = !canEdit || busy || conflict !== null || receiptBlocks;
   const selectedRows =
     view === "history"
       ? []
@@ -437,12 +333,9 @@ export function SalesAttribution({
   const effectiveSelectedIds = new Set(
     selectedRows.map((row) => rowIdentity(row, view)),
   );
-  const selectionEnabled =
-    canEdit && view !== "history" && listQuery.isSuccess && !listQuery.isError;
+  const selectionEnabled = canEdit && view !== "history" && !receiptBlocks;
   const selectionHasMissingSubject = selectedRows.some((row) => !row.subject);
   const previewIsExpired = prepared !== null && previewExpired;
-  const receiptBlocks =
-    receiptCheck !== null && receiptCheck.status !== "not-found";
   const canConfirmPrepared =
     prepared !== null &&
     !previewIsExpired &&
@@ -504,12 +397,15 @@ export function SalesAttribution({
     skuEditor.entries[0]?.subject.kind === "takeaway"
       ? skuEditor.entries[0].subject.storeId
       : "";
+  const skuCursor = skuEditor?.skuCursors.at(-1);
   const skuQuery = useQuery({
     queryKey: [
       ...salesAttributionQueryKey(orgId, enterpriseKey),
+      session?.identity.userAccountId,
       "skus",
       skuStoreId,
       skuEditor?.skuSearch ?? "",
+      skuCursor ?? "",
     ],
     queryFn: ({ signal }) =>
       directoryApi.salesAttributionQuery(
@@ -518,6 +414,7 @@ export function SalesAttribution({
           enterpriseKey,
           view: "skus",
           storeIds: [skuStoreId],
+          ...(skuCursor ? { cursor: skuCursor } : {}),
           ...(skuEditor && skuEditor.skuSearch !== ""
             ? { search: skuEditor.skuSearch }
             : {}),
@@ -530,6 +427,21 @@ export function SalesAttribution({
     retry: false,
     gcTime: 0,
   });
+  if (
+    skuEditor &&
+    (isAccessDenied(skuQuery.error) || skuQuery.data?.canManage === false)
+  ) {
+    setEditor(null);
+    setPrepared(null);
+    setConflict(null);
+    setSelectedIds(new Set());
+    setFormMessage(
+      L([
+        "当前账号无权维护此商品的 SKU 关联。",
+        "You cannot edit this item's SKU link.",
+      ]),
+    );
+  }
   const skuCandidates =
     skuQuery.isError || !skuQuery.data
       ? []
@@ -623,289 +535,171 @@ export function SalesAttribution({
     return L(["企业通用", "Enterprise-wide"]);
   }
   function rowChannelLabel(row: Row): string {
-    if (row.source) return row.source;
     return row.subject ? subjectChannelLabel(row.subject) : "—";
+  }
+  function basisLabel(value: string) {
+    const labels: Record<string, readonly [string, string]> = {
+      web: ["管理端", "Admin console"],
+      mcp: ["员工助手", "Employee agent"],
+      api: ["业务接口", "API"],
+      catalog: ["菜品目录", "Dish catalog"],
+      legacy: ["原目录归属", "Original catalog"],
+      changed_product: ["商品身份已变化", "Item identity changed"],
+      identity_conflict: ["商品身份冲突", "Item identity conflict"],
+      target_unavailable: ["关联商品已失效", "Linked item unavailable"],
+      not_configured: ["未设置归属", "Not assigned"],
+      missing_code: ["缺少商品码", "Missing item code"],
+      product: ["商品直接归属", "Item assignment"],
+      standard: ["企业默认", "Enterprise default"],
+      mapped_store: ["门店商品关联", "Store item link"],
+      mapped_standard: ["企业商品关联", "Enterprise item link"],
+      kitchen: ["档口默认", "Kitchen default"],
+      classification: ["单独核算", "Separate accounting"],
+    };
+    return L(
+      labels[value] ??
+        (value.startsWith("concurrent_")
+          ? ["归属冲突", "Assignment conflict"]
+          : ["待核对", "Needs review"]),
+    );
   }
   function formatAmount(amount: string | null | undefined): string {
     if (amount === null || amount === undefined) return "—";
     return L([`${amount} 元`, `CNY ${amount}`]);
   }
-  function formatEffective(row: Row): string {
+  function formatEffective(row: {
+    effectiveFrom?: string | null | undefined;
+    effectiveTo?: string | null | undefined;
+  }): string {
     if (!row.effectiveFrom && !row.effectiveTo) return "—";
     return `${row.effectiveFrom ?? "—"} – ${row.effectiveTo ?? "—"}`;
   }
-  function fieldIssues(ed: EditorState): {
-    target?: string;
-    effectiveFrom?: string;
-    effectiveTo?: string;
-    reason?: string;
-    sku?: string;
-    conversion?: string;
-  } {
-    const issues: {
-      target?: string;
-      effectiveFrom?: string;
-      effectiveTo?: string;
-      reason?: string;
-      sku?: string;
-      conversion?: string;
-    } = {};
-    if (ed.operation === "set") {
-      if (ed.slot === "department") {
-        if (!ed.targetChoice) {
-          issues.target = L(["请选择部门", "Choose a department"]);
-        } else if (ed.targetChoice !== EXCLUDED_CHOICE) {
-          const current = ed.entries[0]?.currentTarget;
-          const keepsCurrent =
-            current?.kind === "department" &&
-            current.departmentId === ed.targetChoice;
-          if (
-            !keepsCurrent &&
-            !activeDepartments.some(
-              (department) => department.departmentId === ed.targetChoice,
-            )
-          )
-            issues.target = L([
-              "请选择有效部门",
-              "Choose an active department",
-            ]);
-        }
-      } else {
-        if (!ed.selectedSku || ed.selectedSku.kind !== "sku")
-          issues.sku = L(["请选择 SKU", "Choose a SKU"]);
-        const numerator = ed.conversionNumerator.trim();
-        const denominator = ed.conversionDenominator.trim();
-        if (numerator === "" && denominator === "") {
-          // No conversion means the server default applies.
-        } else if (numerator === "" || denominator === "") {
-          issues.conversion = L([
-            "请同时填写换算分子和换算分母",
-            "Enter both conversion numerator and denominator",
-          ]);
-        } else if (
-          parsePositiveInteger(numerator) === null ||
-          parsePositiveInteger(denominator) === null
-        ) {
-          issues.conversion = L([
-            "换算分子和换算分母必须是 1 到 1000000 的正整数",
-            "Conversion numerator and denominator must be positive integers up to 1000000",
-          ]);
-        }
-      }
-    }
-    if (ed.operation !== "revoke") {
-      if (ed.effectiveFrom && !isIsoDate(ed.effectiveFrom))
-        issues.effectiveFrom = L(["日期格式无效", "Enter a valid date"]);
-      if (ed.operation === "end" && !ed.effectiveFrom)
-        issues.effectiveFrom = L([
-          "请填写生效开始日期",
-          "Enter the effective start date",
-        ]);
-      if (
-        ed.operation === "set" &&
-        ed.effectiveTo &&
-        !isIsoDate(ed.effectiveTo)
-      )
-        issues.effectiveTo = L(["日期格式无效", "Enter a valid date"]);
-      if (
-        ed.operation === "set" &&
-        ed.effectiveFrom &&
-        ed.effectiveTo &&
-        ed.effectiveFrom > ed.effectiveTo
-      )
-        issues.effectiveTo = L([
-          "结束日期不能早于开始日期",
-          "The end date cannot be earlier than the start date",
-        ]);
-    }
-    if (!ed.reason.trim())
-      issues.reason = L(["请填写变更原因", "Enter a reason for the change"]);
-    return issues;
+  function fieldIssues(editor: EditorState) {
+    return validateEditor(editor, activeDepartments, L);
   }
-  function buildChanges(ed: EditorState): AttributionChange[] | null {
-    if (Object.keys(fieldIssues(ed)).length > 0) return null;
-    const reason = ed.reason.trim();
-    const conversionNumerator = parsePositiveInteger(
-      ed.conversionNumerator.trim(),
-    );
-    const conversionDenominator = parsePositiveInteger(
-      ed.conversionDenominator.trim(),
-    );
-    const changes: AttributionChange[] = [];
-    for (const entry of ed.entries) {
-      const change = {
-        subject: entry.subject,
-        operation: ed.operation,
-        slot: ed.slot,
-        reason,
-        expectedVersion: entry.version,
-      } as AttributionChange;
-      if (ed.operation === "set") {
-        if (ed.slot === "department") {
-          change.target =
-            ed.targetChoice === EXCLUDED_CHOICE
-              ? { kind: "excluded" }
-              : { kind: "department", departmentId: ed.targetChoice };
-        } else if (ed.selectedSku && ed.selectedSku.kind === "sku") {
-          const selected = ed.selectedSku;
-          change.target = {
-            kind: "sku",
-            scope: selected.scope,
-            sku: selected.sku,
-            spu: selected.spu,
-            ...(selected.spec !== undefined ? { spec: selected.spec } : {}),
-            ...(selected.entryId !== undefined
-              ? { entryId: selected.entryId }
-              : {}),
-            ...(conversionNumerator !== null && conversionDenominator !== null
-              ? {
-                  conversion: {
-                    numerator: conversionNumerator,
-                    denominator: conversionDenominator,
-                  },
-                }
-              : {}),
-          };
-        }
-        if (ed.effectiveFrom) change.effectiveFrom = ed.effectiveFrom;
-        if (ed.effectiveTo) change.effectiveTo = ed.effectiveTo;
-      } else if (ed.operation === "end") {
-        change.effectiveFrom = ed.effectiveFrom;
-      }
-      changes.push(change);
-    }
-    return changes;
+  function buildChanges(editor: EditorState) {
+    return Object.keys(fieldIssues(editor)).length === 0
+      ? changesFor(editor)
+      : null;
   }
-  function subjectDisplayName(subject: Subject): string {
+  function itemLabel(subject: Subject, row?: Row) {
+    const store = row
+      ? rowStoreLabel(row)
+      : subject.kind === "standard"
+        ? L(["企业通用", "Enterprise-wide"])
+        : storeNameById(subject.storeId);
+    return [
+      row?.name,
+      store,
+      subject.kind === "takeaway" ? subject.channel : null,
+      subjectCodeLabel(subject),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  function subjectDisplayName(subject: Subject) {
     const entry = editor?.entries.find(
       (item) => subjectKey(item.subject) === subjectKey(subject),
     );
-    if (entry) return entry.name;
-    const listed = rows.find(
-      (row) => row.subject && subjectKey(row.subject) === subjectKey(subject),
-    );
-    if (listed) return listed.name;
-    return subjectCodeLabel(subject);
-  }
-  function draftTargetOf(ed: EditorState): Target | null {
-    if (ed.operation !== "set") return null;
-    if (ed.slot === "department") {
-      if (ed.targetChoice === EXCLUDED_CHOICE) return { kind: "excluded" };
-      if (ed.targetChoice)
-        return { kind: "department", departmentId: ed.targetChoice };
-      return null;
-    }
-    return ed.selectedSku && ed.selectedSku.kind === "sku"
-      ? ed.selectedSku
-      : null;
+    return itemLabel(subject, entry?.row);
   }
   function conflictFieldsFor(
     ed: EditorState,
     latestRows: Row[],
   ): ConflictField[] {
-    const latestFor = (entry: EditorEntry) =>
-      latestRows.find(
-        (row) =>
-          row.subject && subjectKey(row.subject) === subjectKey(entry.subject),
+    const changes = buildChanges(ed);
+    return ed.entries.map((entry, index) => {
+      const key = subjectKey(entry.subject);
+      const latest = latestRows.find(
+        (row) => row.subject && subjectKey(row.subject) === key,
       );
-    if (ed.entries.length > 1) {
-      const fields: ConflictField[] = ed.entries.map((entry, index) => {
-        const latest = latestFor(entry);
-        const target = latest
-          ? ed.slot === "sku"
-            ? latest.skuTarget
-            : latest.target
-          : null;
-        const version = latest
-          ? ed.slot === "sku"
-            ? latest.skuVersion
-            : latest.version
-          : null;
-        return {
-          key: `entry-${index}`,
-          label: `${entry.name} · ${rowStoreLabel(entry.row)}`,
-          serverValue: latest
-            ? `${targetLabel(target)} · ${L(["版本", "Version"])} ${version ?? "—"}`
-            : L(["不在当前列表", "Not in the current list"]),
-          draftValue: `${operationLabel(ed.operation, L)} · ${targetLabel(draftTargetOf(ed))} · ${L(["草稿", "Draft"])}`,
-        };
-      });
-      fields.push({
-        key: "reason",
-        label: L(["变更原因", "Reason"]),
-        serverValue: latestFor(ed.entries[0]!)?.reason ?? "—",
-        draftValue: ed.reason || "—",
-      });
-      return fields;
-    }
-    const entry = ed.entries[0]!;
-    const latest = latestFor(entry);
-    const latestTarget = latest
-      ? ed.slot === "sku"
-        ? latest.skuTarget
-        : latest.target
-      : null;
-    const latestVersion = latest
-      ? ed.slot === "sku"
-        ? latest.skuVersion
-        : latest.version
-      : null;
-    return [
-      {
-        key: "operation",
-        label: L(["操作", "Operation"]),
-        serverValue: latest
-          ? L(["当前关系", "Current relation"])
-          : L(["不在当前列表", "Not in the current list"]),
-        draftValue: operationLabel(ed.operation, L),
-      },
-      {
-        key: "target",
-        label:
-          ed.slot === "sku"
-            ? L(["SKU 关联", "SKU link"])
-            : L(["部门归属", "Department"]),
-        serverValue: targetLabel(latestTarget),
-        draftValue:
-          ed.operation === "set"
-            ? targetLabel(draftTargetOf(ed))
-            : L(["无目标", "No target"]),
-      },
-      {
-        key: "effectiveFrom",
-        label: L(["生效开始日期", "Effective from"]),
-        serverValue: latest?.effectiveFrom ?? "—",
-        draftValue: ed.effectiveFrom || "—",
-      },
-      {
-        key: "effectiveTo",
-        label: L(["生效结束日期", "Effective to"]),
-        serverValue: latest?.effectiveTo ?? "—",
-        draftValue: ed.effectiveTo || "—",
-      },
-      {
-        key: "version",
-        label: L(["版本", "Version"]),
-        serverValue: latestVersion === null ? "—" : String(latestVersion),
-        draftValue: String(entry.version),
-      },
-      {
-        key: "reason",
-        label: L(["变更原因", "Reason"]),
-        serverValue: latest?.reason ?? "—",
-        draftValue: ed.reason || "—",
-      },
-    ];
+      const fresh = latest?.subject ? editorEntryFor(latest, ed.slot) : null;
+      const change = changes?.[index];
+      return {
+        key,
+        label: itemLabel(entry.subject, entry.row),
+        serverValue: fresh
+          ? [
+              targetLabel(fresh.currentTarget),
+              fresh.period && formatEffective(fresh.period),
+              L(["版本", "Version"]) + " " + fresh.version,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : L(["未找到当前记录", "Record no longer available"]),
+        draftValue: [
+          operationLabel(ed.operation, L),
+          targetLabel(change?.target),
+          change && formatEffective(change),
+          ed.reason,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    });
   }
-  const currentScope = (): Scope => ({
-    ...(activeStoreIds.length > 0 ? { storeIds: [...activeStoreIds] } : {}),
-    ...(hasFrom && hasTo && !scopeBlocked
-      ? { from: fromDate, to: toDate }
-      : {}),
-  });
+  async function compareConflict(
+    ed: EditorState,
+    state: PreparedState,
+    seq: number,
+  ) {
+    const groups = new Map<View, Subject[]>();
+    for (const { subject } of ed.entries) {
+      const kind =
+        subject.kind === "takeaway"
+          ? "takeaway"
+          : subject.kind === "kitchen"
+            ? "kitchens"
+            : "products";
+      groups.set(kind, [...(groups.get(kind) ?? []), subject]);
+    }
+    const latestRows: Row[] = [];
+    try {
+      for (const [view, subjects] of groups) {
+        const result = await directoryApi.salesAttributionQuery(client, {
+          enterpriseKey,
+          ...state.scope,
+          view,
+          subjects,
+          limit: 100,
+        });
+        if (!activeRef.current || seq !== operationSeq.current) return;
+        if (!result.canManage) {
+          clearDeniedEditor(
+            new WebApiError({
+              status: 403,
+              code: "DIRECTORY_ACCESS_DENIED",
+              message: L(["没有维护权限", "Read-only access"]),
+            }),
+          );
+          return;
+        }
+        latestRows.push(
+          ...result.rows.filter(
+            (row) =>
+              row.subject &&
+              subjects.some((s) => subjectKey(s) === subjectKey(row.subject!)),
+          ),
+        );
+      }
+      setConflict({ latestRows, fields: conflictFieldsFor(ed, latestRows) });
+    } catch (error) {
+      if (!activeRef.current || seq !== operationSeq.current) return;
+      if (isAccessDenied(error)) clearDeniedEditor(error);
+      else setActionError(error);
+    }
+  }
+  function clearDeniedEditor(error: unknown) {
+    setActionError(error);
+    setEditor(null);
+    setPrepared(null);
+    setConflict(null);
+    setSelectedIds(new Set());
+    void listQuery.refetch();
+  }
   async function runPreview(ed: EditorState, changes: AttributionChange[]) {
     if (busyRef.current) return;
-    if (scopeError !== null) {
+    if (!canEdit || scopeBlocked) {
       setEditor({ ...ed, attempted: true });
       return;
     }
@@ -921,7 +715,7 @@ export function SalesAttribution({
     try {
       const body: SalesAttributionsPreviewBody = {
         enterpriseKey,
-        ...currentScope(),
+        ...scope,
         changes,
       };
       const preview = await directoryApi.salesAttributionPreview(client, body);
@@ -929,8 +723,8 @@ export function SalesAttribution({
       setPrepared({
         preview,
         changes,
-        scope: currentScope(),
-        requestId: makeRequestId(),
+        scope,
+        requestId: crypto.randomUUID(),
       });
       setPreviewExpired(false);
       setReceiptCheck((current) =>
@@ -939,7 +733,7 @@ export function SalesAttribution({
     } catch (error) {
       if (!activeRef.current || seq !== operationSeq.current) return;
       setActionError(error);
-      if (isAccessDenied(error)) void listQuery.refetch();
+      if (isAccessDenied(error)) clearDeniedEditor(error);
     } finally {
       if (seq === operationSeq.current) {
         busyRef.current = false;
@@ -948,6 +742,8 @@ export function SalesAttribution({
     }
   }
   function handleReceipt(receipt: Receipt) {
+    queryClient.setQueryData(receiptKey, null);
+    resetPaging();
     setSuccessReceipt(receipt);
     setEditor(null);
     setPrepared(null);
@@ -956,15 +752,15 @@ export function SalesAttribution({
     setReceiptCheck(null);
     setActionError(null);
     setFormMessage(null);
-    setSelectedIds(new Set());
     drawerTrigger.current = viewTabRefs.current[view] ?? null;
-    void queryClient.invalidateQueries({
-      queryKey: salesAttributionQueryKey(orgId, enterpriseKey),
-    });
-    latestOnChanged.current();
+    onChanged();
   }
   async function runConfirm(ed: EditorState, state: PreparedState) {
     if (busyRef.current) return;
+    if (hasExpired(state.preview.expiresAt)) {
+      setPreviewExpired(true);
+      return;
+    }
     const seq = operationSeq.current + 1;
     operationSeq.current = seq;
     busyRef.current = true;
@@ -979,9 +775,14 @@ export function SalesAttribution({
       expectedVersions: state.preview.expectedVersions,
       requestId: state.requestId,
     };
+    queryClient.setQueryData(receiptKey, state.requestId);
     try {
       const receipt = await directoryApi.salesAttributionConfirm(client, body);
       if (!activeRef.current || seq !== operationSeq.current) return;
+      if (receipt.requestId !== state.requestId) {
+        setReceiptCheck({ requestId: state.requestId, status: "idle" });
+        return;
+      }
       handleReceipt(receipt);
     } catch (error) {
       if (!activeRef.current || seq !== operationSeq.current) return;
@@ -989,27 +790,20 @@ export function SalesAttribution({
         setReceiptCheck({ requestId: state.requestId, status: "idle" });
         return;
       }
+      queryClient.setQueryData(receiptKey, null);
       if (
         error instanceof WebApiError &&
         (error.code === "DIRECTORY_CONFLICT" || error.status === 409)
       ) {
         setPrepared(null);
         setPreviewExpired(false);
-        const refreshed = await listQuery.refetch();
-        if (!activeRef.current || seq !== operationSeq.current) return;
-        const latestRows = refreshed.data?.rows ?? [];
-        setConflict({
-          latestRows,
-          fields: conflictFieldsFor(ed, latestRows),
-          ...(refreshed.error ? { error: refreshed.error } : {}),
-        });
+        await compareConflict(ed, state, seq);
         return;
       }
       setPrepared(null);
       setPreviewExpired(false);
       if (isAccessDenied(error)) {
-        setActionError(error);
-        void listQuery.refetch();
+        clearDeniedEditor(error);
       } else if (
         error instanceof WebApiError &&
         error.code === "WEB_API_INVALID_REQUEST"
@@ -1049,10 +843,16 @@ export function SalesAttribution({
         handleReceipt(receipt);
         return;
       }
+      if (receipt || response.receipt === undefined) {
+        setReceiptCheck({ requestId, status: "idle" });
+        return;
+      }
+      queryClient.setQueryData(receiptKey, null);
       setReceiptCheck({ requestId, status: "not-found" });
     } catch (error) {
       if (!activeRef.current || seq !== operationSeq.current) return;
       setReceiptCheck({ requestId, status: "error", error });
+      if (isAccessDenied(error)) clearDeniedEditor(error);
     } finally {
       if (seq === operationSeq.current) {
         busyRef.current = false;
@@ -1094,15 +894,20 @@ export function SalesAttribution({
     clearPageNotice();
   }
   function applySearch() {
+    if (amountInput && !/^\d{1,18}(?:\.\d{1,2})?$/.test(amountInput)) return;
     const next = searchInput.trim();
+    setMinimum(amountInput);
     setSearch(next);
     resetPaging();
     clearPageNotice();
-    if (next === search) void listQuery.refetch();
+    if (next === search && amountInput === minimum && !cursor && !scopeBlocked)
+      void listQuery.refetch();
   }
   function clearFilters() {
     setSearchInput("");
     setSearch("");
+    setAmountInput("");
+    setMinimum("");
     setStoreIds([]);
     setFromDate("");
     setToDate("");
@@ -1126,7 +931,16 @@ export function SalesAttribution({
   function openRowEditor(row: Row, slot: Slot, trigger: HTMLButtonElement) {
     if (!row.subject) return;
     drawerTrigger.current = trigger;
-    const currentTarget = slot === "sku" ? row.skuTarget : row.target;
+    startEditor([editorEntryFor(row, slot)], slot, "single");
+  }
+  function startEditor(
+    entries: EditorEntry[],
+    slot: Slot,
+    mode: EditorState["mode"],
+  ) {
+    if (!canEdit || !entries.length || receiptBlocks) return;
+    const first = entries.length === 1 ? entries[0] : undefined;
+    const currentTarget = first?.currentTarget;
     const selectedSku = currentTarget?.kind === "sku" ? currentTarget : null;
     const initial = {
       operation: "set" as Operation,
@@ -1136,8 +950,8 @@ export function SalesAttribution({
           : currentTarget?.kind === "excluded"
             ? EXCLUDED_CHOICE
             : "",
-      effectiveFrom: row.effectiveFrom ?? "",
-      effectiveTo: row.effectiveTo ?? "",
+      effectiveFrom: first?.period?.effectiveFrom ?? "",
+      effectiveTo: first?.period?.effectiveTo ?? "",
       reason: "",
       selectedSku,
       selectedSkuKey: selectedSku ? targetKey(selectedSku) : "",
@@ -1151,96 +965,40 @@ export function SalesAttribution({
           : "",
       skuSearchInput: "",
       skuSearch: "",
-    };
-    const entry: EditorEntry = {
-      row,
-      subject: row.subject,
-      name: row.name,
-      version: slot === "sku" ? row.skuVersion : row.version,
-      currentTarget,
+      skuCursors: [],
     };
     const next: EditorState = {
-      mode: "single",
+      mode,
       slot,
       title:
-        slot === "sku"
-          ? L(["编辑 SKU 关联", "Edit SKU link"])
-          : L(["编辑部门归属", "Edit department attribution"]),
-      entries: [entry],
-      attempted: false,
-      baseline: "",
-      ...initial,
-    };
-    setEditor({ ...next, baseline: fieldSnapshot(next) });
-    setPrepared(null);
-    setPreviewExpired(false);
-    setConflict(null);
-    setActionError(null);
-    setFormMessage(null);
-    setReceiptCheck((current) =>
-      current && current.status === "not-found" ? null : current,
-    );
-  }
-  function openBatchEditor() {
-    const entries: EditorEntry[] = [];
-    for (const row of selectedRows) {
-      if (!row.subject) {
-        setFormMessage(
-          L([
-            "所选内容包含缺少稳定身份的对象，无法批量处理。",
-            "The selection includes items without a stable identity and cannot be updated in bulk.",
-          ]),
-        );
-        return;
-      }
-      entries.push({
-        row,
-        subject: row.subject,
-        name: row.name,
-        version: row.version,
-        currentTarget: row.target,
-      });
-    }
-    if (entries.length === 0) return;
-    const active = document.activeElement;
-    drawerTrigger.current =
-      active instanceof HTMLButtonElement
-        ? active
-        : (viewTabRefs.current[view] ?? null);
-    const initial = {
-      operation: "set" as Operation,
-      targetChoice: "",
-      effectiveFrom: "",
-      effectiveTo: "",
-      reason: "",
-      selectedSku: null,
-      selectedSkuKey: "",
-      conversionNumerator: "",
-      conversionDenominator: "",
-      skuSearchInput: "",
-      skuSearch: "",
-    };
-    const next: EditorState = {
-      mode: "batch",
-      slot: "department",
-      title: L(["批量设置部门归属", "Set departments for selected items"]),
+        mode === "batch"
+          ? L(["批量设置部门归属", "Set departments for selected items"])
+          : slot === "sku"
+            ? L(["编辑 SKU 关联", "Edit SKU link"])
+            : L(["编辑部门归属", "Edit department attribution"]),
       entries,
       attempted: false,
       baseline: "",
       ...initial,
     };
     setEditor({ ...next, baseline: fieldSnapshot(next) });
-    setPrepared(null);
-    setPreviewExpired(false);
-    setConflict(null);
-    setActionError(null);
-    setFormMessage(null);
-    setReceiptCheck((current) =>
-      current && current.status === "not-found" ? null : current,
+    resetEditorPreview();
+  }
+  function openBatchEditor() {
+    if (selectionHasMissingSubject) return;
+    const active = document.activeElement;
+    drawerTrigger.current =
+      active instanceof HTMLButtonElement
+        ? active
+        : (viewTabRefs.current[view] ?? null);
+    startEditor(
+      selectedRows.map((row) => editorEntryFor(row, "department")),
+      "department",
+      "batch",
     );
   }
   function submitEditor() {
-    if (!editor || busyRef.current) return;
+    if (!editor || !canEdit || busyRef.current) return;
     if (conflict) return;
     if (receiptBlocks) return;
     if (prepared && !previewIsExpired) {
@@ -1260,7 +1018,8 @@ export function SalesAttribution({
     void runPreview(editor, changes);
   }
   function skipPreviewConflicts() {
-    if (!editor || !prepared || busyRef.current) return;
+    if (!editor || !prepared || !canEdit || busyRef.current || receiptBlocks)
+      return;
     const conflictKeys = new Set(
       prepared.preview.rows
         .filter((row) => row.status === "conflict")
@@ -1279,80 +1038,32 @@ export function SalesAttribution({
       );
       return;
     }
-    void runPreview(editor, remaining);
+    const entries = editor.entries.filter(
+      (entry) =>
+        !conflictKeys.has(`${subjectKey(entry.subject)}|${editor.slot}`),
+    );
+    const next = { ...editor, entries };
+    setEditor(next);
+    setSelectedIds(new Set(entries.map((entry) => subjectKey(entry.subject))));
+    void runPreview(next, remaining);
   }
   function reloadFromConflict() {
     if (!conflict || !editor) return;
-    if (editor.entries.length > 1) {
+    if (conflict.latestRows.length !== editor.entries.length) {
       setEditor(null);
-      setPrepared(null);
-      setConflict(null);
-      setActionError(null);
-      setFormMessage(null);
+      resetEditorPreview();
+      resetPaging();
+      if (!cursor) void listQuery.refetch();
       return;
     }
-    const entry = editor.entries[0];
-    if (!entry) return;
-    const latest = conflict.latestRows.find(
-      (row) =>
-        row.subject && subjectKey(row.subject) === subjectKey(entry.subject),
-    );
-    if (!latest || !latest.subject) {
-      setEditor(null);
-      setConflict(null);
-      setPrepared(null);
-      setActionError(null);
-      setFormMessage(null);
-      return;
-    }
-    const currentTarget =
-      editor.slot === "sku" ? latest.skuTarget : latest.target;
-    const selectedSku = currentTarget?.kind === "sku" ? currentTarget : null;
-    const resetEntry: EditorEntry = {
-      ...entry,
-      row: latest,
-      subject: latest.subject,
-      version: editor.slot === "sku" ? latest.skuVersion : latest.version,
-      currentTarget,
-    };
-    const next: EditorState = {
-      ...editor,
-      entries: [resetEntry],
-      operation: "set",
-      targetChoice:
-        currentTarget?.kind === "department"
-          ? currentTarget.departmentId
-          : currentTarget?.kind === "excluded"
-            ? EXCLUDED_CHOICE
-            : "",
-      effectiveFrom: latest.effectiveFrom ?? "",
-      effectiveTo: latest.effectiveTo ?? "",
-      reason: "",
-      selectedSku,
-      selectedSkuKey: selectedSku ? targetKey(selectedSku) : "",
-      conversionNumerator:
-        selectedSku?.kind === "sku" && selectedSku.conversion
-          ? String(selectedSku.conversion.numerator)
-          : "",
-      conversionDenominator:
-        selectedSku?.kind === "sku" && selectedSku.conversion
-          ? String(selectedSku.conversion.denominator)
-          : "",
-      attempted: false,
-      baseline: "",
-    };
-    setEditor({ ...next, baseline: fieldSnapshot(next) });
-    setConflict(null);
-    setPrepared(null);
-    setPreviewExpired(false);
-    setActionError(null);
-    setFormMessage(null);
-    setReceiptCheck((current) =>
-      current && current.status === "not-found" ? null : current,
+    startEditor(
+      conflict.latestRows.map((row) => editorEntryFor(row, editor.slot)),
+      editor.slot,
+      editor.mode,
     );
   }
   function reapplyFromConflict() {
-    if (!conflict || !editor || busyRef.current) return;
+    if (!conflict || !editor || !canEdit || busyRef.current) return;
     const updatedEntries: EditorEntry[] = [];
     for (const entry of editor.entries) {
       const latest = conflict.latestRows.find(
@@ -1368,13 +1079,23 @@ export function SalesAttribution({
         );
         return;
       }
-      updatedEntries.push({
-        ...entry,
-        row: latest,
-        subject: latest.subject,
-        version: editor.slot === "sku" ? latest.skuVersion : latest.version,
-        currentTarget: editor.slot === "sku" ? latest.skuTarget : latest.target,
-      });
+      const fresh = editorEntryFor(latest, editor.slot);
+      if (
+        editor.operation === "revoke" &&
+        (!fresh.currentTarget ||
+          fresh.period?.effectiveFrom !== entry.period?.effectiveFrom ||
+          fresh.period?.effectiveTo !== entry.period?.effectiveTo ||
+          fresh.period?.scheduled !== entry.period?.scheduled)
+      ) {
+        setFormMessage(
+          L([
+            "生效范围已变化，请重新加载后核对撤销范围。",
+            "Reload to review the new dates before revoking.",
+          ]),
+        );
+        return;
+      }
+      updatedEntries.push(fresh);
     }
     const updatedEditor: EditorState = { ...editor, entries: updatedEntries };
     setConflict(null);
@@ -1402,27 +1123,26 @@ export function SalesAttribution({
   };
   const viewDescriptions: Record<View, string> = {
     pending: L([
-      "尚未命中已确认关系的销售项。按影响金额处理需要长期生效的关系；无须清空全部待办。",
-      "Sales not yet matched by a confirmed relation. Fix relationships that should persist, ordered by amount; you do not need to clear every pending item.",
+      "按影响金额排序，可跳过暂时无法确认的商品。",
+      "Sorted by amount. Skip items that need further review.",
     ]),
     products: L([
-      "企业默认与门店覆盖分开维护；批量操作只作用于明确勾选的对象，不改变未选择的单店例外。",
-      "Enterprise defaults and store overrides stay separate. Batch actions only change explicitly selected items and leave unselected store overrides unchanged.",
+      "门店单独确认的归属优先于企业默认。",
+      "Store assignments override enterprise defaults.",
     ]),
     kitchens: L([
-      "按门店与出品部门原值确认默认部门；先处理例外，再确认剩余默认值，混合档口可不设默认。",
-      "Confirm default departments from each store and source kitchen. Handle exceptions first; mixed kitchens may have no default.",
+      "同一档口有多个部门时，先核对例外商品。",
+      "Review exceptions before setting a default for a mixed kitchen.",
     ]),
     takeaway: L([
-      "外卖商品可分别确认部门归属或关联 SKU；两者使用各自的版本，单位换算随 SKU 关联保存。",
-      "Confirm a takeaway item’s department or SKU link separately with its own version; unit conversion is saved with the SKU link.",
+      "部门和 SKU 可分别确认。",
+      "Assign departments and SKUs separately.",
     ]),
     history: L([
-      "已保存变更的前后值、原因、操作者与生效范围；变更后重新生成受影响报告会使用新版本。",
-      "Previous and new values, reason, actor and effective range. Regenerating affected reports after a change uses the new version.",
+      "查看归属变更及生效时间。",
+      "Review changes and effective dates.",
     ]),
   };
-  const displayName = subjectDisplayName;
   const rowActions = (row: Row): ReactNode => {
     if (!row.subject) return <span>—</span>;
     const disabled = listQuery.isFetching || busy || !canEdit || fieldsDisabled;
@@ -1477,78 +1197,72 @@ export function SalesAttribution({
     <span className={styles.itemCell}>
       <span className={styles.itemName}>{row.name || "—"}</span>
       {meta !== "" && <span className={styles.cellMeta}>{meta}</span>}
+      {[row.departmentPeriod, row.skuPeriod].map((period, index) =>
+        period?.scheduled ? (
+          <span key={index} className={styles.cellMeta}>
+            {L(["待生效", "Scheduled"])} · {targetLabel(period.target)} ·{" "}
+            {formatEffective(period)}
+          </span>
+        ) : null,
+      )}
     </span>
   );
-  const columns: DataTableColumn<Row>[] = [];
+  const columns: DataTableColumn<Row>[] = [
+    {
+      id: "item",
+      header:
+        view === "kitchens"
+          ? L(["出品部门", "Kitchen"])
+          : view === "takeaway"
+            ? L(["外卖商品", "Takeaway item"])
+            : L(["商品 / 对象", "Item"]),
+      cell: (row) =>
+        itemCell(
+          row,
+          row.subject
+            ? [
+                subjectKindLabel(row.subject),
+                view === "history" && row.subject.kind === "takeaway"
+                  ? row.subject.channel
+                  : null,
+                subjectCodeLabel(row.subject),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "",
+        ),
+    },
+    { id: "store", header: L(["门店", "Store"]), cell: rowStoreLabel },
+  ];
   if (view === "pending") {
     columns.push(
       {
-        id: "item",
-        header: L(["商品 / 对象", "Item"]),
-        cell: (row) =>
-          itemCell(
-            row,
-            row.subject
-              ? `${subjectKindLabel(row.subject)} · ${subjectCodeLabel(row.subject)}`
-              : "",
-          ),
-      },
-      {
-        id: "store",
-        header: L(["门店", "Store"]),
-        cell: rowStoreLabel,
-      },
-      {
         id: "channel",
         header: L(["渠道", "Channel"]),
-        cell: (row) =>
-          row.source ?? (row.subject ? subjectChannelLabel(row.subject) : "—"),
+        cell: rowChannelLabel,
       },
       {
         id: "basis",
         header: L(["未命中原因", "Reason"]),
-        cell: (row) => row.basis || "—",
+        cell: (row) => basisLabel(row.basis),
       },
       {
         id: "kitchen",
         header: L(["出品部门", "Kitchen"]),
         cell: (row) => row.kitchen ?? "—",
       },
-      {
-        id: "amount",
-        header: L(["影响金额", "Amount"]),
-        align: "end",
-        cell: (row) => formatAmount(row.amount),
-      },
-      ...actionsColumn,
     );
   } else if (view === "products") {
     columns.push(
-      {
-        id: "item",
-        header: L(["商品 / 对象", "Item"]),
-        cell: (row) =>
-          itemCell(
-            row,
-            row.subject
-              ? `${subjectKindLabel(row.subject)} · ${subjectCodeLabel(row.subject)}`
-              : "",
-          ),
-      },
-      {
-        id: "store",
-        header: L(["门店", "Store"]),
-        cell: rowStoreLabel,
-      },
       {
         id: "department",
         header: L(["当前标准部门", "Current department"]),
         cell: (row) => (
           <span className={styles.itemCell}>
             <span>{targetLabel(row.target)}</span>
-            {row.departmentId && (
+            {!row.target && row.departmentId && (
               <span className={styles.cellMeta}>
-                {L(["目录部门", "Catalog department"])}:{" "}
+                {L(["销售归属", "Sales department"])}:{" "}
                 {departmentName(row.departmentId)}
               </span>
             )}
@@ -1558,39 +1272,16 @@ export function SalesAttribution({
       {
         id: "basis",
         header: L(["来源 / 依据", "Source / basis"]),
-        cell: (row) => row.source ?? row.basis ?? "—",
+        cell: (row) => basisLabel(row.source ?? row.basis),
       },
       {
         id: "effective",
         header: L(["适用时间", "Effective"]),
         cell: formatEffective,
       },
-      {
-        id: "amount",
-        header: L(["影响金额", "Amount"]),
-        align: "end",
-        cell: (row) => formatAmount(row.amount),
-      },
-      ...actionsColumn,
     );
   } else if (view === "kitchens") {
     columns.push(
-      {
-        id: "kitchen",
-        header: L(["出品部门", "Kitchen"]),
-        cell: (row) =>
-          itemCell(
-            row,
-            row.subject
-              ? `${subjectKindLabel(row.subject)} · ${subjectCodeLabel(row.subject)}`
-              : "",
-          ),
-      },
-      {
-        id: "store",
-        header: L(["门店", "Store"]),
-        cell: rowStoreLabel,
-      },
       {
         id: "target",
         header: L(["当前默认部门", "Default department"]),
@@ -1599,41 +1290,15 @@ export function SalesAttribution({
       {
         id: "basis",
         header: L(["来源 / 依据", "Source / basis"]),
-        cell: (row) => row.source ?? row.basis ?? "—",
+        cell: (row) => basisLabel(row.source ?? row.basis),
       },
-      {
-        id: "amount",
-        header: L(["影响金额", "Amount"]),
-        align: "end",
-        cell: (row) => formatAmount(row.amount),
-      },
-      ...actionsColumn,
     );
   } else if (view === "takeaway") {
     columns.push(
       {
-        id: "item",
-        header: L(["外卖商品", "Takeaway item"]),
-        cell: (row) =>
-          itemCell(
-            row,
-            row.subject
-              ? `${subjectKindLabel(row.subject)} · ${subjectCodeLabel(row.subject)}`
-              : "",
-          ),
-      },
-      {
-        id: "store",
-        header: L(["门店", "Store"]),
-        cell: rowStoreLabel,
-      },
-      {
         id: "channel",
         header: L(["平台 / 渠道", "Platform"]),
-        cell: (row) =>
-          row.subject?.kind === "takeaway"
-            ? row.subject.channel
-            : rowChannelLabel(row),
+        cell: (row) => rowChannelLabel(row),
       },
       {
         id: "department",
@@ -1645,32 +1310,9 @@ export function SalesAttribution({
         header: L(["SKU 关联 / 换算", "SKU link / conversion"]),
         cell: (row) => targetLabel(row.skuTarget),
       },
-      {
-        id: "amount",
-        header: L(["影响金额", "Amount"]),
-        align: "end",
-        cell: (row) => formatAmount(row.amount),
-      },
-      ...actionsColumn,
     );
   } else {
     columns.push(
-      {
-        id: "item",
-        header: L(["商品 / 对象", "Item"]),
-        cell: (row) =>
-          itemCell(
-            row,
-            row.subject
-              ? `${subjectKindLabel(row.subject)} · ${subjectCodeLabel(row.subject)}`
-              : "",
-          ),
-      },
-      {
-        id: "store",
-        header: L(["门店", "Store"]),
-        cell: rowStoreLabel,
-      },
       {
         id: "change",
         header: L(["前后值", "Change"]),
@@ -1718,31 +1360,26 @@ export function SalesAttribution({
       {
         id: "confirmed",
         header: L(["确认时间", "Confirmed"]),
-        cell: (row) => row.confirmedAt ?? "—",
-      },
-      {
-        id: "amount",
-        header: L(["影响金额", "Amount"]),
-        align: "end",
-        cell: (row) => formatAmount(row.amount),
+        cell: (row) =>
+          row.confirmedAt ? formatShanghai(row.confirmedAt, locale) : "—",
       },
     );
   }
-  const departmentSummaries: { key: string; row: Row }[] = [];
-  if (view === "kitchens") {
-    const seen = new Set<string>();
-    for (const row of rows) {
-      if (!row.departments || row.departments.length === 0) continue;
-      const key = `${row.storeName ?? ""}|${JSON.stringify(row.departments)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      departmentSummaries.push({ key, row });
-    }
-  }
+  columns.push({
+    id: "amount",
+    header: L(["影响金额", "Amount"]),
+    align: "end",
+    cell: (row) => formatAmount(row.amount),
+  });
+  if (view !== "history") columns.push(...actionsColumn);
+  const departmentSummaries =
+    view === "kitchens" ? rows.filter((row) => row.departments?.length) : [];
   const hasActiveFilters =
+    storeIds.length > 0 ||
+    amountInput !== "" ||
+    minimum !== "" ||
     searchInput !== "" ||
     search !== "" ||
-    activeStoreIds.length > 0 ||
     fromDate !== "" ||
     toDate !== "";
   const preview = prepared?.preview ?? null;
@@ -1774,54 +1411,56 @@ export function SalesAttribution({
         ? L(["确认保存", "Confirm save"])
         : L(["预览变更", "Preview changes"]);
   const saveDisabled =
+    !canEdit ||
     !editor ||
     busy ||
     conflict !== null ||
     receiptBlocks ||
     (prepared !== null && !previewIsExpired && !canConfirmPrepared);
-  const receiptNotice = receiptCheck ? (
-    <div className={styles.notice} role="alert">
-      <div className={styles.noticeBody}>
-        <p>
-          <strong>
-            {L([
-              "保存结果未知，请先查询回执。",
-              "Save outcome unknown — check the receipt first.",
-            ])}
-          </strong>
-        </p>
-        <p className={styles.cellMeta}>
-          {L([
-            `请求号：${receiptCheck.requestId}。不要重复提交；请使用同一请求号查询回执。`,
-            `Request ID: ${receiptCheck.requestId}. Do not submit again; look up the receipt with this request ID.`,
-          ])}
-        </p>
-        {receiptCheck.status === "loading" && (
-          <LoadingStatus>
-            {L(["正在查询回执…", "Looking up receipt…"])}
-          </LoadingStatus>
-        )}
-        {receiptCheck.status === "not-found" && (
+  const receiptNotice =
+    receiptCheck && pendingKind !== "confirm" ? (
+      <div className={styles.notice} role="alert">
+        <div className={styles.noticeBody}>
           <p>
+            <strong>
+              {L([
+                "保存结果未知，请先查询回执。",
+                "Save outcome unknown — check the receipt first.",
+              ])}
+            </strong>
+          </p>
+          <p className={styles.cellMeta}>
             {L([
-              "未找到该请求的回执，可以重新提交。",
-              "No receipt was found for this request; you may submit again.",
+              `请求号 ${receiptCheck.requestId}`,
+              `Request ID ${receiptCheck.requestId}`,
             ])}
           </p>
-        )}
-        {receiptCheck.status === "error" && (
-          <InlineError error={receiptCheck.error} />
-        )}
+          {receiptCheck.status === "loading" && (
+            <LoadingStatus>
+              {L(["正在查询回执…", "Looking up receipt…"])}
+            </LoadingStatus>
+          )}
+          {receiptCheck.status === "not-found" && (
+            <p>
+              {L([
+                "未找到该请求的回执，可以重新提交。",
+                "No receipt was found for this request; you may submit again.",
+              ])}
+            </p>
+          )}
+          {receiptCheck.status === "error" && (
+            <InlineError error={receiptCheck.error} />
+          )}
+        </div>
+        <ActionButton
+          label={L(["查询回执", "Check receipt"])}
+          variant="secondary"
+          busy={pendingKind === "receipt"}
+          disabled={busy}
+          onRun={() => void lookupReceipt(receiptCheck.requestId)}
+        />
       </div>
-      <ActionButton
-        label={L(["查询回执", "Check receipt"])}
-        variant="secondary"
-        busy={pendingKind === "receipt"}
-        disabled={busy}
-        onRun={() => void lookupReceipt(receiptCheck.requestId)}
-      />
-    </div>
-  ) : null;
+    ) : null;
   const successTone: StatusTone =
     successReceipt === null
       ? "neutral"
@@ -1898,6 +1537,32 @@ export function SalesAttribution({
                 setSearch("");
                 resetPaging();
                 clearPageNotice();
+              }
+            }}
+          />
+        </Field>
+        <Field
+          label={L([
+            "最低影响金额（绝对值，元）",
+            "Minimum absolute amount (CNY)",
+          ])}
+        >
+          <input
+            type="text"
+            inputMode="decimal"
+            maxLength={21}
+            pattern="\d{1,18}(?:\.\d{1,2})?"
+            value={amountInput}
+            title={L([
+              "请输入非负金额，最多两位小数",
+              "Enter a nonnegative amount with up to two decimal places",
+            ])}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setAmountInput(value);
+              if (!value) {
+                setMinimum("");
+                resetPaging();
               }
             }}
           />
@@ -2014,8 +1679,8 @@ export function SalesAttribution({
             </p>
             <p className={styles.cellMeta}>
               {L([
-                `回执 ${successReceipt.receiptId} · 请求 ${successReceipt.requestId} · 确认时间 ${successReceipt.confirmedAt}`,
-                `Receipt ${successReceipt.receiptId} · Request ${successReceipt.requestId} · Confirmed ${successReceipt.confirmedAt}`,
+                `回执 ${successReceipt.receiptId} · 请求 ${successReceipt.requestId} · 确认时间 ${formatShanghai(successReceipt.confirmedAt, locale)}`,
+                `Receipt ${successReceipt.receiptId} · Request ${successReceipt.requestId} · Confirmed ${formatShanghai(successReceipt.confirmedAt, locale)}`,
               ])}
             </p>
           </div>
@@ -2089,8 +1754,8 @@ export function SalesAttribution({
                   </p>
                   <p className={styles.scopeHint}>
                     {L([
-                      "请联系有权限的管理员，或切换到其他企业。",
-                      "Contact an authorized administrator or switch to another enterprise.",
+                      "请调整门店范围，或联系管理员。",
+                      "Adjust the store selection or contact your administrator.",
                     ])}
                   </p>
                 </div>
@@ -2101,7 +1766,9 @@ export function SalesAttribution({
                 <Button
                   variant="secondary"
                   busy={listQuery.isFetching}
-                  onClick={() => void listQuery.refetch()}
+                  onClick={() =>
+                    cursor ? resetPaging() : void listQuery.refetch()
+                  }
                 >
                   {L(["重试", "Retry"])}
                 </Button>
@@ -2111,11 +1778,20 @@ export function SalesAttribution({
             <>
               {view === "kitchens" && departmentSummaries.length > 0 && (
                 <div className={styles.departmentSummary}>
-                  <h3>{L(["部门产出概览", "Department output overview"])}</h3>
-                  {departmentSummaries.map(({ key, row }) => (
-                    <div key={key} className={styles.departmentGroup}>
+                  <h3>
+                    {L([
+                      "各档口部门销售占比",
+                      "Sales by department within each kitchen",
+                    ])}
+                  </h3>
+                  {departmentSummaries.map((row) => (
+                    <div
+                      key={rowIdentity(row, view)}
+                      className={styles.departmentGroup}
+                    >
                       <p className={styles.departmentTitle}>
-                        {row.storeName ?? rowStoreLabel(row)}
+                        {rowStoreLabel(row)} · {rowChannelLabel(row)} ·{" "}
+                        {row.subject?.code}
                       </p>
                       <ul>
                         {(row.departments ?? []).map((department, index) => (
@@ -2129,11 +1805,19 @@ export function SalesAttribution({
                             </span>
                             <span>
                               {L([
-                                `${department.products} 个 SKU`,
-                                `${department.products} SKUs`,
+                                `${department.products} 个商品`,
+                                `${department.products} items`,
                               ])}
                             </span>
                             <span>{formatAmount(department.amount)}</span>
+                            <span>
+                              {row.amount !== null && Number(row.amount) > 0
+                                ? (
+                                    (100 * Number(department.amount)) /
+                                    Number(row.amount)
+                                  ).toFixed(1) + "%"
+                                : "—"}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -2221,15 +1905,15 @@ export function SalesAttribution({
               {editor.entries.length === 1 && editorEntry ? (
                 <>
                   <p>
-                    <strong>{L(["对象", "Item"])}:</strong> {editorEntry.name} ·{" "}
-                    {subjectCodeLabel(editorEntry.subject)}
+                    <strong>{L(["对象", "Item"])}:</strong>{" "}
+                    {itemLabel(editorEntry.subject, editorEntry.row)}
                   </p>
                   <p>
-                    <strong>{L(["门店", "Store"])}:</strong>{" "}
-                    {rowStoreLabel(editorEntry.row)}
-                  </p>
-                  <p>
-                    <strong>{L(["当前归属", "Current attribution"])}:</strong>{" "}
+                    <strong>
+                      {editorEntry.period?.scheduled
+                        ? L(["待生效归属", "Scheduled assignment"])
+                        : L(["当前归属", "Current assignment"])}
+                    </strong>{" "}
                     {targetLabel(editorEntry.currentTarget)} ·{" "}
                     {L(["版本", "Version"])} {editorEntry.version}
                   </p>
@@ -2246,7 +1930,7 @@ export function SalesAttribution({
                   <ul className={styles.batchList}>
                     {editor.entries.map((entry) => (
                       <li key={subjectKey(entry.subject)}>
-                        {entry.name} · {rowStoreLabel(entry.row)} ·{" "}
+                        {itemLabel(entry.subject, entry.row)} ·{" "}
                         {targetLabel(entry.currentTarget)}
                       </li>
                     ))}
@@ -2274,6 +1958,20 @@ export function SalesAttribution({
                   </select>
                 </Field>
               )}
+            {editorEntry?.period?.scheduled && editorSingle && (
+              <p className={styles.scopeHint}>
+                {formatEffective(editorEntry.period)} ·{" "}
+                {editor.operation === "revoke"
+                  ? L([
+                      "撤销会清空该期间的归属。要恢复原归属，请重新设置。",
+                      "Revocation clears this period. Set the previous assignment explicitly to restore it.",
+                    ])
+                  : L([
+                      "正在编辑待生效的归属。",
+                      "Editing a scheduled assignment.",
+                    ])}
+              </p>
+            )}
             {editor.operation === "set" && editor.slot === "department" && (
               <Field
                 label={L(["目标部门", "Department"])}
@@ -2325,6 +2023,7 @@ export function SalesAttribution({
                         if (event.key === "Enter") {
                           event.preventDefault();
                           patchEditor({
+                            skuCursors: [],
                             skuSearch: editor.skuSearchInput.trim(),
                           });
                         }
@@ -2335,7 +2034,10 @@ export function SalesAttribution({
                     variant="secondary"
                     disabled={fieldsDisabled || skuQuery.isFetching}
                     onClick={() =>
-                      patchEditor({ skuSearch: editor.skuSearchInput.trim() })
+                      patchEditor({
+                        skuCursors: [],
+                        skuSearch: editor.skuSearchInput.trim(),
+                      })
                     }
                   >
                     {L(["查询 SKU", "Search SKUs"])}
@@ -2356,7 +2058,11 @@ export function SalesAttribution({
                       <InlineError error={skuQuery.error} />
                       <Button
                         variant="secondary"
-                        onClick={() => void skuQuery.refetch()}
+                        onClick={() =>
+                          skuCursor
+                            ? patchEditor({ skuCursors: [] })
+                            : void skuQuery.refetch()
+                        }
                       >
                         {L(["重试", "Retry"])}
                       </Button>
@@ -2411,13 +2117,41 @@ export function SalesAttribution({
                       })}
                     </fieldset>
                   )}
-                  {skuQuery.data?.nextCursor && (
-                    <p className={styles.scopeHint}>
-                      {L([
-                        "结果较多，请细化搜索。",
-                        "More results are available; refine your search.",
-                      ])}
-                    </p>
+                  {(skuCursor || skuQuery.data?.nextCursor) && (
+                    <div className={styles.filterActions}>
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          fieldsDisabled || !skuCursor || skuQuery.isFetching
+                        }
+                        onClick={() =>
+                          patchEditor({
+                            skuCursors: editor.skuCursors.slice(0, -1),
+                          })
+                        }
+                      >
+                        {L(["上一页", "Previous page"])}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          fieldsDisabled ||
+                          !skuQuery.data?.nextCursor ||
+                          skuQuery.isFetching ||
+                          skuQuery.isError
+                        }
+                        onClick={() =>
+                          patchEditor({
+                            skuCursors: [
+                              ...editor.skuCursors,
+                              skuQuery.data!.nextCursor!,
+                            ],
+                          })
+                        }
+                      >
+                        {L(["下一页", "Next page"])}
+                      </Button>
+                    </div>
                   )}
                 </div>
                 <div className={styles.conversionFields}>
@@ -2545,9 +2279,6 @@ export function SalesAttribution({
                 resubmitting={pendingKind === "preview"}
               />
             )}
-            {conflict?.error !== undefined && (
-              <InlineError error={conflict.error} />
-            )}
             {preview && (
               <section
                 className={styles.previewSection}
@@ -2562,8 +2293,8 @@ export function SalesAttribution({
                 </p>
                 <p className={styles.scopeHint}>
                   {L([
-                    `预览有效至 ${preview.expiresAt}`,
-                    `Preview valid until ${preview.expiresAt}`,
+                    `预览有效至 ${formatShanghai(preview.expiresAt, locale)}`,
+                    `Preview valid until ${formatShanghai(preview.expiresAt, locale)}`,
                   ])}
                 </p>
                 {preview.rows.length > 0 && (
@@ -2596,7 +2327,7 @@ export function SalesAttribution({
                                       : L(["冲突", "Conflict"])}
                               </StatusBadge>
                             </td>
-                            <td>{displayName(previewRow.subject)}</td>
+                            <td>{subjectDisplayName(previewRow.subject)}</td>
                             <td>{slotLabel(previewRow.slot, L)}</td>
                             <td>
                               {targetLabel(previewRow.before)} →{" "}
@@ -2622,8 +2353,8 @@ export function SalesAttribution({
                     <div className={styles.noticeBody}>
                       <p>
                         {L([
-                          "预览包含无法处理的冲突项，确认已停用。请跳过冲突项后重新预览，或取消并调整选择。",
-                          "The preview includes conflicts that cannot be applied, so confirmation is disabled. Skip conflicting items and preview again, or cancel and adjust your selection.",
+                          "请跳过冲突项后重新预览，或取消并调整选择。",
+                          "Skip conflicts and preview again, or cancel to change the selection.",
                         ])}
                       </p>
                     </div>
