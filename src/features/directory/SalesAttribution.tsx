@@ -597,11 +597,14 @@ function AttributionWorkspace({
       .filter(Boolean)
       .join(" · ");
   }
-  function subjectDisplayName(subject: Subject) {
+  function subjectDisplayName(subject: Subject, name?: string) {
     const entry = editor?.entries.find(
       (item) => subjectKey(item.subject) === subjectKey(subject),
     );
-    return itemLabel(subject, entry?.row);
+    return itemLabel(
+      subject,
+      entry && name ? { ...entry.row, name } : entry?.row,
+    );
   }
   function conflictFieldsFor(
     ed: EditorState,
@@ -620,6 +623,9 @@ function AttributionWorkspace({
         label: itemLabel(entry.subject, entry.row),
         serverValue: fresh
           ? [
+              fresh.row.name,
+              fresh.row.unit,
+              fresh.row.spec,
               targetLabel(fresh.currentTarget),
               fresh.period && formatEffective(fresh.period),
               L(["版本", "Version"]) + " " + fresh.version,
@@ -1080,6 +1086,15 @@ function AttributionWorkspace({
         return;
       }
       const fresh = editorEntryFor(latest, editor.slot);
+      if (fresh.row.sourceVersion !== entry.row.sourceVersion) {
+        setFormMessage(
+          L([
+            "商品来源已变化，请重新加载并核对品名、单位和规格。",
+            "Item data changed. Reload to check the name, unit and specification.",
+          ]),
+        );
+        return;
+      }
       if (
         editor.operation === "revoke" &&
         (!fresh.currentTarget ||
@@ -1244,7 +1259,18 @@ function AttributionWorkspace({
       {
         id: "basis",
         header: L(["未命中原因", "Reason"]),
-        cell: (row) => basisLabel(row.basis),
+        cell: (row) =>
+          row.pendingPeriods?.length ? (
+            <span className={styles.itemCell}>
+              {row.pendingPeriods.map((p) => (
+                <span key={p.day + p.basis}>
+                  {p.day} · {basisLabel(p.basis)} · {formatAmount(p.amount)}
+                </span>
+              ))}
+            </span>
+          ) : (
+            basisLabel(row.basis)
+          ),
       },
       {
         id: "kitchen",
@@ -1332,12 +1358,21 @@ function AttributionWorkspace({
                   {operationLabel(row.operation, L)}
                 </StatusBadge>
               )}{" "}
-              {row.slot ? slotLabel(row.slot, L) : "—"}
+              {row.slot ? slotLabel(row.slot, L) : "—"} · v{row.version}
+              {row.supersedesVersion &&
+                L([
+                  `（修订 v${row.supersedesVersion}）`,
+                  ` (revises v${row.supersedesVersion})`,
+                ])}
             </span>
             <span className={styles.cellMeta}>
               <span>{targetLabel(row.previousTarget ?? null)}</span>
               {" → "}
-              <span>{targetLabel(row.target)}</span>
+              <span>
+                {row.supersedesVersion && row.operation === "revoke"
+                  ? L(["按原排期回退", "Prior schedule restored"])
+                  : targetLabel(row.target)}
+              </span>
             </span>
           </span>
         ),
@@ -1367,9 +1402,21 @@ function AttributionWorkspace({
   }
   columns.push({
     id: "amount",
-    header: L(["影响金额", "Amount"]),
+    header:
+      view === "pending"
+        ? L(["待核金额（品项估计）", "Pending (item estimate)"])
+        : L(["品项金额估计", "Estimated item sales"]),
     align: "end",
-    cell: (row) => formatAmount(row.amount),
+    cell: (row) => (
+      <span className={styles.itemCell}>
+        {formatAmount(row.amount)}
+        {row.assignedAmount && row.assignedAmount !== "0" && (
+          <span className={styles.cellMeta}>
+            {L(["已归属", "Assigned"])} {formatAmount(row.assignedAmount)}
+          </span>
+        )}
+      </span>
+    ),
   });
   if (view !== "history") columns.push(...actionsColumn);
   const departmentSummaries =
@@ -1947,6 +1994,7 @@ function AttributionWorkspace({
                     onChange={(event) =>
                       patchEditor({
                         operation: event.currentTarget.value as Operation,
+                        periodMode: "correct",
                       })
                     }
                   >
@@ -1958,19 +2006,81 @@ function AttributionWorkspace({
                   </select>
                 </Field>
               )}
-            {editorEntry?.period?.scheduled && editorSingle && (
-              <p className={styles.scopeHint}>
-                {formatEffective(editorEntry.period)} ·{" "}
-                {editor.operation === "revoke"
-                  ? L([
-                      "撤销会清空该期间的归属。要恢复原归属，请重新设置。",
-                      "Revocation clears this period. Set the previous assignment explicitly to restore it.",
-                    ])
-                  : L([
-                      "正在编辑待生效的归属。",
-                      "Editing a scheduled assignment.",
+            {editorEntry?.period?.target && editorSingle && (
+              <>
+                <p className={styles.scopeHint}>
+                  {editorEntry.period.scheduled
+                    ? L(["待生效", "Scheduled"])
+                    : L(["生效中", "Current"])}{" "}
+                  · {formatEffective(editorEntry.period)}
+                </p>
+                {editor.operation === "set" &&
+                  !!editorEntry.period.version &&
+                  (editorEntry.period.effectiveFrom ||
+                    editorEntry.period.effectiveTo) && (
+                    <Field label={L(["变更范围", "Change scope"])}>
+                      <select
+                        disabled={fieldsDisabled}
+                        value={editor.periodMode ?? "correct"}
+                        onChange={(event) =>
+                          patchEditor({
+                            periodMode: event.currentTarget
+                              .value as NonNullable<EditorState["periodMode"]>,
+                          })
+                        }
+                      >
+                        <option value="correct">
+                          {L([
+                            "纠正该段，移出的日期按原排期回退",
+                            "Correct this period and restore prior assignments outside it",
+                          ])}
+                        </option>
+                        <option value="overlay">
+                          {L([
+                            "仅切换所填日期，保留其余日期",
+                            "Switch only the entered dates",
+                          ])}
+                        </option>
+                      </select>
+                    </Field>
+                  )}
+                {editor.operation === "revoke" &&
+                  !!editorEntry.period.version && (
+                    <Field label={L(["撤销范围", "Revocation scope"])}>
+                      <select
+                        disabled={fieldsDisabled}
+                        value={editor.periodMode ?? "correct"}
+                        onChange={(event) =>
+                          patchEditor({
+                            periodMode: event.currentTarget
+                              .value as NonNullable<EditorState["periodMode"]>,
+                          })
+                        }
+                      >
+                        <option value="correct">
+                          {L([
+                            "仅撤销该修订，按原排期回退",
+                            "Undo this revision and restore prior assignments",
+                          ])}
+                        </option>
+                        <option value="clearAll">
+                          {L([
+                            "清除全期归属，含历史和未来排期",
+                            "Clear all dates including past and future assignments",
+                          ])}
+                        </option>
+                      </select>
+                    </Field>
+                  )}
+                {editor.operation === "end" && (
+                  <p className={styles.scopeHint}>
+                    {L([
+                      "从所填日期起终止，含后续排期。",
+                      "End on the entered date, including later assignments.",
                     ])}
-              </p>
+                  </p>
+                )}
+              </>
             )}
             {editor.operation === "set" && editor.slot === "department" && (
               <Field
@@ -2306,7 +2416,7 @@ function AttributionWorkspace({
                           <th>{L(["对象", "Item"])}</th>
                           <th>{L(["字段", "Slot"])}</th>
                           <th>{L(["变更", "Change"])}</th>
-                          <th>{L(["影响金额", "Amount"])}</th>
+                          <th>{L(["品项金额估计", "Item estimate"])}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2327,14 +2437,53 @@ function AttributionWorkspace({
                                       : L(["冲突", "Conflict"])}
                               </StatusBadge>
                             </td>
-                            <td>{subjectDisplayName(previewRow.subject)}</td>
+                            <td>
+                              {subjectDisplayName(
+                                previewRow.subject,
+                                previewRow.name,
+                              )}
+                              {previewRow.unit && " · " + previewRow.unit}
+                              {previewRow.spec && " · " + previewRow.spec}
+                              {previewRow.sourceVersion &&
+                                previewRow.sourceVersion !==
+                                  prepared?.changes[index]?.sourceVersion && (
+                                  <p>
+                                    {L([
+                                      "商品来源已变化，请重载列表后核对。",
+                                      "Item data changed. Reload the list and review it.",
+                                    ])}
+                                  </p>
+                                )}
+                            </td>
                             <td>{slotLabel(previewRow.slot, L)}</td>
                             <td>
-                              {targetLabel(previewRow.before)} →{" "}
-                              {targetLabel(previewRow.after)}
+                              {previewRow.segments?.length ? (
+                                previewRow.segments.map((s, i) => (
+                                  <p key={i}>
+                                    {!s.effectiveFrom && !s.effectiveTo
+                                      ? L(["全期", "All dates"])
+                                      : formatEffective(s)}{" "}
+                                    · {targetLabel(s.before)} →{" "}
+                                    {targetLabel(s.after)}
+                                  </p>
+                                ))
+                              ) : (
+                                <>
+                                  {targetLabel(previewRow.before)} →{" "}
+                                  {targetLabel(previewRow.after)}
+                                </>
+                              )}
                             </td>
                             <td className={styles.alignEnd}>
                               {formatAmount(previewRow.amount)}
+                              {previewRow.directAmount != null && (
+                                <p>
+                                  {L(["直接", "Direct"])}{" "}
+                                  {formatAmount(previewRow.directAmount)} ·{" "}
+                                  {L(["继承", "Inherited"])}{" "}
+                                  {formatAmount(previewRow.inheritedAmount)}
+                                </p>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -2344,8 +2493,8 @@ function AttributionWorkspace({
                 )}
                 <p className={styles.scopeHint}>
                   {L([
-                    "影响金额仅显示当前有权查看的范围。",
-                    "Affected amounts are shown only where you have access.",
+                    "仅估算所选范围内变更的品项金额，按销售行去重，未核对订单。",
+                    "Estimated item sales in the selected range. Each changed line is counted once, without order reconciliation.",
                   ])}
                 </p>
                 {preview.conflicts > 0 && (

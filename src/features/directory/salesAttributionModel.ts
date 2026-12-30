@@ -113,6 +113,7 @@ export interface EditorState {
   readonly title: string;
   readonly entries: EditorEntry[];
   readonly operation: Operation;
+  readonly periodMode?: "correct" | "overlay" | "clearAll";
   readonly targetChoice: string;
   readonly effectiveFrom: string;
   readonly effectiveTo: string;
@@ -131,6 +132,7 @@ export interface EditorState {
 export function fieldSnapshot(editor: EditorState): string {
   return JSON.stringify({
     operation: editor.operation,
+    periodMode: editor.periodMode,
     targetChoice: editor.targetChoice,
     effectiveFrom: editor.effectiveFrom,
     effectiveTo: editor.effectiveTo,
@@ -237,6 +239,25 @@ export function changesFor(ed: EditorState): AttributionChange[] {
       reason,
       expectedVersion: entry.version,
     } as AttributionChange;
+    if (entry.row.sourceVersion) change.sourceVersion = entry.row.sourceVersion;
+    const period = entry.period;
+    if (ed.operation === "revoke" && ed.periodMode === "clearAll") {
+      change.clearAll = true;
+    } else if (
+      period?.version &&
+      period.target &&
+      (ed.operation === "revoke" ||
+        (ed.operation === "set" &&
+          ed.mode !== "batch" &&
+          ed.periodMode !== "overlay" &&
+          (period.effectiveFrom || period.effectiveTo)))
+    ) {
+      change.sourcePeriod = {
+        version: period.version,
+        effectiveFrom: period.effectiveFrom,
+        effectiveTo: period.effectiveTo,
+      };
+    }
     if (ed.operation === "set") {
       if (ed.slot === "department") {
         change.target =
@@ -268,7 +289,7 @@ export function changesFor(ed: EditorState): AttributionChange[] {
       if (ed.effectiveTo) change.effectiveTo = ed.effectiveTo;
     } else if (ed.operation === "end") {
       change.effectiveFrom = ed.effectiveFrom;
-    } else if (entry.period?.scheduled) {
+    } else if (entry.period && !change.clearAll) {
       if (entry.period.effectiveFrom)
         change.effectiveFrom = entry.period.effectiveFrom;
       if (entry.period.effectiveTo)

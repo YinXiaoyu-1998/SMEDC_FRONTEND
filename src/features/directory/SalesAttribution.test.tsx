@@ -1555,6 +1555,7 @@ it("revokes only the scheduled SKU interval without reusing the department perio
     },
     skuVersion: 5,
     skuPeriod: {
+      version: 4,
       scheduled: true,
       effectiveFrom: "2027-03-01",
       effectiveTo: "2027-03-31",
@@ -1588,6 +1589,11 @@ it("revokes only the scheduled SKU interval without reusing the department perio
       operation: "revoke",
       slot: "sku",
       expectedVersion: 5,
+      sourcePeriod: {
+        version: 4,
+        effectiveFrom: "2027-03-01",
+        effectiveTo: "2027-03-31",
+      },
       reason: "计划有误",
       effectiveFrom: "2027-03-01",
       effectiveTo: "2027-03-31",
@@ -1671,4 +1677,133 @@ it("filters before paging and restarts from page one after a write", async () =>
   expect(calls.query.at(-1)?.cursor).toBeUndefined();
   expect(calls.query.at(-1)?.minAbsAmount).toBe("17.30");
   expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it("undoes only an active interval and shows the fallback and deduplicated estimate", async () => {
+  const period = {
+    version: 2,
+    effectiveFrom: "2026-12-21",
+    effectiveTo: "2027-01-31",
+  };
+  const row = makeRow({
+    subject: storeSubject(),
+    target: deptTarget(deptKitchen),
+    version: 3,
+    sourceVersion: "a".repeat(64),
+    unit: "份",
+    departmentPeriod: {
+      ...period,
+      scheduled: false,
+      target: deptTarget(deptKitchen),
+    },
+  });
+  const calls = stubSalesFetch({
+    query: () =>
+      jsonResponse({ rows: [row], canManage: true, nextCursor: null }),
+    preview: (body) =>
+      jsonResponse(
+        echoPreview(body, {
+          rows: [
+            {
+              subject: row.subject!,
+              slot: "department",
+              status: "replaced",
+              name: "卤蛋",
+              unit: "份",
+              before: row.target,
+              after: deptTarget(deptFront),
+              amount: "168",
+              directAmount: "8",
+              inheritedAmount: "160",
+              segments: [
+                {
+                  effectiveFrom: period.effectiveFrom,
+                  effectiveTo: period.effectiveTo,
+                  before: row.target,
+                  after: deptTarget(deptFront),
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  await screen.findByText("卤蛋");
+  const dialog = within(await openEditor("卤蛋"));
+  fireEvent.change(dialog.getByLabelText("操作"), {
+    target: { value: "revoke" },
+  });
+  expect(dialog.getByLabelText("撤销范围")).toHaveValue("correct");
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "撤销本段" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  expect(
+    await dialog.findByText(/2026-12-21 – 2027-01-31 · 后厨 → 前厅/),
+  ).toBeInTheDocument();
+  expect(dialog.getByText(/直接 8 元 · 继承 160 元/)).toBeInTheDocument();
+  expect(calls.preview[0]?.changes[0]).toMatchObject({
+    expectedVersion: 3,
+    sourceVersion: row.sourceVersion,
+    sourcePeriod: period,
+    effectiveFrom: period.effectiveFrom,
+    effectiveTo: period.effectiveTo,
+  });
+  expect(calls.confirm).toHaveLength(0);
+});
+
+it("shows the pending share separately and uses the fresh product label on a source conflict", async () => {
+  const row = makeRow({
+    subject: storeSubject(),
+    amount: "8",
+    assignedAmount: "160",
+    sourceVersion: "a".repeat(64),
+    pendingPeriods: [
+      { day: "2026-12-22", basis: "not_configured", amount: "8" },
+    ],
+  });
+  const calls = stubSalesFetch({
+    query: () =>
+      jsonResponse({ rows: [row], canManage: true, nextCursor: null }),
+    preview: (body) =>
+      jsonResponse(
+        echoPreview(body, {
+          conflicts: 1,
+          added: 0,
+          rows: [
+            {
+              subject: row.subject!,
+              slot: "department",
+              status: "conflict",
+              name: "牛排",
+              unit: "盘",
+              spec: "大份",
+              sourceVersion: "b".repeat(64),
+              before: null,
+              after: deptTarget(deptFront),
+              amount: null,
+            },
+          ],
+        }),
+      ),
+  });
+  renderAttribution();
+  expect(await screen.findByText("已归属 160 元")).toBeInTheDocument();
+  expect(
+    screen.getByText(/2026-12-22 · 未设置归属 · 8 元/),
+  ).toBeInTheDocument();
+  const dialog = within(await openEditor("卤蛋"));
+  fireEvent.change(dialog.getByLabelText("目标部门"), {
+    target: { value: deptFront },
+  });
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "归档" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  expect(await dialog.findByText(/牛排.*盘.*大份/)).toBeInTheDocument();
+  expect(dialog.getByText(/商品来源已变化/)).toBeInTheDocument();
+  expect(calls.preview[0]?.changes[0]?.sourceVersion).toBe(row.sourceVersion);
+  expect(calls.confirm).toHaveLength(0);
 });
