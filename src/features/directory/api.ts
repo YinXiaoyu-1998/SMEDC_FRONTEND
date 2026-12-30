@@ -11,6 +11,9 @@ import {
   directoryManageStoreResponseSchema,
   directoryManageDepartmentResponseSchema,
   directoryCheckDepartmentNameResponseSchema,
+  salesAttributionsQueryResponseSchema,
+  salesAttributionsPreviewResponseSchema,
+  salesAttributionsConfirmResponseSchema,
 } from "@/api/generated/contract";
 import type {
   DirectoryListDirectoryBody,
@@ -23,9 +26,16 @@ import type {
   DirectoryManageStoreBody,
   DirectoryManageDepartmentBody,
   DirectoryCheckDepartmentNameBody,
+  SalesAttributionsQueryBody,
+  SalesAttributionsPreviewBody,
+  SalesAttributionsConfirmBody,
 } from "@/api/generated/contract";
 
 export type DirectoryApiClient = { orgId: string; csrfToken: string };
+
+export function salesAttributionQueryKey(orgId: string, enterpriseKey: string) {
+  return ["sales-attributions", orgId, enterpriseKey] as const;
+}
 function post<T>(
   client: DirectoryApiClient,
   route: { path: string },
@@ -147,5 +157,43 @@ export const directoryApi = {
       webApiRoutes["directory.manageDepartment"],
       b,
       directoryManageDepartmentResponseSchema,
+    ),
+  salesAttributionQuery: (
+    c: DirectoryApiClient,
+    b: SalesAttributionsQueryBody,
+    signal?: AbortSignal,
+  ) =>
+    post(
+      c,
+      webApiRoutes["salesAttributions.query"],
+      b,
+      salesAttributionsQueryResponseSchema,
+      signal,
+      true,
+    ),
+  salesAttributionPreview: (
+    c: DirectoryApiClient,
+    b: SalesAttributionsPreviewBody,
+    signal?: AbortSignal,
+  ) =>
+    post(
+      c,
+      webApiRoutes["salesAttributions.preview"],
+      b,
+      salesAttributionsPreviewResponseSchema,
+      signal,
+      true,
+    ),
+  salesAttributionConfirm: (
+    c: DirectoryApiClient,
+    b: SalesAttributionsConfirmBody,
+  ) =>
+    post(
+      c,
+      webApiRoutes["salesAttributions.confirm"],
+      b,
+      salesAttributionsConfirmResponseSchema,
+      undefined,
+      true,
     ),
 };

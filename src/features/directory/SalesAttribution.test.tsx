@@ -1,0 +1,1500 @@
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type {
+  SalesAttributionsConfirmBody,
+  SalesAttributionsPreviewBody,
+  SalesAttributionsPreviewResponse,
+  SalesAttributionsQueryBody,
+  SalesAttributionsQueryResponse,
+} from "@/api/generated/contract";
+import { adminSession } from "@/test/fixtures";
+import { jsonResponse } from "@/test/http";
+import { renderApp } from "@/test/renderApp";
+import { SalesAttribution } from "./SalesAttribution";
+
+type Row = SalesAttributionsQueryResponse["rows"][number];
+type Subject = NonNullable<Row["subject"]>;
+type Target = NonNullable<Row["target"]>;
+
+const storeA = "11111111-1111-4111-8111-111111111111";
+const storeB = "22222222-2222-4222-8222-222222222222";
+const deptFront = "33333333-3333-4333-8333-333333333333";
+const deptKitchen = "44444444-4444-4444-8444-444444444444";
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+function futureIso() {
+  return new Date(Date.now() + 10 * 60_000).toISOString();
+}
+
+function standardSubject(id = "001"): Subject {
+  return {
+    source: "meituan",
+    code: id,
+    kind: "standard",
+    sku: `SKU-${id}`,
+    entryId: `entry-${id}`,
+  };
+}
+
+function storeSubject(storeId = storeA): Subject {
+  return {
+    source: "meituan",
+    code: "001",
+    storeId,
+    channel: "店内销售",
+    kind: "store",
+    spec: "标准",
+  };
+}
+
+function takeawaySubject(storeId = storeA): Subject {
+  return {
+    source: "meituan",
+    code: "001",
+    storeId,
+    spec: "大份",
+    kind: "takeaway",
+    channel: "美团外卖",
+  };
+}
+
+function kitchenSubject(storeId = storeA): Subject {
+  return {
+    source: "meituan",
+    code: "刀削面",
+    kind: "kitchen",
+    storeId,
+    channel: "店内销售",
+  };
+}
+
+function deptTarget(departmentId: string): Target {
+  return { kind: "department", departmentId };
+}
+
+const excludedTarget: Target = { kind: "excluded" };
+
+function storeSkuTarget(): Target {
+  return {
+    kind: "sku",
+    scope: "store",
+    sku: "SKU-S",
+    spu: "SPU-S",
+    spec: "串",
+  };
+}
+
+function enterpriseSkuTarget(): Target {
+  return {
+    kind: "sku",
+    scope: "enterprise",
+    sku: "SKU-E",
+    spu: "SPU-E",
+    entryId: "entry-9",
+  };
+}
+
+function makeRow(overrides: Partial<Row> = {}): Row {
+  return {
+    subject: standardSubject(),
+    name: "卤蛋",
+    storeName: "常营店",
+    target: null,
+    version: 0,
+    skuTarget: null,
+    skuVersion: 0,
+    departmentId: null,
+    basis: "missing_match",
+    amount: "128.50",
+    effectiveFrom: null,
+    effectiveTo: null,
+    source: "item_sales",
+    kitchen: null,
+    reason: null,
+    confirmedAt: null,
+    actorId: null,
+    ...overrides,
+  };
+}
+
+function directoryResponse(enterpriseKey = "enterprise-1") {
+  return {
+    enterpriseKey,
+    enterpriseName: enterpriseKey === "enterprise-2" ? "第二企业" : "示例企业",
+    stores: [
+      { storeId: storeA, name: "常营店", status: "confirmed", version: "1" },
+      { storeId: storeB, name: "通州店", status: "confirmed", version: "1" },
+    ],
+    departments: [
+      { departmentId: deptFront, name: "前厅", status: "active", version: "1" },
+      {
+        departmentId: deptKitchen,
+        name: "后厨",
+        status: "active",
+        version: "1",
+      },
+    ],
+  };
+}
+
+function makePreview(
+  overrides: Partial<SalesAttributionsPreviewResponse> = {},
+): SalesAttributionsPreviewResponse {
+  return {
+    previewRef: "preview-ref-1",
+    expectedVersions: [0],
+    expiresAt: futureIso(),
+    added: 0,
+    replaced: 0,
+    skipped: 0,
+    conflicts: 0,
+    rows: [],
+    ...overrides,
+  };
+}
+
+function echoPreview(
+  body: SalesAttributionsPreviewBody,
+  overrides: Partial<SalesAttributionsPreviewResponse> = {},
+): SalesAttributionsPreviewResponse {
+  return makePreview({
+    expectedVersions: body.changes.map((change) => change.expectedVersion),
+    added: body.changes.length,
+    rows: body.changes.map((change) => ({
+      subject: change.subject,
+      slot: change.slot,
+      status: "added",
+      before: null,
+      after: change.target ?? null,
+      amount: "128.50",
+    })),
+    ...overrides,
+  });
+}
+
+type DirectoryBody = { enterpriseKey?: string; management?: boolean };
+type QueryHandler = (
+  body: SalesAttributionsQueryBody,
+) => Response | Promise<Response>;
+type PreviewHandler = (
+  body: SalesAttributionsPreviewBody,
+) => Response | Promise<Response>;
+type ConfirmHandler = (
+  body: SalesAttributionsConfirmBody,
+) => Response | Promise<Response>;
+type DirectoryHandler = (body: DirectoryBody) => Response | Promise<Response>;
+
+function stubSalesFetch(
+  options: {
+    query?: QueryHandler;
+    preview?: PreviewHandler;
+    confirm?: ConfirmHandler;
+    directory?: DirectoryHandler;
+  } = {},
+) {
+  const calls = {
+    query: [] as SalesAttributionsQueryBody[],
+    preview: [] as SalesAttributionsPreviewBody[],
+    confirm: [] as SalesAttributionsConfirmBody[],
+    directory: [] as DirectoryBody[],
+  };
+  const query: QueryHandler =
+    options.query ??
+    (() => jsonResponse({ rows: [], canManage: true, nextCursor: null }));
+  const preview: PreviewHandler =
+    options.preview ?? ((body) => jsonResponse(echoPreview(body)));
+  const confirm: ConfirmHandler =
+    options.confirm ??
+    ((body) =>
+      jsonResponse({
+        receiptId: "receipt-1",
+        requestId: body.requestId,
+        applied: body.changes.length,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      }));
+  const directory: DirectoryHandler =
+    options.directory ?? (() => jsonResponse(directoryResponse()));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body =
+        init?.body === undefined
+          ? undefined
+          : (JSON.parse(String(init.body)) as unknown);
+      if (url.includes("/sales-attributions/query")) {
+        const parsed = body as SalesAttributionsQueryBody;
+        calls.query.push(parsed);
+        return await query(parsed);
+      }
+      if (url.includes("/sales-attributions/preview")) {
+        const parsed = body as SalesAttributionsPreviewBody;
+        calls.preview.push(parsed);
+        return await preview(parsed);
+      }
+      if (url.includes("/sales-attributions/confirm")) {
+        const parsed = body as SalesAttributionsConfirmBody;
+        calls.confirm.push(parsed);
+        return await confirm(parsed);
+      }
+      if (url.includes("/list_directory")) {
+        const parsed = (body ?? {}) as DirectoryBody;
+        calls.directory.push(parsed);
+        return await directory(parsed);
+      }
+      return jsonResponse({});
+    }),
+  );
+  return calls;
+}
+
+function renderAttribution(
+  props: {
+    enterpriseKey?: string;
+    canManage?: boolean;
+    onChanged?: () => void;
+  } = {},
+) {
+  const onChanged = props.onChanged ?? vi.fn();
+  return renderApp({
+    session: adminSession,
+    routes: [
+      {
+        path: "/",
+        element: (
+          <SalesAttribution
+            enterpriseKey={props.enterpriseKey ?? "enterprise-1"}
+            canManage={props.canManage ?? true}
+            onChanged={onChanged}
+          />
+        ),
+      },
+    ],
+  });
+}
+
+function rowOf(text: string): HTMLElement {
+  const element = screen.getByText(text);
+  const row = element.closest("tr");
+  if (!(row instanceof HTMLElement)) throw new Error(`row not found: ${text}`);
+  return row;
+}
+
+async function openEditor(
+  rowName: string,
+  action = "编辑归属",
+  dialog = "编辑部门归属",
+) {
+  fireEvent.click(within(rowOf(rowName)).getByRole("button", { name: action }));
+  return await screen.findByRole("dialog", { name: dialog });
+}
+
+it("bulk_scope_and_stale_preview", async () => {
+  const subject = storeSubject(storeA);
+  const initialRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: "常营店",
+    basis: "missing_department",
+    kitchen: "面档",
+    amount: "88.00",
+    version: 0,
+  });
+  let conflicted = false;
+  const latestRow = makeRow({
+    ...initialRow,
+    target: deptTarget(deptFront),
+    version: 1,
+  });
+  let previewCount = 0;
+  let confirmCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows:
+          body.view === "pending" ? [conflicted ? latestRow : initialRow] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) => {
+      previewCount += 1;
+      return jsonResponse(
+        echoPreview(body, {
+          previewRef: `preview-${previewCount}`,
+          added: 1,
+          rows: [
+            {
+              subject,
+              slot: "department",
+              status: "added",
+              before: null,
+              after: deptTarget(deptKitchen),
+              amount: "88.00",
+            },
+          ],
+        }),
+      );
+    },
+    confirm: (body) => {
+      confirmCount += 1;
+      if (confirmCount === 1) {
+        conflicted = true;
+        return jsonResponse(
+          { error: { code: "DIRECTORY_CONFLICT", message: "conflict" } },
+          409,
+        );
+      }
+      return jsonResponse({
+        receiptId: "receipt-2",
+        requestId: body.requestId,
+        applied: 1,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      });
+    },
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  expect(calls.query[0]).toMatchObject({
+    enterpriseKey: "enterprise-1",
+    view: "pending",
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: "常营店" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "通州店" }));
+  await waitFor(() =>
+    expect(
+      calls.query.some(
+        (call) =>
+          JSON.stringify(call.storeIds) === JSON.stringify([storeA, storeB]),
+      ),
+    ).toBe(true),
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "常营店" }));
+  const selectedId = storeB;
+  await waitFor(() =>
+    expect(calls.query.at(-1)?.storeIds).toEqual([selectedId]),
+  );
+  const dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "出品核定" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  const submittedStoreIds = calls.preview[0]?.storeIds;
+  expect(submittedStoreIds).toEqual([selectedId]);
+  expect(calls.preview[0]?.changes).toEqual([
+    {
+      subject,
+      operation: "set",
+      slot: "department",
+      target: { kind: "department", departmentId: deptKitchen },
+      reason: "出品核定",
+      expectedVersion: 0,
+    },
+  ]);
+  expect(calls.preview[0]?.from).toBeUndefined();
+  expect(calls.preview[0]?.to).toBeUndefined();
+  expect(await within(dialog).findByText(/新增 1/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/88\.00/)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "确认保存" }));
+  await waitFor(() => expect(calls.confirm).toHaveLength(1));
+  expect(calls.confirm[0]).toMatchObject({
+    enterpriseKey: "enterprise-1",
+    storeIds: [selectedId],
+    previewRef: "preview-1",
+    expectedVersions: [0],
+    changes: calls.preview[0]?.changes,
+  });
+  expect(calls.confirm[0]?.requestId).toMatch(uuidPattern);
+  const conflictTitle = await screen.findByText("版本冲突，草稿已保留");
+  const conflictPanel = conflictTitle.closest("section");
+  expect(conflictPanel).not.toBeNull();
+  expect(conflictPanel).toHaveTextContent("前厅");
+  expect(conflictPanel).toHaveTextContent("后厨");
+  expect(
+    within(dialog).getByRole("combobox", { name: "目标部门" }),
+  ).toHaveValue(deptKitchen);
+  fireEvent.click(
+    within(conflictPanel!).getByRole("button", {
+      name: "用我的改动重新提交",
+    }),
+  );
+  await waitFor(() => expect(calls.preview).toHaveLength(2));
+  expect(calls.preview[1]).toMatchObject({
+    storeIds: [selectedId],
+    changes: [
+      {
+        subject,
+        operation: "set",
+        slot: "department",
+        target: { kind: "department", departmentId: deptKitchen },
+        reason: "出品核定",
+        expectedVersion: 1,
+      },
+    ],
+  });
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole("button", { name: "确认保存" }),
+    ).toBeEnabled(),
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "确认保存" }));
+  await waitFor(() => expect(calls.confirm).toHaveLength(2));
+  expect(calls.confirm[1]).toMatchObject({
+    storeIds: [selectedId],
+    previewRef: "preview-2",
+    expectedVersions: [1],
+    changes: [
+      {
+        subject,
+        operation: "set",
+        slot: "department",
+        target: { kind: "department", departmentId: deptKitchen },
+        reason: "出品核定",
+        expectedVersion: 1,
+      },
+    ],
+  });
+  expect(calls.confirm[1]?.requestId).toMatch(uuidPattern);
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(onChanged).toHaveBeenCalledTimes(1);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "编辑部门归属" })).toBeNull(),
+  );
+});
+
+it("confirms department and SKU separately with their own versions and conversion", async () => {
+  const subject = takeawaySubject(storeA);
+  const takeawayRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: "常营店",
+    target: deptTarget(deptFront),
+    version: 2,
+    skuTarget: null,
+    skuVersion: 3,
+    departmentId: deptFront,
+    basis: "manual",
+    source: "meituan",
+    amount: "56.00",
+    effectiveFrom: "2026-12-01",
+    reason: "人工确认",
+    confirmedAt: "2026-12-29T08:00:00.000Z",
+    actorId: "admin-1",
+  });
+  const skuRows = [
+    makeRow({
+      subject: standardSubject("S"),
+      name: "羊肉串（门店）",
+      storeName: "常营店",
+      target: storeSkuTarget(),
+      version: 1,
+      skuTarget: null,
+      skuVersion: 0,
+      amount: "10.00",
+    }),
+    makeRow({
+      subject: standardSubject("E"),
+      name: "羊肉串（总部）",
+      storeName: null,
+      target: enterpriseSkuTarget(),
+      version: 1,
+      skuTarget: null,
+      skuVersion: 0,
+      amount: null,
+    }),
+  ];
+  let previewCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) => {
+      if (body.view === "takeaway")
+        return jsonResponse({
+          rows: [takeawayRow],
+          canManage: true,
+          nextCursor: null,
+        });
+      if (body.view === "skus")
+        return jsonResponse({
+          rows: skuRows,
+          canManage: true,
+          nextCursor: null,
+        });
+      return jsonResponse({ rows: [], canManage: true, nextCursor: null });
+    },
+    preview: (body) => {
+      previewCount += 1;
+      return jsonResponse(
+        echoPreview(body, { previewRef: `preview-${previewCount}` }),
+      );
+    },
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  fireEvent.click(screen.getByRole("button", { name: "外卖商品" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  await waitFor(() => expect(calls.query.at(-1)?.view).toBe("takeaway"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "常营店" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "通州店" }));
+  await waitFor(() =>
+    expect(calls.query.at(-1)?.storeIds).toEqual([storeA, storeB]),
+  );
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const departmentDialog = await openEditor("卤蛋", "部门归属");
+  expect(
+    within(departmentDialog).getByRole("combobox", { name: "目标部门" }),
+  ).toHaveValue(deptFront);
+  fireEvent.change(
+    within(departmentDialog).getByRole("combobox", { name: "目标部门" }),
+    { target: { value: deptKitchen } },
+  );
+  fireEvent.change(
+    within(departmentDialog).getByRole("textbox", { name: "变更原因" }),
+    { target: { value: "调整部门" } },
+  );
+  fireEvent.click(
+    within(departmentDialog).getByRole("button", { name: "预览变更" }),
+  );
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  expect(calls.preview[0]).toMatchObject({
+    storeIds: [storeA, storeB],
+    changes: [
+      {
+        subject,
+        operation: "set",
+        slot: "department",
+        target: { kind: "department", departmentId: deptKitchen },
+        reason: "调整部门",
+        expectedVersion: 2,
+      },
+    ],
+  });
+  fireEvent.click(
+    within(departmentDialog).getByRole("button", { name: "确认保存" }),
+  );
+  await waitFor(() => expect(calls.confirm).toHaveLength(1));
+  expect(calls.confirm[0]).toMatchObject({
+    storeIds: [storeA, storeB],
+    expectedVersions: [2],
+    previewRef: "preview-1",
+    changes: calls.preview[0]?.changes,
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "编辑部门归属" })).toBeNull(),
+  );
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const skuDialog = await openEditor("卤蛋", "SKU 关联", "编辑 SKU 关联");
+  await waitFor(() =>
+    expect(
+      calls.query.some(
+        (call) =>
+          call.view === "skus" &&
+          JSON.stringify(call.storeIds) === JSON.stringify([storeA]),
+      ),
+    ).toBe(true),
+  );
+  const skuSearch = within(skuDialog).getByRole("searchbox", {
+    name: "搜索 SKU",
+  });
+  fireEvent.change(skuSearch, { target: { value: "羊肉" } });
+  fireEvent.click(within(skuDialog).getByRole("button", { name: "查询 SKU" }));
+  await waitFor(() =>
+    expect(
+      calls.query.some(
+        (call) =>
+          call.view === "skus" &&
+          call.search === "羊肉" &&
+          JSON.stringify(call.storeIds) === JSON.stringify([storeA]),
+      ),
+    ).toBe(true),
+  );
+  const options = await within(skuDialog).findByRole("group", {
+    name: "选择 SKU",
+  });
+  expect(within(options).getByText("羊肉串（门店）")).toBeInTheDocument();
+  expect(within(options).getByText("羊肉串（总部）")).toBeInTheDocument();
+  fireEvent.click(
+    within(options).getByRole("radio", { name: /羊肉串（总部）/ }),
+  );
+  fireEvent.change(within(skuDialog).getByLabelText("换算分子"), {
+    target: { value: "10" },
+  });
+  fireEvent.change(
+    within(skuDialog).getByRole("textbox", { name: "变更原因" }),
+    { target: { value: "外卖换算" } },
+  );
+  fireEvent.click(within(skuDialog).getByRole("button", { name: "预览变更" }));
+  expect(
+    await within(skuDialog).findByText("请同时填写换算分子和换算分母"),
+  ).toBeInTheDocument();
+  expect(calls.preview).toHaveLength(1);
+  fireEvent.change(within(skuDialog).getByLabelText("换算分母"), {
+    target: { value: "1" },
+  });
+  fireEvent.click(within(skuDialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(2));
+  expect(calls.preview[1]).toMatchObject({
+    storeIds: [storeA, storeB],
+    changes: [
+      {
+        subject,
+        operation: "set",
+        slot: "sku",
+        target: {
+          kind: "sku",
+          scope: "enterprise",
+          sku: "SKU-E",
+          spu: "SPU-E",
+          entryId: "entry-9",
+          conversion: { numerator: 10, denominator: 1 },
+        },
+        reason: "外卖换算",
+        expectedVersion: 3,
+      },
+    ],
+  });
+  fireEvent.click(within(skuDialog).getByRole("button", { name: "确认保存" }));
+  await waitFor(() => expect(calls.confirm).toHaveLength(2));
+  expect(calls.confirm[1]).toMatchObject({
+    storeIds: [storeA, storeB],
+    previewRef: "preview-2",
+    expectedVersions: [3],
+    changes: calls.preview[1]?.changes,
+  });
+  expect(calls.confirm[0]?.changes[0]?.slot).toBe("department");
+  expect(calls.confirm[1]?.changes[0]?.slot).toBe("sku");
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(onChanged).toHaveBeenCalledTimes(2);
+});
+
+it("renders the five views with scoped search, pagination and department summaries", async () => {
+  const pendingRow = makeRow({
+    subject: storeSubject(storeA),
+    name: "待归属卤蛋",
+    storeName: "常营店",
+    basis: "missing_relation",
+    source: "店内销售",
+    kitchen: "面档",
+    amount: "12.00",
+  });
+  const productRow = makeRow({
+    subject: standardSubject(),
+    name: "商品卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 2,
+    departmentId: deptFront,
+    source: "dish_catalog",
+    effectiveFrom: "2026-12-01",
+    amount: "66.00",
+  });
+  const kitchenRow = makeRow({
+    subject: kitchenSubject(storeA),
+    name: "刀削面档口",
+    storeName: "常营店",
+    target: deptTarget(deptKitchen),
+    version: 1,
+    source: "item_sales",
+    kitchen: "刀削面",
+    amount: "100.00",
+    departments: [
+      { departmentId: deptFront, products: 5, amount: "60.00" },
+      { departmentId: deptKitchen, products: 2, amount: "40.00" },
+    ],
+  });
+  const takeawayRow = makeRow({
+    subject: takeawaySubject(storeA),
+    name: "外卖卤蛋",
+    storeName: "常营店",
+    target: deptTarget(deptFront),
+    version: 1,
+    skuTarget: storeSkuTarget(),
+    skuVersion: 1,
+    source: "meituan",
+    amount: "20.00",
+  });
+  const historyRow = makeRow({
+    subject: standardSubject(),
+    name: "历史卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    previousTarget: excludedTarget,
+    version: 3,
+    slot: "department",
+    operation: "set",
+    reason: "历史原因",
+    actorId: "admin-1",
+    confirmedAt: "2026-12-29T08:00:00.000Z",
+    effectiveFrom: "2026-12-01",
+    amount: "30.00",
+  });
+  const rowsByView: Record<string, Row[]> = {
+    pending: [pendingRow],
+    products: [productRow],
+    kitchens: [kitchenRow],
+    takeaway: [takeawayRow],
+    history: [historyRow],
+  };
+  const calls = stubSalesFetch({
+    query: (body) => {
+      if (body.search === "面")
+        return jsonResponse({
+          rows: [productRow],
+          canManage: true,
+          nextCursor: null,
+        });
+      if (body.cursor === "cursor-2")
+        return jsonResponse({
+          rows: [pendingRow],
+          canManage: true,
+          nextCursor: null,
+        });
+      return jsonResponse({
+        rows: rowsByView[body.view] ?? [],
+        canManage: true,
+        nextCursor: body.view === "pending" ? "cursor-2" : null,
+      });
+    },
+  });
+  renderAttribution();
+  expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
+  expect(screen.getByText("missing_relation")).toBeInTheDocument();
+  for (const [tab, expected, script] of [
+    ["菜品归属", "商品卤蛋", "products"],
+    ["出品部门", "刀削面档口", "kitchens"],
+    ["外卖商品", "外卖卤蛋", "takeaway"],
+    ["变更记录", "历史卤蛋", "history"],
+  ] as const) {
+    fireEvent.click(screen.getByRole("button", { name: tab }));
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    await waitFor(() => expect(calls.query.at(-1)?.view).toBe(script));
+  }
+  expect(screen.getByText("历史原因")).toBeInTheDocument();
+  expect(screen.getByText("admin-1")).toBeInTheDocument();
+  expect(screen.getByText("不参与部门产出")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "外卖商品" }));
+  expect(await screen.findByText("外卖卤蛋")).toBeInTheDocument();
+  expect(screen.getByText(/SKU-S/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "出品部门" }));
+  expect(await screen.findByText("刀削面档口")).toBeInTheDocument();
+  expect(screen.getAllByText("前厅").length).toBeGreaterThan(0);
+  expect(screen.getByText(/60\.00/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "待归属" }));
+  expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
+  const search = screen.getByRole("searchbox", { name: "搜索" });
+  fireEvent.change(search, { target: { value: "面" } });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() => expect(calls.query.at(-1)?.search).toBe("面"));
+  expect(await screen.findByText("商品卤蛋")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "清除条件" }));
+  await waitFor(() => expect(calls.query.at(-1)?.search).toBeUndefined());
+  expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await waitFor(() => expect(calls.query.at(-1)?.cursor).toBe("cursor-2"));
+  expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "上一页" }));
+  await waitFor(() => expect(calls.query.at(-1)?.cursor).toBeUndefined());
+  expect(await screen.findByText("待归属卤蛋")).toBeInTheDocument();
+});
+
+it("shows preview conflicts, skips them explicitly and reports partial success", async () => {
+  const subjectA = standardSubject("A");
+  const subjectB = standardSubject("B");
+  const subjectC = standardSubject("C");
+  const rowA = makeRow({
+    subject: subjectA,
+    name: "菜A",
+    storeName: null,
+    version: 0,
+  });
+  const rowB = makeRow({
+    subject: subjectB,
+    name: "菜B",
+    storeName: null,
+    version: 0,
+  });
+  const rowC = makeRow({
+    subject: subjectC,
+    name: "菜C",
+    storeName: null,
+    version: 0,
+  });
+  let previewCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [rowA, rowB, rowC] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) => {
+      previewCount += 1;
+      if (previewCount === 1)
+        return jsonResponse(
+          makePreview({
+            previewRef: "preview-conflict",
+            expectedVersions: body.changes.map(
+              (change) => change.expectedVersion,
+            ),
+            added: 1,
+            skipped: 1,
+            conflicts: 1,
+            rows: [
+              {
+                subject: subjectA,
+                slot: "department",
+                status: "added",
+                before: null,
+                after: deptTarget(deptKitchen),
+                amount: "10.00",
+              },
+              {
+                subject: subjectB,
+                slot: "department",
+                status: "conflict",
+                before: deptTarget(deptFront),
+                after: null,
+                amount: null,
+              },
+              {
+                subject: subjectC,
+                slot: "department",
+                status: "skipped",
+                before: deptTarget(deptKitchen),
+                after: deptTarget(deptKitchen),
+                amount: "30.00",
+              },
+            ],
+          }),
+        );
+      return jsonResponse(
+        makePreview({
+          previewRef: "preview-clean",
+          expectedVersions: body.changes.map(
+            (change) => change.expectedVersion,
+          ),
+          added: 1,
+          skipped: 1,
+          rows: [
+            {
+              subject: subjectA,
+              slot: "department",
+              status: "added",
+              before: null,
+              after: deptTarget(deptKitchen),
+              amount: "10.00",
+            },
+            {
+              subject: subjectC,
+              slot: "department",
+              status: "skipped",
+              before: deptTarget(deptKitchen),
+              after: deptTarget(deptKitchen),
+              amount: "30.00",
+            },
+          ],
+        }),
+      );
+    },
+    confirm: (body) =>
+      jsonResponse({
+        receiptId: "receipt-partial",
+        requestId: body.requestId,
+        applied: 1,
+        skipped: 1,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      }),
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("菜A")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择行 菜A" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择行 菜B" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择行 菜C" }));
+  expect(screen.getByText("已选 3 项")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "批量设置部门" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "批量设置部门归属",
+  });
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "统一核定" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  expect(calls.preview[0]?.changes.map((change) => change.subject)).toEqual([
+    subjectA,
+    subjectB,
+    subjectC,
+  ]);
+  expect(await within(dialog).findByText(/新增 1/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/冲突 1/)).toBeInTheDocument();
+  expect(
+    within(dialog).getByRole("button", { name: "确认保存" }),
+  ).toBeDisabled();
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: "跳过冲突项并重新预览",
+    }),
+  );
+  await waitFor(() => expect(calls.preview).toHaveLength(2));
+  expect(calls.preview[1]?.changes.map((change) => change.subject)).toEqual([
+    subjectA,
+    subjectC,
+  ]);
+  expect(await within(dialog).findByText(/冲突 0/)).toBeInTheDocument();
+  const confirm = within(dialog).getByRole("button", { name: "确认保存" });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  fireEvent.click(confirm);
+  await waitFor(() => expect(calls.confirm).toHaveLength(1));
+  expect(calls.confirm[0]?.changes.map((change) => change.subject)).toEqual([
+    subjectA,
+    subjectC,
+  ]);
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(screen.getByText(/跳过 1 项/)).toBeInTheDocument();
+  expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it("requires a fresh preview when the preview has expired", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 5,
+  });
+  let previewCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) => {
+      previewCount += 1;
+      return jsonResponse(
+        echoPreview(body, {
+          previewRef: `preview-${previewCount}`,
+          expiresAt:
+            previewCount === 1 ? "2000-01-01T00:00:00.000Z" : futureIso(),
+        }),
+      );
+    },
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "调整" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  expect(
+    await within(dialog).findByText("预览已过期，请重新预览后再确认。"),
+  ).toBeInTheDocument();
+  const again = within(dialog).getByRole("button", { name: "重新预览" });
+  expect(again).toBeEnabled();
+  fireEvent.click(again);
+  await waitFor(() => expect(calls.preview).toHaveLength(2));
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole("button", { name: "确认保存" }),
+    ).toBeEnabled(),
+  );
+  expect(calls.confirm).toHaveLength(0);
+});
+
+it("supports ending and revoking an existing attribution with its slot version", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 4,
+    effectiveFrom: "2026-12-01",
+  });
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  let dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "操作" }), {
+    target: { value: "end" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("生效开始日期"), {
+    target: { value: "2026-12-31" },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "停止适用" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  expect(calls.preview[0]?.changes).toEqual([
+    {
+      subject,
+      operation: "end",
+      slot: "department",
+      effectiveFrom: "2026-12-31",
+      reason: "停止适用",
+      expectedVersion: 4,
+    },
+  ]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "确认保存" }));
+  await waitFor(() => expect(calls.confirm).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "操作" }), {
+    target: { value: "revoke" },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "撤销错误归属" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await waitFor(() => expect(calls.preview).toHaveLength(2));
+  expect(calls.preview[1]?.changes).toEqual([
+    {
+      subject,
+      operation: "revoke",
+      slot: "department",
+      reason: "撤销错误归属",
+      expectedVersion: 4,
+    },
+  ]);
+});
+
+it("recovers a lost response by querying the receipt with requestId", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 1,
+  });
+  let confirmCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) => {
+      if (body.view === "receipt")
+        return jsonResponse({
+          rows: [],
+          canManage: true,
+          nextCursor: null,
+          receipt: {
+            receiptId: "receipt-found",
+            requestId: body.requestId,
+            applied: 1,
+            skipped: 0,
+            confirmedAt: "2026-12-30T06:00:00.000Z",
+          },
+        });
+      return jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      });
+    },
+    confirm: (body) => {
+      confirmCount += 1;
+      if (confirmCount === 1)
+        return jsonResponse(
+          { error: { code: "INTERNAL_ERROR", message: "lost" } },
+          500,
+        );
+      return jsonResponse({
+        receiptId: "receipt-retry",
+        requestId: body.requestId,
+        applied: 1,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      });
+    },
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "调整" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await within(dialog).findByRole("button", { name: "确认保存" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "确认保存" }));
+  expect(
+    await within(dialog).findByText("保存结果未知，请先查询回执。"),
+  ).toBeInTheDocument();
+  const confirmRequestId = calls.confirm[0]?.requestId;
+  expect(confirmRequestId).toMatch(uuidPattern);
+  expect(
+    within(dialog).getByText(new RegExp(confirmRequestId!)),
+  ).toBeInTheDocument();
+  expect(
+    within(dialog).getByRole("button", { name: "确认保存" }),
+  ).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "查询回执" }));
+  await waitFor(() =>
+    expect(
+      calls.query.some(
+        (call) =>
+          call.view === "receipt" && call.requestId === confirmRequestId,
+      ),
+    ).toBe(true),
+  );
+  const receiptQuery = calls.query.find((call) => call.view === "receipt");
+  expect(receiptQuery).toEqual({
+    enterpriseKey: "enterprise-1",
+    view: "receipt",
+    requestId: confirmRequestId,
+  });
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(screen.getByText(/receipt-found/)).toBeInTheDocument();
+  expect(onChanged).toHaveBeenCalledTimes(1);
+  expect(calls.confirm).toHaveLength(1);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("reuses the requestId after a receipt lookup reports not found", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 1,
+  });
+  let confirmCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) => {
+      if (body.view === "receipt")
+        return jsonResponse({
+          rows: [],
+          canManage: true,
+          nextCursor: null,
+          receipt: null,
+        });
+      return jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      });
+    },
+    confirm: (body) => {
+      confirmCount += 1;
+      if (confirmCount === 1)
+        return jsonResponse(
+          { error: { code: "INTERNAL_ERROR", message: "unknown" } },
+          503,
+        );
+      return jsonResponse({
+        receiptId: "receipt-retry",
+        requestId: body.requestId,
+        applied: 1,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      });
+    },
+  });
+  const onChanged = vi.fn();
+  renderAttribution({ onChanged });
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "调整" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  await within(dialog).findByRole("button", { name: "确认保存" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "确认保存" }));
+  await within(dialog).findByText("保存结果未知，请先查询回执。");
+  fireEvent.click(within(dialog).getByRole("button", { name: "查询回执" }));
+  expect(
+    await within(dialog).findByText("未找到该请求的回执，可以重新提交。"),
+  ).toBeInTheDocument();
+  const retry = within(dialog).getByRole("button", { name: "确认保存" });
+  await waitFor(() => expect(retry).toBeEnabled());
+  fireEvent.click(retry);
+  await waitFor(() => expect(calls.confirm).toHaveLength(2));
+  expect(calls.confirm[1]?.requestId).toBe(calls.confirm[0]?.requestId);
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(onChanged).toHaveBeenCalledTimes(1);
+});
+
+it("renders read-only and access-restricted states without pretending they are empty", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 1,
+  });
+  stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+  });
+  const first = renderAttribution({ canManage: false });
+  expect(
+    await screen.findByText("当前账号没有维护权限，只能查看归属资料。"),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "编辑归属" })).toBeNull();
+  expect(
+    within(screen.getByRole("table")).queryAllByRole("checkbox"),
+  ).toHaveLength(0);
+  first.unmount();
+  vi.unstubAllGlobals();
+  const calls = stubSalesFetch({
+    query: () =>
+      jsonResponse(
+        { error: { code: "DIRECTORY_ACCESS_DENIED", message: "denied" } },
+        403,
+      ),
+  });
+  renderAttribution();
+  expect(
+    await screen.findByText("当前账号无权查看该企业的菜品与出品归属。"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("当前筛选没有结果。")).toBeNull();
+  expect(calls.query.length).toBeGreaterThan(0);
+});
+
+it("applies server canManage=false and renders English labels", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 1,
+  });
+  localStorage.setItem("smedc-locale", "en");
+  stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: false,
+        nextCursor: null,
+      }),
+  });
+  renderAttribution();
+  expect(screen.getByRole("button", { name: "Pending" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Dish attribution" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      "This account has read-only access to attribution.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Edit attribution" })).toBeNull();
+});
+
+it("cancels without submitting and guards duplicate preview and confirm clicks", async () => {
+  const subject = standardSubject();
+  const productRow = makeRow({
+    subject,
+    name: "卤蛋",
+    storeName: null,
+    target: deptTarget(deptFront),
+    version: 2,
+  });
+  let resolvePreview!: (value: Response) => void;
+  let resolveConfirm!: (value: Response) => void;
+  let previewCount = 0;
+  let confirmCount = 0;
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows: body.view === "products" ? [productRow] : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) => {
+      previewCount += 1;
+      if (previewCount === 1)
+        return new Promise<Response>((resolve) => {
+          resolvePreview = resolve;
+        });
+      return jsonResponse(
+        echoPreview(body, { previewRef: `preview-${previewCount}` }),
+      );
+    },
+    confirm: () => {
+      confirmCount += 1;
+      return new Promise<Response>((resolve) => {
+        resolveConfirm = resolve;
+      });
+    },
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  let dialog = await openEditor("卤蛋");
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(calls.preview).toHaveLength(0);
+  expect(calls.confirm).toHaveLength(0);
+  dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  const discard = await screen.findByRole("dialog", {
+    name: "放弃未保存的归属修改？",
+  });
+  fireEvent.click(within(discard).getByRole("button", { name: "继续编辑" }));
+  expect(
+    within(dialog).getByRole("combobox", { name: "目标部门" }),
+  ).toHaveValue(deptKitchen);
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  const discardAgain = await screen.findByRole("dialog", {
+    name: "放弃未保存的归属修改？",
+  });
+  fireEvent.click(
+    within(discardAgain).getByRole("button", { name: "放弃修改" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(calls.preview).toHaveLength(0);
+  expect(calls.confirm).toHaveLength(0);
+  dialog = await openEditor("卤蛋");
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "目标部门" }), {
+    target: { value: deptKitchen },
+  });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
+    target: { value: "调整" },
+  });
+  const previewButton = within(dialog).getByRole("button", {
+    name: "预览变更",
+  });
+  fireEvent.click(previewButton);
+  fireEvent.click(previewButton);
+  await waitFor(() => expect(calls.preview).toHaveLength(1));
+  const previewBody = { ...calls.preview[0]! };
+  await act(async () => {
+    resolvePreview(
+      jsonResponse(echoPreview(previewBody, { previewRef: "preview-1" })),
+    );
+  });
+  const confirmButton = await within(dialog).findByRole("button", {
+    name: "确认保存",
+  });
+  fireEvent.click(confirmButton);
+  fireEvent.click(confirmButton);
+  await waitFor(() => expect(calls.confirm).toHaveLength(1));
+  expect(confirmButton).toHaveAttribute("aria-busy", "true");
+  expect(confirmButton).toHaveTextContent("确认保存");
+  const confirmBody = { ...calls.confirm[0]! };
+  await act(async () => {
+    resolveConfirm(
+      jsonResponse({
+        receiptId: "receipt-1",
+        requestId: confirmBody.requestId,
+        applied: 1,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      }),
+    );
+  });
+  expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+  expect(calls.confirm).toHaveLength(1);
+  expect(confirmCount).toBe(1);
+});
+
+it("validates the 31 store-day window and required drawer fields", async () => {
+  const pendingRow = makeRow({
+    subject: storeSubject(storeA),
+    name: "卤蛋",
+    storeName: "常营店",
+    basis: "missing_relation",
+    kitchen: "面档",
+    amount: "88.00",
+  });
+  const calls = stubSalesFetch({
+    query: () =>
+      jsonResponse({
+        rows: [pendingRow],
+        canManage: true,
+        nextCursor: null,
+      }),
+  });
+  renderAttribution();
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "常营店" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "通州店" }));
+  await waitFor(() => expect(calls.query.length).toBeGreaterThanOrEqual(3));
+  fireEvent.change(screen.getByLabelText("开始日期"), {
+    target: { value: "2026-12-01" },
+  });
+  fireEvent.change(screen.getByLabelText("结束日期"), {
+    target: { value: "2026-12-16" },
+  });
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("32 店日");
+  expect(alert).toHaveTextContent("31 店日");
+  expect(calls.query.some((call) => call.from === "2026-12-01")).toBe(false);
+  fireEvent.change(screen.getByLabelText("结束日期"), {
+    target: { value: "2026-12-15" },
+  });
+  await waitFor(() =>
+    expect(
+      calls.query.some(
+        (call) => call.from === "2026-12-01" && call.to === "2026-12-15",
+      ),
+    ).toBe(true),
+  );
+  const last = calls.query.at(-1);
+  expect(last?.storeIds).toEqual([storeA, storeB]);
+  expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  const dialog = await openEditor("卤蛋");
+  fireEvent.click(within(dialog).getByRole("button", { name: "预览变更" }));
+  expect(
+    (await within(dialog).findAllByText("请选择部门")).length,
+  ).toBeGreaterThan(0);
+  expect(await within(dialog).findByText("请填写变更原因")).toBeInTheDocument();
+  expect(calls.preview).toHaveLength(0);
+});
