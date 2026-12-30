@@ -521,6 +521,7 @@ it("confirms department and SKU separately with their own versions and conversio
       name: "羊肉串（门店）",
       storeName: "常营店",
       target: storeSkuTarget(),
+      targetVersion: "b".repeat(64),
       version: 1,
       skuTarget: null,
       skuVersion: 0,
@@ -531,6 +532,7 @@ it("confirms department and SKU separately with their own versions and conversio
       name: "羊肉串（总部）",
       storeName: null,
       target: enterpriseSkuTarget(),
+      targetVersion: "c".repeat(64),
       version: 1,
       skuTarget: null,
       skuVersion: 0,
@@ -622,6 +624,7 @@ it("confirms department and SKU separately with their own versions and conversio
       calls.query.some(
         (call) =>
           call.view === "skus" &&
+          call.includeDetails === true &&
           JSON.stringify(call.storeIds) === JSON.stringify([storeA]),
       ),
     ).toBe(true),
@@ -683,6 +686,7 @@ it("confirms department and SKU separately with their own versions and conversio
         },
         reason: "外卖换算",
         expectedVersion: 3,
+        targetVersion: "c".repeat(64),
       },
     ],
   });
@@ -699,6 +703,149 @@ it("confirms department and SKU separately with their own versions and conversio
   expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
   expect(onChanged).toHaveBeenCalledTimes(2);
 });
+
+it.each(["before-preview", "before-confirm"] as const)(
+  "keeps the chosen SKU identity across searches and blocks a swap %s",
+  async (when) => {
+    const takeaway = makeRow({
+      subject: takeawaySubject(),
+      name: "外卖卤蛋",
+      sourceVersion: "a".repeat(64),
+      skuVersion: 3,
+    });
+    const target = storeSkuTarget();
+    const original = {
+      target,
+      targetVersion: "b".repeat(64),
+      name: "门店卤蛋",
+      unit: "枚",
+      spec: "单枚",
+    };
+    const replacement = {
+      ...original,
+      targetVersion: "c".repeat(64),
+      name: "门店牛排",
+      unit: "块",
+      spec: "200 克",
+    };
+    let replaced = false;
+    const calls = stubSalesFetch({
+      query: (body) =>
+        jsonResponse({
+          rows:
+            body.view === "takeaway"
+              ? [takeaway]
+              : body.view === "skus"
+                ? [makeRow(replaced ? replacement : original)]
+                : [],
+          canManage: true,
+          nextCursor:
+            body.view === "skus" && !body.cursor && !body.search
+              ? "next"
+              : null,
+        }),
+      preview: (body) => {
+        if (
+          !replaced ||
+          body.changes[0]?.targetVersion === replacement.targetVersion
+        )
+          return jsonResponse(echoPreview(body));
+        return jsonResponse(
+          echoPreview(body, {
+            added: 0,
+            conflicts: 1,
+            rows: [
+              {
+                subject: takeaway.subject!,
+                slot: "sku",
+                status: "conflict",
+                before: null,
+                after: null,
+                amount: null,
+                currentTarget: replacement,
+              },
+            ],
+          }),
+        );
+      },
+      confirm: (body) =>
+        body.changes[0]?.targetVersion === original.targetVersion
+          ? jsonResponse(
+              {
+                error: {
+                  code: "DIRECTORY_CONFLICT",
+                  message: "Target changed",
+                },
+              },
+              409,
+            )
+          : jsonResponse({
+              receiptId: "receipt-1",
+              requestId: body.requestId,
+              applied: 1,
+              skipped: 0,
+              confirmedAt: "2026-12-30T06:00:00.000Z",
+            }),
+    });
+    renderAttribution();
+    fireEvent.click(screen.getByRole("button", { name: "外卖商品" }));
+    await screen.findByText("外卖卤蛋");
+    const dialog = within(
+      await openEditor("外卖卤蛋", "SKU 关联", "编辑 SKU 关联"),
+    );
+    fireEvent.click(await dialog.findByRole("radio", { name: /门店卤蛋.*枚/ }));
+    fireEvent.change(dialog.getByRole("textbox", { name: "变更原因" }), {
+      target: { value: "核对关联" },
+    });
+    if (when === "before-preview") {
+      replaced = true;
+      fireEvent.click(dialog.getByRole("button", { name: "下一页" }));
+      expect(
+        await dialog.findByRole("radio", { name: /门店牛排/ }),
+      ).not.toBeChecked();
+      fireEvent.change(dialog.getByRole("searchbox", { name: "搜索 SKU" }), {
+        target: { value: "新搜索" },
+      });
+      fireEvent.click(dialog.getByRole("button", { name: "查询 SKU" }));
+      expect(
+        await dialog.findByRole("radio", { name: /门店牛排/ }),
+      ).not.toBeChecked();
+    }
+    fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+    await waitFor(() =>
+      expect(calls.preview[0]?.changes[0]).toMatchObject({
+        sourceVersion: takeaway.sourceVersion,
+        targetVersion: original.targetVersion,
+        expectedVersion: 3,
+      }),
+    );
+    if (when === "before-confirm") {
+      const confirm = await dialog.findByRole("button", { name: "确认保存" });
+      replaced = true;
+      fireEvent.click(confirm);
+    }
+    expect(
+      await dialog.findByText(/原选目标.*门店卤蛋.*单位 枚.*规格 单枚/),
+    ).toBeInTheDocument();
+    expect(
+      dialog.getByText(/当前候选.*门店牛排.*单位 块.*规格 200 克/),
+    ).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "确认保存" })).toBeDisabled();
+    expect(calls.confirm).toHaveLength(when === "before-preview" ? 0 : 1);
+    fireEvent.click(await dialog.findByRole("radio", { name: /门店牛排/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+    await waitFor(() =>
+      expect(calls.preview.at(-1)?.changes[0]?.targetVersion).toBe(
+        replacement.targetVersion,
+      ),
+    );
+    fireEvent.click(await dialog.findByRole("button", { name: "确认保存" }));
+    expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
+    expect(calls.confirm.at(-1)?.changes).toEqual(
+      calls.preview.at(-1)?.changes,
+    );
+  },
+);
 
 it("renders the five views with scoped search, pagination and department summaries", async () => {
   const pendingRow = makeRow({
@@ -803,6 +950,9 @@ it("renders the five views with scoped search, pagination and department summari
     expect(await screen.findByText(expected)).toBeInTheDocument();
     await waitFor(() => expect(calls.query.at(-1)?.view).toBe(script));
   }
+  expect(
+    screen.getByRole("columnheader", { name: "直接品项金额" }),
+  ).toBeInTheDocument();
   expect(screen.getByText("历史原因")).toBeInTheDocument();
   expect(screen.getByText("admin-1")).toBeInTheDocument();
   expect(screen.getByText("不参与部门产出")).toBeInTheDocument();
@@ -1059,7 +1209,7 @@ it("requires a fresh preview when the preview has expired", async () => {
   expect(calls.confirm).toHaveLength(0);
 });
 
-it("supports ending and revoking an existing attribution with its slot version", async () => {
+it("ends or explicitly clears an existing attribution with its slot version", async () => {
   const subject = standardSubject();
   const productRow = makeRow({
     subject,
@@ -1110,6 +1260,9 @@ it("supports ending and revoking an existing attribution with its slot version",
   fireEvent.change(within(dialog).getByRole("combobox", { name: "操作" }), {
     target: { value: "revoke" },
   });
+  fireEvent.change(within(dialog).getByLabelText("撤销范围"), {
+    target: { value: "clearAll" },
+  });
   fireEvent.change(within(dialog).getByRole("textbox", { name: "变更原因" }), {
     target: { value: "撤销错误归属" },
   });
@@ -1119,6 +1272,7 @@ it("supports ending and revoking an existing attribution with its slot version",
     {
       subject,
       operation: "revoke",
+      clearAll: true,
       slot: "department",
       reason: "撤销错误归属",
       expectedVersion: 4,
@@ -1224,6 +1378,7 @@ it("recovers a lost response by querying the receipt with requestId", async () =
   expect(receiptQuery).toEqual({
     enterpriseKey: "enterprise-1",
     view: "receipt",
+    includeDetails: true,
     requestId: confirmRequestId,
   });
   expect(await screen.findByText(/已应用 1 项/)).toBeInTheDocument();
@@ -1574,6 +1729,14 @@ it("revokes only the scheduled SKU interval without reusing the department perio
   fireEvent.click(screen.getByRole("button", { name: "外卖商品" }));
   await screen.findByText("卤蛋");
   const dialog = within(await openEditor("卤蛋", "SKU 关联", "编辑 SKU 关联"));
+  expect(dialog.getByLabelText("生效开始日期")).toHaveValue("");
+  expect(
+    dialog.getByText(/待生效.*SKU SKU-S.*2027-03-01 – 2027-03-31/),
+  ).toBeInTheDocument();
+  fireEvent.change(dialog.getByLabelText("变更范围"), {
+    target: { value: "correct" },
+  });
+  expect(dialog.getByLabelText("修订版本")).toHaveValue("4");
   expect(dialog.getByLabelText("生效开始日期")).toHaveValue("2027-03-01");
   fireEvent.change(dialog.getByLabelText("操作"), {
     target: { value: "revoke" },
@@ -1599,6 +1762,234 @@ it("revokes only the scheduled SKU interval without reusing the department perio
       effectiveTo: "2027-03-31",
     },
   ]);
+});
+
+it("selects the still-effective January revision after revoking February", async () => {
+  const legacy = {
+    version: 0,
+    target: deptTarget(deptFront),
+    effectiveFrom: null,
+    effectiveTo: null,
+    scheduled: false,
+    segments: [
+      { effectiveFrom: null, effectiveTo: "2026-12-31" },
+      { effectiveFrom: "2027-03-01", effectiveTo: null },
+    ],
+  };
+  const january = {
+    version: 1,
+    target: deptTarget(deptKitchen),
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-01-31",
+    scheduled: true,
+    segments: [{ effectiveFrom: "2027-01-01", effectiveTo: "2027-01-31" }],
+  };
+  const february = {
+    version: 2,
+    target: excludedTarget,
+    effectiveFrom: "2027-02-01",
+    effectiveTo: "2027-02-28",
+    scheduled: true,
+    segments: [{ effectiveFrom: "2027-02-01", effectiveTo: "2027-02-28" }],
+  };
+  const revisions = [legacy, january, february];
+  let current = revisions;
+  let version = 2;
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows:
+          body.view === "products"
+            ? [
+                makeRow({
+                  version,
+                  target: legacy.target,
+                  departmentPeriod: {
+                    version: legacy.version,
+                    effectiveFrom: null,
+                    effectiveTo: null,
+                    target: legacy.target,
+                    scheduled: false,
+                  },
+                  departmentPeriods: current,
+                }),
+              ]
+            : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) => {
+      const selected = current.find(
+        (period) => period.version === body.changes[0]?.sourcePeriod?.version,
+      );
+      if (!selected) throw new Error("missing selected revision");
+      return jsonResponse(
+        echoPreview(body, {
+          rows: [
+            {
+              subject: body.changes[0]!.subject,
+              slot: "department",
+              status: "replaced",
+              before: selected.target,
+              after: legacy.target,
+              amount: "8",
+              segments: selected.segments.map((segment) => ({
+                ...segment,
+                before: selected.target,
+                after: legacy.target,
+              })),
+            },
+          ],
+        }),
+      );
+    },
+    confirm: (body) => {
+      version += 1;
+      current = current.filter(
+        (period) => period.version !== body.changes[0]?.sourcePeriod?.version,
+      );
+      return jsonResponse({
+        receiptId: "receipt-1",
+        requestId: body.requestId,
+        applied: 1,
+        skipped: 0,
+        confirmedAt: "2026-12-30T06:00:00.000Z",
+      });
+    },
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  await screen.findByText("卤蛋");
+  for (const period of [february, january]) {
+    const expectedVersion = version;
+    const dialog = within(await openEditor("卤蛋"));
+    expect(
+      dialog.getByText(/待生效.*后厨.*2027-01-01 – 2027-01-31/),
+    ).toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText("操作"), {
+      target: { value: "revoke" },
+    });
+    const revision = dialog.getByLabelText("修订版本");
+    expect(
+      within(revision).queryByRole("option", { name: /原目录归属/ }),
+    ).toBeNull();
+    if (period.version === january.version)
+      expect(
+        within(revision).queryByRole("option", { name: /2027-02-01/ }),
+      ).toBeNull();
+    fireEvent.change(revision, { target: { value: String(period.version) } });
+    fireEvent.change(dialog.getByLabelText("变更原因"), {
+      target: { value: "调整排期" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+    const confirm = await dialog.findByRole("button", { name: "确认保存" });
+    expect(calls.preview.at(-1)?.changes[0]).toMatchObject({
+      expectedVersion,
+      sourcePeriod: {
+        version: period.version,
+        effectiveFrom: period.effectiveFrom,
+        effectiveTo: period.effectiveTo,
+      },
+      effectiveFrom: period.effectiveFrom,
+      effectiveTo: period.effectiveTo,
+    });
+    expect(
+      dialog.getByText(
+        new RegExp(`${period.effectiveFrom} – ${period.effectiveTo}.*→ 前厅`),
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("卤蛋")).toBeInTheDocument();
+  }
+  expect(current.map((period) => period.version)).toEqual([0]);
+  expect(calls.confirm).toHaveLength(2);
+});
+
+it("requires an explicit all-dates clear or dated end for a version-zero assignment", async () => {
+  const target = deptTarget(deptFront);
+  const period = {
+    version: 0,
+    effectiveFrom: null,
+    effectiveTo: null,
+    target,
+    scheduled: false,
+    segments: [{ effectiveFrom: null, effectiveTo: null }],
+  };
+  const calls = stubSalesFetch({
+    query: (body) =>
+      jsonResponse({
+        rows:
+          body.view === "products"
+            ? [makeRow({ target, departmentPeriods: [period] })]
+            : [],
+        canManage: true,
+        nextCursor: null,
+      }),
+    preview: (body) =>
+      jsonResponse(
+        echoPreview(body, {
+          rows: [
+            {
+              subject: body.changes[0]!.subject,
+              slot: "department",
+              status: "replaced",
+              before: target,
+              after: null,
+              amount: null,
+              segments: [
+                {
+                  before: target,
+                  after: null,
+                  effectiveFrom: null,
+                  effectiveTo: null,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+  });
+  renderAttribution();
+  fireEvent.click(screen.getByRole("button", { name: "菜品归属" }));
+  await screen.findByText("卤蛋");
+  const dialog = within(await openEditor("卤蛋"));
+  fireEvent.change(dialog.getByLabelText("操作"), { target: { value: "end" } });
+  expect(dialog.getByLabelText("生效开始日期")).toHaveValue("");
+  fireEvent.change(dialog.getByLabelText("生效开始日期"), {
+    target: { value: "2027-01-01" },
+  });
+  fireEvent.change(dialog.getByLabelText("变更原因"), {
+    target: { value: "调整默认" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  await dialog.findByRole("button", { name: "确认保存" });
+  expect(calls.preview[0]?.changes[0]).toEqual({
+    subject: standardSubject(),
+    operation: "end",
+    slot: "department",
+    effectiveFrom: "2027-01-01",
+    expectedVersion: 0,
+    reason: "调整默认",
+  });
+  fireEvent.change(dialog.getByLabelText("操作"), {
+    target: { value: "revoke" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  expect(calls.preview).toHaveLength(1);
+  fireEvent.change(dialog.getByLabelText("撤销范围"), {
+    target: { value: "clearAll" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
+  expect(await dialog.findByText(/全期.*前厅 →/)).toBeInTheDocument();
+  expect(calls.preview[1]?.changes[0]).toEqual({
+    subject: standardSubject(),
+    operation: "revoke",
+    slot: "department",
+    expectedVersion: 0,
+    clearAll: true,
+    reason: "调整默认",
+  });
 });
 
 it("drops the editor and preview when read access is revoked", async () => {
@@ -1685,6 +2076,10 @@ it("undoes only an active interval and shows the fallback and deduplicated estim
     effectiveFrom: "2026-12-21",
     effectiveTo: "2027-01-31",
   };
+  const segments = [
+    { effectiveFrom: "2026-12-21", effectiveTo: "2026-12-31" },
+    { effectiveFrom: "2027-01-16", effectiveTo: "2027-01-31" },
+  ];
   const row = makeRow({
     subject: storeSubject(),
     target: deptTarget(deptKitchen),
@@ -1696,6 +2091,14 @@ it("undoes only an active interval and shows the fallback and deduplicated estim
       scheduled: false,
       target: deptTarget(deptKitchen),
     },
+    departmentPeriods: [
+      {
+        ...period,
+        scheduled: false,
+        target: deptTarget(deptKitchen),
+        segments,
+      },
+    ],
   });
   const calls = stubSalesFetch({
     query: () =>
@@ -1715,14 +2118,11 @@ it("undoes only an active interval and shows the fallback and deduplicated estim
               amount: "168",
               directAmount: "8",
               inheritedAmount: "160",
-              segments: [
-                {
-                  effectiveFrom: period.effectiveFrom,
-                  effectiveTo: period.effectiveTo,
-                  before: row.target,
-                  after: deptTarget(deptFront),
-                },
-              ],
+              segments: segments.map((segment) => ({
+                ...segment,
+                before: row.target,
+                after: deptTarget(deptFront),
+              })),
             },
           ],
         }),
@@ -1741,7 +2141,10 @@ it("undoes only an active interval and shows the fallback and deduplicated estim
   });
   fireEvent.click(dialog.getByRole("button", { name: "预览变更" }));
   expect(
-    await dialog.findByText(/2026-12-21 – 2027-01-31 · 后厨 → 前厅/),
+    await dialog.findByText(/2026-12-21 – 2026-12-31 · 后厨 → 前厅/),
+  ).toBeInTheDocument();
+  expect(
+    dialog.getByText(/2027-01-16 – 2027-01-31 · 后厨 → 前厅/),
   ).toBeInTheDocument();
   expect(dialog.getByText(/直接 8 元 · 继承 160 元/)).toBeInTheDocument();
   expect(calls.preview[0]?.changes[0]).toMatchObject({

@@ -9,13 +9,15 @@ import {
   type Translator,
   type EditorEntry,
   type EditorState,
+  type SkuChoice,
+  type Period,
   EXCLUDED_CHOICE,
   subjectKey,
-  targetKey,
   rowIdentity,
   inclusiveDays,
   isIsoDate,
   editorEntryFor,
+  selectedPeriod,
   fieldSnapshot,
   changesFor,
   validateEditor,
@@ -80,7 +82,8 @@ function hasExpired(expiresAt: string) {
 }
 
 function operationLabel(operation: Operation, L: Translator): string {
-  if (operation === "end") return L(["终止生效", "End attribution"]);
+  if (operation === "end")
+    return L(["从指定日期终止", "End on a specified date"]);
   if (operation === "revoke") return L(["撤销归属", "Revoke attribution"]);
   return L(["设置归属", "Set attribution"]);
 }
@@ -279,6 +282,7 @@ function AttributionWorkspace({
   const queryBody: SalesAttributionsQueryBody = {
     enterpriseKey,
     view,
+    includeDetails: true,
     ...scope,
     ...(search !== "" ? { search } : {}),
     ...(minimum ? { minAbsAmount: minimum } : {}),
@@ -413,6 +417,7 @@ function AttributionWorkspace({
         {
           enterpriseKey,
           view: "skus",
+          includeDetails: true,
           storeIds: [skuStoreId],
           ...(skuCursor ? { cursor: skuCursor } : {}),
           ...(skuEditor && skuEditor.skuSearch !== ""
@@ -490,6 +495,34 @@ function AttributionWorkspace({
         ]),
       );
     return parts.join(" · ");
+  }
+  function skuDetails({
+    target,
+    unit,
+    spec,
+  }: {
+    target: Target;
+    unit: string | null;
+    spec: string | null;
+  }) {
+    return [
+      targetLabel(target),
+      target.kind === "sku" && `SPU ${target.spu}`,
+      target.kind === "sku" &&
+        target.entryId &&
+        L([`条目 ${target.entryId}`, `Entry ${target.entryId}`]),
+      unit && L([`单位 ${unit}`, `Unit ${unit}`]),
+      spec &&
+        (target.kind !== "sku" || spec !== target.spec) &&
+        L([`规格 ${spec}`, `Spec ${spec}`]),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  function skuChoiceLabel(
+    choice: Omit<SkuChoice, "target"> & { target: Target },
+  ) {
+    return `${choice.name} · ${skuDetails(choice)}`;
   }
   function subjectKindLabel(subject: Subject): string {
     if (subject.kind === "standard")
@@ -574,6 +607,23 @@ function AttributionWorkspace({
     if (!row.effectiveFrom && !row.effectiveTo) return "—";
     return `${row.effectiveFrom ?? "—"} – ${row.effectiveTo ?? "—"}`;
   }
+  function formatCoverage(range: Period["segments"][number]) {
+    if (!range.effectiveFrom && !range.effectiveTo)
+      return L(["全期", "All dates"]);
+    return `${range.effectiveFrom ?? L(["最早", "Earliest"])} – ${range.effectiveTo ?? L(["以后", "Onward"])}`;
+  }
+  function periodLabel(period: Period) {
+    return [
+      period.version === 0
+        ? L(["原目录归属", "Original catalog"])
+        : `v${period.version}`,
+      period.scheduled && L(["待生效", "Scheduled"]),
+      targetLabel(period.target),
+      period.segments.map(formatCoverage).join(" / "),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   function fieldIssues(editor: EditorState) {
     return validateEditor(editor, activeDepartments, L);
   }
@@ -627,7 +677,7 @@ function AttributionWorkspace({
               fresh.row.unit,
               fresh.row.spec,
               targetLabel(fresh.currentTarget),
-              fresh.period && formatEffective(fresh.period),
+              ...fresh.periods.map(periodLabel),
               L(["版本", "Version"]) + " " + fresh.version,
             ]
               .filter(Boolean)
@@ -666,6 +716,7 @@ function AttributionWorkspace({
           enterpriseKey,
           ...state.scope,
           view,
+          includeDetails: true,
           subjects,
           limit: 100,
         });
@@ -726,6 +777,8 @@ function AttributionWorkspace({
       };
       const preview = await directoryApi.salesAttributionPreview(client, body);
       if (!activeRef.current || seq !== operationSeq.current) return;
+      if (preview.rows.some((row) => row.currentTarget !== undefined))
+        void skuQuery.refetch();
       setPrepared({
         preview,
         changes,
@@ -760,6 +813,7 @@ function AttributionWorkspace({
     setFormMessage(null);
     drawerTrigger.current = viewTabRefs.current[view] ?? null;
     onChanged();
+    if (!cursor) void listQuery.refetch({ cancelRefetch: false });
   }
   async function runConfirm(ed: EditorState, state: PreparedState) {
     if (busyRef.current) return;
@@ -803,6 +857,27 @@ function AttributionWorkspace({
       ) {
         setPrepared(null);
         setPreviewExpired(false);
+        if (ed.slot === "sku" && ed.operation === "set") {
+          try {
+            const preview = await directoryApi.salesAttributionPreview(client, {
+              enterpriseKey,
+              ...state.scope,
+              changes: state.changes,
+            });
+            if (!activeRef.current || seq !== operationSeq.current) return;
+            if (preview.rows.some((row) => row.currentTarget !== undefined)) {
+              setPrepared({ ...state, preview });
+              void skuQuery.refetch();
+              return;
+            }
+          } catch (previewError) {
+            if (!activeRef.current || seq !== operationSeq.current) return;
+            if (isAccessDenied(previewError)) {
+              clearDeniedEditor(previewError);
+              return;
+            }
+          }
+        }
         await compareConflict(ed, state, seq);
         return;
       }
@@ -841,6 +916,7 @@ function AttributionWorkspace({
       const response = await directoryApi.salesAttributionQuery(client, {
         enterpriseKey,
         view: "receipt",
+        includeDetails: true,
         requestId,
       });
       if (!activeRef.current || seq !== operationSeq.current) return;
@@ -934,10 +1010,26 @@ function AttributionWorkspace({
     setEditor((current) => (current ? { ...current, ...patch } : current));
     resetEditorPreview();
   }
+  function patchSkuSearch(
+    patch: Partial<Pick<EditorState, "skuCursors" | "skuSearch">>,
+  ) {
+    setEditor((current) => (current ? { ...current, ...patch } : current));
+  }
   function openRowEditor(row: Row, slot: Slot, trigger: HTMLButtonElement) {
     if (!row.subject) return;
     drawerTrigger.current = trigger;
     startEditor([editorEntryFor(row, slot)], slot, "single");
+  }
+  function periodTargetFields(period: Period): Partial<EditorState> {
+    if (period.target.kind === "department")
+      return { targetChoice: period.target.departmentId };
+    if (period.target.kind === "excluded")
+      return { targetChoice: EXCLUDED_CHOICE };
+    return {
+      selectedSku: null,
+      conversionNumerator: "",
+      conversionDenominator: "",
+    };
   }
   function startEditor(
     entries: EditorEntry[],
@@ -947,28 +1039,29 @@ function AttributionWorkspace({
     if (!canEdit || !entries.length || receiptBlocks) return;
     const first = entries.length === 1 ? entries[0] : undefined;
     const currentTarget = first?.currentTarget;
-    const selectedSku = currentTarget?.kind === "sku" ? currentTarget : null;
+    const activePeriod = mode === "single" ? first?.activePeriod : undefined;
+    const correction =
+      activePeriod?.version &&
+      (activePeriod.effectiveFrom || activePeriod.effectiveTo)
+        ? activePeriod
+        : undefined;
     const initial = {
       operation: "set" as Operation,
+      periodMode: correction ? ("correct" as const) : ("overlay" as const),
+      periodVersion: correction?.version ?? null,
       targetChoice:
         currentTarget?.kind === "department"
           ? currentTarget.departmentId
           : currentTarget?.kind === "excluded"
             ? EXCLUDED_CHOICE
             : "",
-      effectiveFrom: first?.period?.effectiveFrom ?? "",
-      effectiveTo: first?.period?.effectiveTo ?? "",
+      effectiveFrom: correction?.effectiveFrom ?? "",
+      effectiveTo: correction?.effectiveTo ?? "",
       reason: "",
-      selectedSku,
-      selectedSkuKey: selectedSku ? targetKey(selectedSku) : "",
-      conversionNumerator:
-        selectedSku?.kind === "sku" && selectedSku.conversion
-          ? String(selectedSku.conversion.numerator)
-          : "",
-      conversionDenominator:
-        selectedSku?.kind === "sku" && selectedSku.conversion
-          ? String(selectedSku.conversion.denominator)
-          : "",
+      // A new SKU write needs the version from the candidate the user selects.
+      selectedSku: null,
+      conversionNumerator: "",
+      conversionDenominator: "",
       skuSearchInput: "",
       skuSearch: "",
       skuCursors: [],
@@ -1096,16 +1189,14 @@ function AttributionWorkspace({
         return;
       }
       if (
-        editor.operation === "revoke" &&
-        (!fresh.currentTarget ||
-          fresh.period?.effectiveFrom !== entry.period?.effectiveFrom ||
-          fresh.period?.effectiveTo !== entry.period?.effectiveTo ||
-          fresh.period?.scheduled !== entry.period?.scheduled)
+        editor.periodMode === "correct" &&
+        JSON.stringify(selectedPeriod(fresh, editor.periodVersion)) !==
+          JSON.stringify(selectedPeriod(entry, editor.periodVersion))
       ) {
         setFormMessage(
           L([
-            "生效范围已变化，请重新加载后核对撤销范围。",
-            "Reload to review the new dates before revoking.",
+            "生效范围已变化，请重新加载并核对修订。",
+            "The selected revision changed. Reload and review its dates.",
           ]),
         );
         return;
@@ -1405,7 +1496,9 @@ function AttributionWorkspace({
     header:
       view === "pending"
         ? L(["待核金额（品项估计）", "Pending (item estimate)"])
-        : L(["品项金额估计", "Estimated item sales"]),
+        : view === "history"
+          ? L(["直接品项金额", "Direct item sales"])
+          : L(["品项金额估计", "Estimated item sales"]),
     align: "end",
     cell: (row) => (
       <span className={styles.itemCell}>
@@ -1430,8 +1523,19 @@ function AttributionWorkspace({
     fromDate !== "" ||
     toDate !== "";
   const preview = prepared?.preview ?? null;
+  const hasTargetConflict =
+    preview?.rows.some((row) => row.currentTarget !== undefined) ?? false;
   const editorEntry = editor?.entries[0];
-  const editorSingle = editor && editor.entries.length === 1 ? editor : null;
+  const editorSingle = editor?.mode === "single" ? editor : null;
+  const editorPeriods = editorSingle ? (editorEntry?.periods ?? []) : [];
+  const selectablePeriods = editorPeriods.filter(
+    (period) => period.version > 0,
+  );
+  const editorPeriod = selectedPeriod(
+    editorEntry,
+    editor?.periodVersion ?? null,
+  );
+  const hasAssignment = editorEntry?.currentTarget || editorPeriods.length > 0;
   const editorIssues = editor ? fieldIssues(editor) : {};
   const showIssue = (key: keyof typeof editorIssues) =>
     editor?.attempted && editorIssues[key] !== undefined
@@ -1949,20 +2053,30 @@ function AttributionWorkspace({
         {editor && (
           <>
             <div className={styles.editorSummary}>
-              {editor.entries.length === 1 && editorEntry ? (
+              {editorSingle && editorEntry ? (
                 <>
                   <p>
-                    <strong>{L(["对象", "Item"])}:</strong>{" "}
+                    <strong>
+                      {editor.slot === "sku"
+                        ? L(["来源商品", "Source item"])
+                        : L(["对象", "Item"])}
+                    </strong>{" "}
                     {itemLabel(editorEntry.subject, editorEntry.row)}
+                    {editor.slot === "sku" && editorEntry.row.unit && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {L([
+                          `单位 ${editorEntry.row.unit}`,
+                          `Unit ${editorEntry.row.unit}`,
+                        ])}
+                      </>
+                    )}
                   </p>
                   <p>
-                    <strong>
-                      {editorEntry.period?.scheduled
-                        ? L(["待生效归属", "Scheduled assignment"])
-                        : L(["当前归属", "Current assignment"])}
-                    </strong>{" "}
+                    <strong>{L(["当前归属", "Current assignment"])}</strong>{" "}
                     {targetLabel(editorEntry.currentTarget)} ·{" "}
-                    {L(["版本", "Version"])} {editorEntry.version}
+                    {L(["关系头版本", "Head version"])} {editorEntry.version}
                   </p>
                 </>
               ) : (
@@ -1985,102 +2099,182 @@ function AttributionWorkspace({
                 </>
               )}
             </div>
-            {editorSingle &&
-              editorSingle.entries[0]?.currentTarget !== null && (
-                <Field label={L(["操作", "Operation"])}>
-                  <select
-                    value={editor.operation}
-                    disabled={fieldsDisabled}
-                    onChange={(event) =>
-                      patchEditor({
-                        operation: event.currentTarget.value as Operation,
-                        periodMode: "correct",
-                      })
-                    }
-                  >
-                    <option value="set">{operationLabel("set", L)}</option>
-                    <option value="end">{operationLabel("end", L)}</option>
-                    <option value="revoke">
-                      {operationLabel("revoke", L)}
-                    </option>
-                  </select>
-                </Field>
-              )}
-            {editorEntry?.period?.target && editorSingle && (
-              <>
-                <p className={styles.scopeHint}>
-                  {editorEntry.period.scheduled
-                    ? L(["待生效", "Scheduled"])
-                    : L(["生效中", "Current"])}{" "}
-                  · {formatEffective(editorEntry.period)}
-                </p>
-                {editor.operation === "set" &&
-                  !!editorEntry.period.version &&
-                  (editorEntry.period.effectiveFrom ||
-                    editorEntry.period.effectiveTo) && (
-                    <Field label={L(["变更范围", "Change scope"])}>
-                      <select
-                        disabled={fieldsDisabled}
-                        value={editor.periodMode ?? "correct"}
-                        onChange={(event) =>
-                          patchEditor({
-                            periodMode: event.currentTarget
-                              .value as NonNullable<EditorState["periodMode"]>,
-                          })
-                        }
-                      >
-                        <option value="correct">
-                          {L([
-                            "纠正该段，移出的日期按原排期回退",
-                            "Correct this period and restore prior assignments outside it",
-                          ])}
-                        </option>
-                        <option value="overlay">
-                          {L([
-                            "仅切换所填日期，保留其余日期",
-                            "Switch only the entered dates",
-                          ])}
-                        </option>
-                      </select>
-                    </Field>
-                  )}
-                {editor.operation === "revoke" &&
-                  !!editorEntry.period.version && (
-                    <Field label={L(["撤销范围", "Revocation scope"])}>
-                      <select
-                        disabled={fieldsDisabled}
-                        value={editor.periodMode ?? "correct"}
-                        onChange={(event) =>
-                          patchEditor({
-                            periodMode: event.currentTarget
-                              .value as NonNullable<EditorState["periodMode"]>,
-                          })
-                        }
-                      >
-                        <option value="correct">
-                          {L([
-                            "仅撤销该修订，按原排期回退",
-                            "Undo this revision and restore prior assignments",
-                          ])}
-                        </option>
-                        <option value="clearAll">
-                          {L([
-                            "清除全期归属，含历史和未来排期",
-                            "Clear all dates including past and future assignments",
-                          ])}
-                        </option>
-                      </select>
-                    </Field>
-                  )}
-                {editor.operation === "end" && (
-                  <p className={styles.scopeHint}>
+            {editorPeriods.length > 0 && (
+              <div className={styles.editorSummary}>
+                <strong>{L(["已有归属期间", "Assignment periods"])}</strong>
+                <ul className={styles.batchList}>
+                  {editorPeriods.map((period) => (
+                    <li key={period.version}>{periodLabel(period)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {editorSingle && hasAssignment && (
+              <Field label={L(["操作", "Operation"])}>
+                <select
+                  value={editor.operation}
+                  disabled={fieldsDisabled}
+                  onChange={(event) => {
+                    const operation = event.currentTarget.value as Operation;
+                    const canUndo = selectablePeriods.length > 0;
+                    patchEditor({
+                      operation,
+                      periodMode:
+                        operation === "revoke"
+                          ? canUndo
+                            ? "correct"
+                            : ""
+                          : "overlay",
+                      periodVersion:
+                        operation === "revoke" && selectablePeriods.length === 1
+                          ? selectablePeriods[0]!.version
+                          : null,
+                      effectiveFrom: "",
+                      effectiveTo: "",
+                    });
+                  }}
+                >
+                  <option value="set">{operationLabel("set", L)}</option>
+                  <option value="end">{operationLabel("end", L)}</option>
+                  <option value="revoke">{operationLabel("revoke", L)}</option>
+                </select>
+              </Field>
+            )}
+            {editor.operation === "set" && selectablePeriods.length > 0 && (
+              <Field label={L(["变更范围", "Change scope"])}>
+                <select
+                  disabled={fieldsDisabled}
+                  value={editor.periodMode}
+                  onChange={(event) => {
+                    const correct = event.currentTarget.value === "correct";
+                    const period =
+                      correct && selectablePeriods.length === 1
+                        ? selectablePeriods[0]
+                        : undefined;
+                    patchEditor({
+                      periodMode: correct ? "correct" : "overlay",
+                      periodVersion: period?.version ?? null,
+                      ...(period
+                        ? {
+                            effectiveFrom: period.effectiveFrom ?? "",
+                            effectiveTo: period.effectiveTo ?? "",
+                            ...periodTargetFields(period),
+                          }
+                        : {}),
+                    });
+                  }}
+                >
+                  <option value="overlay">
+                    {L(["仅设置所填日期", "Set only the entered dates"])}
+                  </option>
+                  <option value="correct">
                     {L([
-                      "从所填日期起终止，含后续排期。",
-                      "End on the entered date, including later assignments.",
+                      "纠正一项修订，移出的日期按原排期回退",
+                      "Correct a revision and restore prior assignments outside it",
                     ])}
-                  </p>
-                )}
-              </>
+                  </option>
+                </select>
+              </Field>
+            )}
+            {editor.operation === "revoke" && (
+              <Field
+                label={L(["撤销范围", "Revocation scope"])}
+                {...(editor.periodMode === "" ? issueError("period") : {})}
+              >
+                <select
+                  disabled={fieldsDisabled}
+                  value={editor.periodMode}
+                  onChange={(event) => {
+                    const correct = event.currentTarget.value === "correct";
+                    patchEditor({
+                      periodMode: correct ? "correct" : "clearAll",
+                      periodVersion:
+                        correct && selectablePeriods.length === 1
+                          ? selectablePeriods[0]!.version
+                          : null,
+                    });
+                  }}
+                >
+                  <option value="" disabled>
+                    {L(["请选择撤销范围", "Choose a revocation scope"])}
+                  </option>
+                  {selectablePeriods.length > 0 && (
+                    <option value="correct">
+                      {L([
+                        "仅撤销所选修订，按原排期回退",
+                        "Undo the selected revision and restore prior assignments",
+                      ])}
+                    </option>
+                  )}
+                  <option value="clearAll">
+                    {L([
+                      "清除全期归属，含历史和未来排期",
+                      "Clear all dates including past and future assignments",
+                    ])}
+                  </option>
+                </select>
+              </Field>
+            )}
+            {editor.periodMode === "correct" && editor.operation !== "end" && (
+              <Field
+                label={L(["修订版本", "Revision"])}
+                {...issueError("period")}
+              >
+                <select
+                  aria-required="true"
+                  disabled={fieldsDisabled}
+                  value={editor.periodVersion ?? ""}
+                  onChange={(event) => {
+                    const period = selectedPeriod(
+                      editorEntry,
+                      Number(event.currentTarget.value),
+                    );
+                    if (!period) return;
+                    patchEditor({
+                      periodVersion: period.version,
+                      ...(editor.operation === "set"
+                        ? {
+                            effectiveFrom: period.effectiveFrom ?? "",
+                            effectiveTo: period.effectiveTo ?? "",
+                            ...periodTargetFields(period),
+                          }
+                        : {}),
+                    });
+                  }}
+                >
+                  <option value="" disabled>
+                    {L(["请选择修订版本", "Choose a revision"])}
+                  </option>
+                  {selectablePeriods.map((period) => (
+                    <option key={period.version} value={period.version}>
+                      {periodLabel(period)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {editor.operation === "revoke" && editorPeriod && (
+              <p className={styles.scopeHint}>
+                {L(["撤销涉及", "Revocation affects"])}{" "}
+                {editorPeriod.segments.map(formatCoverage).join(" / ")}
+              </p>
+            )}
+            {editor.operation === "revoke" &&
+              editor.periodMode === "clearAll" && (
+                <p className={styles.scopeHint}>
+                  {L([
+                    "将清除该对象在此归属类型下的历史与未来期间，请核对预览。",
+                    "Review the preview before clearing past and future dates for this assignment.",
+                  ])}
+                </p>
+              )}
+            {editor.operation === "end" && (
+              <p className={styles.scopeHint}>
+                {L([
+                  "从所填日期起终止，含后续排期。",
+                  "End on the entered date, including later assignments.",
+                ])}
+              </p>
             )}
             {editor.operation === "set" && editor.slot === "department" && (
               <Field
@@ -2115,6 +2309,14 @@ function AttributionWorkspace({
             )}
             {editor.operation === "set" && editor.slot === "sku" && (
               <div className={styles.skuPicker}>
+                {editor.selectedSku && (
+                  <p>
+                    <strong>
+                      {L(["已选目标 SKU", "Selected target SKU"])}
+                    </strong>{" "}
+                    {skuChoiceLabel(editor.selectedSku)}
+                  </p>
+                )}
                 <div className={styles.inlineSearch}>
                   <Field label={L(["搜索 SKU", "Search SKU"])}>
                     <input
@@ -2132,7 +2334,7 @@ function AttributionWorkspace({
                       onKeyDown={(event) => {
                         if (event.key === "Enter") {
                           event.preventDefault();
-                          patchEditor({
+                          patchSkuSearch({
                             skuCursors: [],
                             skuSearch: editor.skuSearchInput.trim(),
                           });
@@ -2144,7 +2346,7 @@ function AttributionWorkspace({
                     variant="secondary"
                     disabled={fieldsDisabled || skuQuery.isFetching}
                     onClick={() =>
-                      patchEditor({
+                      patchSkuSearch({
                         skuCursors: [],
                         skuSearch: editor.skuSearchInput.trim(),
                       })
@@ -2170,7 +2372,7 @@ function AttributionWorkspace({
                         variant="secondary"
                         onClick={() =>
                           skuCursor
-                            ? patchEditor({ skuCursors: [] })
+                            ? patchSkuSearch({ skuCursors: [] })
                             : void skuQuery.refetch()
                         }
                       >
@@ -2185,36 +2387,53 @@ function AttributionWorkspace({
                     <fieldset className={styles.skuOptions}>
                       <legend>{L(["选择 SKU", "Choose SKU"])}</legend>
                       {skuCandidates.map(({ row, target }) => {
-                        const key = targetKey(target);
+                        const {
+                          targetVersion,
+                          name,
+                          unit = null,
+                          spec = null,
+                        } = row;
+                        const key = targetVersion ?? JSON.stringify(target);
                         return (
                           <label key={key} className={styles.choiceRow}>
                             <input
                               type="radio"
                               name="sales-attribution-sku"
                               value={key}
-                              checked={editor.selectedSkuKey === key}
-                              disabled={fieldsDisabled}
+                              checked={
+                                editor.selectedSku?.targetVersion === key
+                              }
+                              disabled={fieldsDisabled || !targetVersion}
                               onChange={() => {
-                                const conversion =
-                                  target.kind === "sku"
-                                    ? target.conversion
-                                    : undefined;
+                                if (!targetVersion) return;
                                 patchEditor({
-                                  selectedSku: target,
-                                  selectedSkuKey: key,
-                                  conversionNumerator: conversion
-                                    ? String(conversion.numerator)
-                                    : "",
-                                  conversionDenominator: conversion
-                                    ? String(conversion.denominator)
-                                    : "",
+                                  selectedSku: {
+                                    target,
+                                    targetVersion,
+                                    name,
+                                    unit,
+                                    spec,
+                                  },
+                                  conversionNumerator: "",
+                                  conversionDenominator: "",
                                 });
                               }}
                             />
                             <span>
                               <strong>{row.name || "—"}</strong>
                               <span className={styles.cellMeta}>
-                                {targetLabel(target)} · {rowStoreLabel(row)}
+                                {skuDetails({ target, unit, spec })} ·{" "}
+                                {rowStoreLabel(row)}
+                                {!targetVersion && (
+                                  <>
+                                    {" "}
+                                    ·{" "}
+                                    {L([
+                                      "无法核验身份",
+                                      "Identity unavailable",
+                                    ])}
+                                  </>
+                                )}
                               </span>
                               {row.subject && (
                                 <span className={styles.cellMeta}>
@@ -2235,7 +2454,7 @@ function AttributionWorkspace({
                           fieldsDisabled || !skuCursor || skuQuery.isFetching
                         }
                         onClick={() =>
-                          patchEditor({
+                          patchSkuSearch({
                             skuCursors: editor.skuCursors.slice(0, -1),
                           })
                         }
@@ -2251,7 +2470,7 @@ function AttributionWorkspace({
                           skuQuery.isError
                         }
                         onClick={() =>
-                          patchEditor({
+                          patchSkuSearch({
                             skuCursors: [
                               ...editor.skuCursors,
                               skuQuery.data!.nextCursor!,
@@ -2302,6 +2521,14 @@ function AttributionWorkspace({
                   </Field>
                 </div>
               </div>
+            )}
+            {editor.operation === "set" && (
+              <p className={styles.scopeHint}>
+                {L([
+                  "日期均留空时对全期生效。",
+                  "Leaving both dates blank applies the change to all dates.",
+                ])}
+              </p>
             )}
             {editor.operation !== "revoke" && (
               <div className={styles.dateFields}>
@@ -2457,13 +2684,26 @@ function AttributionWorkspace({
                             </td>
                             <td>{slotLabel(previewRow.slot, L)}</td>
                             <td>
-                              {previewRow.segments?.length ? (
+                              {previewRow.currentTarget !== undefined ? (
+                                <>
+                                  {editor.selectedSku && (
+                                    <p>
+                                      {L(["原选目标", "Original target"])} ·{" "}
+                                      {skuChoiceLabel(editor.selectedSku)}
+                                    </p>
+                                  )}
+                                  <p>
+                                    {L(["当前候选", "Current candidate"])} ·{" "}
+                                    {previewRow.currentTarget
+                                      ? skuChoiceLabel(previewRow.currentTarget)
+                                      : L(["当前不可选", "Unavailable"])}
+                                  </p>
+                                </>
+                              ) : previewRow.segments?.length ? (
                                 previewRow.segments.map((s, i) => (
                                   <p key={i}>
-                                    {!s.effectiveFrom && !s.effectiveTo
-                                      ? L(["全期", "All dates"])
-                                      : formatEffective(s)}{" "}
-                                    · {targetLabel(s.before)} →{" "}
+                                    {formatCoverage(s)} ·{" "}
+                                    {targetLabel(s.before)} →{" "}
                                     {targetLabel(s.after)}
                                   </p>
                                 ))
@@ -2497,7 +2737,15 @@ function AttributionWorkspace({
                     "Estimated item sales in the selected range. Each changed line is counted once, without order reconciliation.",
                   ])}
                 </p>
-                {preview.conflicts > 0 && (
+                {hasTargetConflict && (
+                  <p role="alert" className={styles.error}>
+                    {L([
+                      "目标 SKU 已变化，请重新选择目标后预览。",
+                      "The target SKU changed. Choose the target again and preview.",
+                    ])}
+                  </p>
+                )}
+                {preview.conflicts > 0 && !hasTargetConflict && (
                   <div className={styles.notice} role="alert">
                     <div className={styles.noticeBody}>
                       <p>
